@@ -1,1 +1,3 @@
-{ "feature_directory": "specs/007-protected-readers-progress" }
+{
+  "feature_directory": "specs/008-bookmarks-ratings-library"
+}
