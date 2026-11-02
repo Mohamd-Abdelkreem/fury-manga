@@ -39,9 +39,9 @@ G0/G1 precede implementation. G2 precedes every dependent frontend task T039–T
 
 **Goal:** Capture current admission and protected baseline without repeating accepted project setup. **Gate:** G0/G1; unmet prerequisites stop dependent work rather than become P07 implementation tasks.
 
-- [ ] T001 Record the limited TASKS acceptance, current spec/plan/pointer/revision, permitted implementation IDs, preserved edits and checklist-preflight results in `specs/007-protected-readers-progress/evidence.md`; preserve all existing approval markers and historical decisions. [Depends: G0, G1]
-- [ ] T002 Record actual predecessor exits, current P06 producer/contract/consumer paths, frozen reader/detail/library/dashboard surfaces and OD-001–OD-003 status in `specs/007-protected-readers-progress/evidence.md`; require a scoped TASKS amendment for missing exact P06 owners before their dependent tasks are selected. [Depends: T001]
-- [ ] T003 Inspect `package.json`, owning package manifests/configuration and `apps/web/AGENTS.md`; verify Docker/disposable database/private-storage prerequisites and capture focused existing contract/content/progressive baseline checks plus applicable B/F/skill coverage in `specs/007-protected-readers-progress/evidence.md`. [Depends: T002]
+- [x] T001 Record the limited TASKS acceptance, current spec/plan/pointer/revision, permitted implementation IDs, preserved edits and checklist-preflight results in `specs/007-protected-readers-progress/evidence.md`; preserve all existing approval markers and historical decisions. [Depends: G0, G1]
+- [x] T002 Record actual predecessor exits, current P06 producer/contract/consumer paths, frozen reader/detail/library/dashboard surfaces and OD-001–OD-003 status in `specs/007-protected-readers-progress/evidence.md`; require a scoped TASKS amendment for missing exact P06 owners before their dependent tasks are selected. [Depends: T001]
+- [x] T003 Inspect `package.json`, owning package manifests/configuration and `apps/web/AGENTS.md`; verify Docker/disposable database/private-storage prerequisites and capture focused existing contract/content/progressive baseline checks plus applicable B/F/skill coverage in `specs/007-protected-readers-progress/evidence.md`. [Depends: T002]
 
 ## Phase 2: Shared backend foundation
 
