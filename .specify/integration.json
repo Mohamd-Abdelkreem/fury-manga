@@ -1,11 +1,16 @@
 {
-  "version": "0.12.11.dev0",
+  "version": "1.2.0",
   "integration_state_schema": 1,
   "installed_integrations": [
-    "codex"
+    "codex",
+    "mcode"
   ],
   "integration_settings": {
     "codex": {
+      "script": "sh",
+      "invoke_separator": "-"
+    },
+    "mcode": {
       "script": "sh",
       "invoke_separator": "-"
     }
