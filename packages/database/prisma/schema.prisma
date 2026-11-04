@@ -129,6 +129,8 @@ model User {
   uploadedMediaAssets  MediaAsset[]          @relation("MediaUploader")
   mediaUploadAttempts  UploadAttempt[]
   mediaReferenceEvents MediaReferenceEvent[]
+  bookmarks            Bookmark[]
+  workRatings          WorkRating[]
 
   @@index([status, role], map: "users_status_role_idx")
   @@map("users")
@@ -172,6 +174,8 @@ model Work {
   chapters          Chapter[]
   publicationEvents PublicationEvent[]
   mediaReferences   MediaReference[]
+  bookmarks         Bookmark[]
+  workRatings       WorkRating[]
 
   @@index([publicationStatus, publishedAt(sort: Desc), id], map: "works_publication_idx")
   @@index([createdAt(sort: Desc), id], map: "works_created_idx")
@@ -358,4 +362,33 @@ model MediaReferenceEvent {
 
   @@unique([referenceId, resultVersion])
   @@map("media_reference_events")
+}
+
+model Bookmark {
+  userId  String   @map("user_id") @db.Uuid
+  workId  String   @map("work_id") @db.Uuid
+  savedAt DateTime @default(now()) @map("saved_at") @db.Timestamptz(6)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Restrict)
+  work Work @relation(fields: [workId], references: [id], onDelete: Restrict)
+
+  @@id([userId, workId], map: "bookmarks_pkey")
+  @@index([userId, savedAt(sort: Desc), workId], map: "bookmarks_user_saved_work_idx")
+  @@index([workId, userId], map: "bookmarks_work_user_idx")
+  @@map("bookmarks")
+}
+
+model WorkRating {
+  userId    String   @map("user_id") @db.Uuid
+  workId    String   @map("work_id") @db.Uuid
+  score     Int
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Restrict)
+  work Work @relation(fields: [workId], references: [id], onDelete: Restrict)
+
+  @@id([userId, workId], map: "work_ratings_pkey")
+  @@index([workId, userId], map: "work_ratings_work_user_idx")
+  @@map("work_ratings")
 }

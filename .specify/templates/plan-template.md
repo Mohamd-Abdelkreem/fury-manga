@@ -5,7 +5,7 @@ also applies to existing P02 media and its current P04 illustrated-preview/P05
 Work-image consumers: approved numerical limits, class-specific GIF/WebP animation,
 bounded progressive loading, necessary image hints/retry and reduced-motion display.
 Preserve design, authority/publication and stored animation; do not implement P07,
-progress/resume/opens or another feature. Apply both explicit exceptions to general
+progress/resume/opens or another feature. Apply all explicit exceptions to general
 freeze wording below. Reconciliation, backend acceptance and real verification remain.
 
 The P05 functional exception in constitution VI (owner decision 2026-11-01)
@@ -15,6 +15,15 @@ SEO and necessary accessibility within the existing design. It does not authoriz
 redesign, unrelated phases, new product destinations/dialogs or changes to protected
 surfaces. Apply that exact exception to general freeze wording below; all other
 gates remain.
+
+The P06 personal-library exception in constitution VI (owner decision of 2026-11-02)
+applies only to `specs/008-bookmarks-ratings-library`: the minimum necessary
+existing frontend, control and copy changes for the persisted personal library,
+its ratings, the truthful library list and the dashboard summary, resolved within
+OD-001–OD-003. It preserves the existing visual identity, layout, styling,
+Arabic/RTL and navigation, and does not authorize a redesign, a new page, route,
+navigation destination, dialog or unrelated change, nor P07 or any later phase.
+Apply that exact exception to general freeze wording below; all other gates remain.
 
 **Branch**: [verified current branch; no implicit branch creation] | **Date**: [DATE]
 **Roadmap Phase**: [exact PHASE_ID and title from PLAN.md]

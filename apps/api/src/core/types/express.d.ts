@@ -9,6 +9,7 @@ declare global {
       requestId: string;
       user?: AuthenticatedUser;
       validated?: ValidatedRequestData;
+      rawBodyLength?: number;
     }
   }
 }

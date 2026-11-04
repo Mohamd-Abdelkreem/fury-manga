@@ -48,7 +48,61 @@ const requestFailure = async (failure: unknown) => {
   }
 };
 
+const parserFailure = async (body: string) => {
+  const app = express();
+  app.use(requestId);
+  app.use(
+    createRequestLoggerMiddleware(
+      createLogger({
+        level: "info",
+        pretty: false,
+        destination: { write() {} },
+      }),
+    ),
+  );
+  app.use(express.json({ limit: "1kb" }));
+  app.post("/parsed", (_request, response) => {
+    response.status(200).json({ ok: true });
+  });
+  app.use(errorHandlerMiddleware);
+  const server = await listenOnTestLoopback(app);
+  try {
+    const response = await request(server)
+      .post("/parsed")
+      .set("Content-Type", "application/json")
+      .send(body);
+    return {
+      status: response.status,
+      body: errorEnvelopeSchema.parse(response.body),
+    };
+  } finally {
+    await closeTestServers([server]);
+  }
+};
+
 describe("errorHandlerMiddleware", () => {
+  it("answers a body the shared parser cannot read as a client error", async () => {
+    const response = await parserFailure("{not json");
+    expect(response.status).toBe(400);
+    expect(response.body).toMatchObject({
+      success: false,
+      statusCode: 400,
+      code: "BAD_REQUEST",
+    });
+  });
+
+  it("answers a body beyond the shared limit as a payload that is too large", async () => {
+    const response = await parserFailure(
+      JSON.stringify({ padding: "x".repeat(2_000) }),
+    );
+    expect(response.status).toBe(413);
+    expect(response.body).toMatchObject({
+      success: false,
+      statusCode: 413,
+      code: "PAYLOAD_TOO_LARGE",
+    });
+  });
+
   it("classifies Zod errors outside request validation as internal bugs", async () => {
     const parsed = z.object({ count: z.number() }).safeParse({ count: "bug" });
     if (parsed.success) throw new Error("Expected the fixture to fail.");

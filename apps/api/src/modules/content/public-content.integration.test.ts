@@ -17,6 +17,7 @@ import { inventoryPublishedText } from "./chapter-readiness-inventory.js";
 import { PublicationManagementService } from "./publication-management.service.js";
 import { PublicContentService } from "./public-content.service.js";
 import { WorkManagementService } from "./work-management.service.js";
+import { PUBLIC_READY_CHAPTER_SQL, PUBLIC_READY_WORK_SQL } from "./index.js";
 import { prepareWorkForPublication } from "../../test-support/content-publication-fixture.test-helper.js";
 
 const databaseUrl = process.env["DATABASE_URL"];
@@ -144,13 +145,13 @@ const observeSnapshot = () => {
 describe("PublicContentService with PostgreSQL", () => {
   beforeEach(async () => {
     await database.$executeRawUnsafe(
-      "TRUNCATE media_reference_events, media_references, upload_attempts, media_assets, publication_events, chapter_pages, chapters, work_tags, work_categories, categories, works",
+      "TRUNCATE media_reference_events, media_references, upload_attempts, media_assets, publication_events, chapter_pages, chapters, work_tags, work_categories, categories, bookmarks, work_ratings, works",
     );
   });
 
   afterAll(async () => {
     await database.$executeRawUnsafe(
-      "TRUNCATE media_reference_events, media_references, upload_attempts, media_assets, publication_events, chapter_pages, chapters, work_tags, work_categories, categories, works",
+      "TRUNCATE media_reference_events, media_references, upload_attempts, media_assets, publication_events, chapter_pages, chapters, work_tags, work_categories, categories, bookmarks, work_ratings, works",
     );
     await database.user.deleteMany({ where: { id: { in: fixtureActorIds } } });
     await database.$disconnect();
@@ -218,6 +219,93 @@ describe("PublicContentService with PostgreSQL", () => {
     );
     await expect(publicContent.getChapter(work.slug, 1)).rejects.toBeInstanceOf(
       NotFoundException,
+    );
+  });
+
+  it("exposes the shared public Work and Chapter readiness predicates without changing their meaning", async () => {
+    const eligibleWork = await works.createWork({
+      title: "Shared Predicate Work",
+      slug: `shared-predicate-${randomUUID()}`,
+      type: "manga",
+      storyStatus: "ongoing",
+    });
+    const publishedChapter = await chapters.createChapter(
+      eligibleWork.id,
+      {
+        number: 1,
+        title: "Shared Predicate Chapter",
+        pages: [{ assetId: await createPageAsset() }],
+      },
+      chapterActorId,
+    );
+    const draftChapter = await chapters.createChapter(
+      eligibleWork.id,
+      {
+        number: 2,
+        title: "Shared Predicate Draft Chapter",
+        pages: [{ assetId: await createPageAsset() }],
+      },
+      chapterActorId,
+    );
+    fixtureActorIds.push(
+      await prepareWorkForPublication(database, eligibleWork.id),
+    );
+    const draftWork = await works.createWork({
+      title: "Shared Predicate Draft Work",
+      slug: `shared-predicate-draft-${randomUUID()}`,
+      type: "manga",
+      storyStatus: "ongoing",
+    });
+    fixtureActorIds.push(
+      await prepareWorkForPublication(database, draftWork.id),
+    );
+
+    const publishedWork = await publications.publishWork(eligibleWork.id, {
+      expectedVersion: 0,
+      targetState: "published",
+    });
+    await publications.publishChapter(eligibleWork.id, publishedChapter.id, {
+      expectedVersion: 0,
+      targetState: "published",
+    });
+
+    const readyWorks = await database.$queryRaw<{ id: string }[]>`
+      SELECT w.id FROM works w WHERE ${PUBLIC_READY_WORK_SQL} ORDER BY w.id ASC
+    `;
+    expect(readyWorks.map(({ id }) => id)).toEqual([eligibleWork.id]);
+
+    const readyChapters = await database.$queryRaw<{ id: string }[]>`
+      SELECT c.id FROM chapters c WHERE ${PUBLIC_READY_CHAPTER_SQL} ORDER BY c.id ASC
+    `;
+    expect(readyChapters.map(({ id }) => id)).toEqual([publishedChapter.id]);
+
+    const listedWorks = await publicContent.listWorks(pagination);
+    expect(listedWorks.items.map(({ id }) => id)).toEqual([eligibleWork.id]);
+    expect(listedWorks.pagination.total).toBe(1);
+    const listedChapters = await publicContent.listChapters(
+      eligibleWork.slug,
+      pagination,
+    );
+    expect(listedChapters.items.map(({ id }) => id)).toEqual([
+      publishedChapter.id,
+    ]);
+    expect(listedChapters.pagination.total).toBe(1);
+    expect(listedChapters.items.map(({ id }) => id)).not.toContain(
+      draftChapter.id,
+    );
+
+    await publications.publishWork(eligibleWork.id, {
+      expectedVersion: publishedWork.version,
+      targetState: "draft",
+    });
+    const withdrawnWorks = await database.$queryRaw<{ id: string }[]>`
+      SELECT w.id FROM works w WHERE ${PUBLIC_READY_WORK_SQL}
+    `;
+    expect(withdrawnWorks).toEqual([]);
+    const withdrawnListing = await publicContent.listWorks(pagination);
+    expect(withdrawnListing.pagination.total).toBe(0);
+    expect(withdrawnListing.items.map(({ id }) => id)).not.toContain(
+      eligibleWork.id,
     );
   });
 

@@ -46,6 +46,8 @@ describe("AuthService with PostgreSQL", () => {
   beforeEach(async () => {
     deliveredHtml.length = 0;
     await database.refreshToken.deleteMany();
+    await database.bookmark.deleteMany();
+    await database.workRating.deleteMany();
     await database.user.deleteMany();
   });
 

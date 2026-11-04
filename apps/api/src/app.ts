@@ -1,7 +1,8 @@
 import compression from "compression";
 import cookieParser from "cookie-parser";
 import cors from "cors";
-import express, { type Application } from "express";
+import express, { type Application, type Request } from "express";
+import type { IncomingMessage, ServerResponse } from "node:http";
 import helmet from "helmet";
 import type { CorsOptions } from "cors";
 import type { Logger } from "pino";
@@ -20,7 +21,10 @@ import {
   EmailService,
   type EmailDelivery,
 } from "./infrastructure/email/index.js";
-import { publicContentRouteIdentity } from "./infrastructure/logger/request-sanitizer.js";
+import {
+  apiRouteIdentity,
+  isPrivateLibraryRoute,
+} from "./infrastructure/logger/request-sanitizer.js";
 import { MediaStorage } from "./infrastructure/media/media-storage.js";
 import {
   createApiRateLimitMiddleware,
@@ -37,6 +41,19 @@ type AppDependencies = Readonly<{
   emailDelivery?: EmailDelivery;
   mediaConfig?: MediaConfig;
 }>;
+
+/**
+ * The raw body length keeps an empty declared body distinguishable from an explicit
+ * body, whichever content type declared it. A bodyless operation uses it to accept
+ * an empty request while still rejecting a client-supplied one.
+ */
+const recordRawBodyLength = (
+  request: IncomingMessage,
+  _response: ServerResponse,
+  buffer: Buffer,
+): void => {
+  (request as Request).rawBodyLength = buffer.length;
+};
 
 const buildCorsOriginValidator = (): CorsOptions["origin"] => {
   const allowedOrigins = new Set(corsConfig.allowedOrigins);
@@ -72,8 +89,15 @@ export const createApp = ({
   // Global middleware
   app.use(requestId);
   app.use((request, response, next) => {
-    if (publicContentRouteIdentity(request.originalUrl) !== undefined)
+    if (apiRouteIdentity(request.originalUrl) !== undefined) {
       response.setHeader("Cache-Control", "no-store");
+      // A personal response depends on the caller's credentials. The variation is
+      // appended before any preceding failure and never replaces the CORS variation.
+      if (isPrivateLibraryRoute(request.originalUrl)) {
+        response.vary("Authorization");
+        response.vary("Cookie");
+      }
+    }
     next();
   });
   app.use(createRequestLoggerMiddleware(logger));
@@ -81,8 +105,19 @@ export const createApp = ({
   app.use(cors(corsOptions));
   app.use(cookieParser());
   app.use(compression());
-  app.use(express.json({ limit: appConfig.bodyLimit }));
-  app.use(express.urlencoded({ extended: true, limit: appConfig.bodyLimit }));
+  app.use(
+    express.json({
+      limit: appConfig.bodyLimit,
+      verify: recordRawBodyLength,
+    }),
+  );
+  app.use(
+    express.urlencoded({
+      extended: true,
+      limit: appConfig.bodyLimit,
+      verify: recordRawBodyLength,
+    }),
+  );
 
   // API routes
   app.use(

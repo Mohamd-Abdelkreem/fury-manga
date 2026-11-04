@@ -133,6 +133,8 @@ describe("real HTTP authentication boundary", () => {
     delivered.length = 0;
     deliveryFailure = undefined;
     await database.refreshToken.deleteMany();
+    await database.bookmark.deleteMany();
+    await database.workRating.deleteMany();
     await database.user.deleteMany();
   });
 

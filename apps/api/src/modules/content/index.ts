@@ -8,6 +8,10 @@ export {
   ContentTransitionConflictException,
   ContentTypeConflictException,
 } from "./content.errors.js";
+export {
+  PUBLIC_READY_CHAPTER_SQL,
+  PUBLIC_READY_WORK_SQL,
+} from "./content.queries.js";
 export { contentRoutes } from "./content.routes.js";
 export { PublicationManagementService } from "./publication-management.service.js";
 export { PublicContentController } from "./public-content.controller.js";

@@ -39,6 +39,17 @@ import {
   createChapterBodySchema,
   createWorkBodySchema,
   errorEnvelopeSchema,
+  bookmarkDataSchema,
+  bookmarkRemovalDataSchema,
+  libraryListDataSchema,
+  libraryListQuerySchema,
+  libraryHttpErrorCodeSchema,
+  librarySummaryDataSchema,
+  type LibraryHttpErrorCode,
+  personalWorkStateSchema,
+  publicWorkRatingDataSchema,
+  workRatingBodySchema,
+  workRatingDataSchema,
   mediaAssetListDataSchema,
   mediaAssetParamsSchema,
   mediaAssetSchema,
@@ -295,6 +306,149 @@ const contentConflict = (
 const adminReadSecurity = [{ BearerAuth: [] }];
 const adminWriteSecurity = [{ BearerAuth: [], CsrfHeader: [] }];
 
+/**
+ * The library family keeps every response out of a shared cache. A private response
+ * additionally varies on the caller's credentials, while the credential-free public
+ * aggregate depends on no request header at all.
+ */
+const libraryNoStoreHeader = {
+  "Cache-Control": {
+    description: "A library response is never stored.",
+    schema: { type: "string" as const, const: "no-store" },
+  },
+};
+
+const privateLibraryHeaders = {
+  ...libraryNoStoreHeader,
+  Vary: {
+    description:
+      "The response depends on the caller's credentials. The shared CORS variation is preserved.",
+    schema: { type: "string" as const },
+  },
+};
+
+const privateLibraryResponse = (
+  description: string,
+  data: z.ZodType,
+): {
+  description: string;
+  content: { "application/json": { schema: z.ZodType } };
+  headers: typeof privateLibraryHeaders;
+} => ({
+  description,
+  content: { "application/json": { schema: successEnvelope(data) } },
+  headers: privateLibraryHeaders,
+});
+
+const publicLibraryResponse = (
+  description: string,
+  data: z.ZodType,
+): {
+  description: string;
+  content: { "application/json": { schema: z.ZodType } };
+  headers: typeof libraryNoStoreHeader;
+} => ({
+  description,
+  content: { "application/json": { schema: successEnvelope(data) } },
+  headers: libraryNoStoreHeader,
+});
+
+/**
+ * The library family owns the stable failure codes its operations can answer with. A
+ * personal write can lose a race in a way no public content operation can, so the
+ * conflict carries its own code beside the shared HTTP vocabulary.
+ */
+const libraryErrorResponse = (
+  description: string,
+  codes: readonly [LibraryHttpErrorCode, ...LibraryHttpErrorCode[]],
+) => ({
+  description,
+  content: {
+    "application/json": {
+      schema: errorEnvelopeSchema.safeExtend({ code: z.enum(codes) }),
+    },
+  },
+});
+
+const libraryBadRequest = libraryErrorResponse("Invalid library request", [
+  "VALIDATION_ERROR",
+  "BAD_REQUEST",
+]);
+const libraryUnauthorized = libraryErrorResponse("Authentication required", [
+  "UNAUTHORIZED",
+]);
+const libraryForbidden = libraryErrorResponse("Request forbidden", [
+  "FORBIDDEN",
+]);
+const libraryNotFound = libraryErrorResponse(
+  "The requested Work is not available",
+  ["NOT_FOUND"],
+);
+const libraryConflict = libraryErrorResponse("Personal library state changed", [
+  "LIBRARY_WRITE_CONFLICT",
+]);
+const libraryPayloadTooLarge = libraryErrorResponse(
+  "The request body is too large",
+  ["PAYLOAD_TOO_LARGE"],
+);
+const libraryRateLimited = libraryErrorResponse("Rate limit exceeded", [
+  "RATE_LIMIT_EXCEEDED",
+]);
+const libraryServerError = libraryErrorResponse("Unexpected server error", [
+  "INTERNAL_SERVER_ERROR",
+]);
+const libraryServiceUnavailable = libraryErrorResponse(
+  "The personal library is temporarily unavailable",
+  ["SERVICE_UNAVAILABLE"],
+);
+
+/**
+ * A personal operation on the caller's own library. Every personal operation reaches
+ * the same shared boundaries: a rejected cross-origin request, a malformed or
+ * oversized body, the rate limit, an unavailable database and an unexpected failure.
+ */
+const libraryPrivateErrors = {
+  "400": { ...libraryBadRequest, headers: privateLibraryHeaders },
+  "401": { ...libraryUnauthorized, headers: privateLibraryHeaders },
+  "403": { ...libraryForbidden, headers: privateLibraryHeaders },
+  "413": { ...libraryPayloadTooLarge, headers: privateLibraryHeaders },
+  "429": { ...libraryRateLimited, headers: privateLibraryHeaders },
+  "500": { ...libraryServerError, headers: privateLibraryHeaders },
+  "503": { ...libraryServiceUnavailable, headers: privateLibraryHeaders },
+};
+
+/** A personal operation that also resolves one published Work. */
+const libraryEligibleErrors = {
+  ...libraryPrivateErrors,
+  "404": { ...libraryNotFound, headers: privateLibraryHeaders },
+};
+
+/** A personal write that can lose a race against another writer. */
+const libraryConflictingWriteErrors = {
+  ...libraryEligibleErrors,
+  "409": { ...libraryConflict, headers: privateLibraryHeaders },
+};
+
+/**
+ * A personal removal. It resolves no Work, so it never answers 404, but it loses the
+ * same race as every other personal write.
+ */
+const libraryRemovalErrors = {
+  ...libraryPrivateErrors,
+  "409": { ...libraryConflict, headers: privateLibraryHeaders },
+};
+
+/** The credential-free public aggregate. */
+const libraryPublicErrors = {
+  "400": { ...libraryBadRequest, headers: libraryNoStoreHeader },
+  "403": { ...libraryForbidden, headers: libraryNoStoreHeader },
+  "404": { ...libraryNotFound, headers: libraryNoStoreHeader },
+  "413": { ...libraryPayloadTooLarge, headers: libraryNoStoreHeader },
+  "429": { ...libraryRateLimited, headers: libraryNoStoreHeader },
+  "500": { ...libraryServerError, headers: libraryNoStoreHeader },
+  "503": { ...libraryServiceUnavailable, headers: libraryNoStoreHeader },
+};
+
 const emptyObjectSchema = z.object({}).strict();
 const messageSchema = z.object({ message: z.string() }).strict();
 const validResetTokenSchema = z.object({ valid: z.literal(true) }).strict();
@@ -345,6 +499,7 @@ export const buildOpenApiDocument = () => {
         AuthSessionData: accountResponseSchemas.authSessionData,
         ErrorEnvelope: errorEnvelopeSchema,
         CommonHttpErrorCode: commonHttpErrorCodeSchema,
+        LibraryHttpErrorCode: libraryHttpErrorCodeSchema,
         WorkType: workTypeSchema,
         WorkTag: workTagSchema,
         StoryStatus: storyStatusSchema,
@@ -1149,6 +1304,135 @@ export const buildOpenApiDocument = () => {
           },
         },
       },
+      "/library/bookmarks": {
+        get: {
+          summary: "List the caller's saved Works",
+          description:
+            "Bounded personal library. The whole-library totals cover every saved Work, while the pagination total covers the normalized selection. Unavailable saved Works keep only their stable identity. All responses use Cache-Control: no-store.",
+          security: [{ BearerAuth: [] }],
+          requestParams: { query: libraryListQuerySchema },
+          responses: {
+            "200": privateLibraryResponse(
+              "Personal bookmarks",
+              libraryListDataSchema,
+            ),
+            ...libraryPrivateErrors,
+          },
+        },
+      },
+      "/library/summary": {
+        get: {
+          summary: "Summarise the caller's personal library",
+          description:
+            "One snapshot of the caller's own saved count, rated count and a bounded newest-saved preview. A later capability is absent rather than reported as zero.",
+          security: [{ BearerAuth: [] }],
+          requestParams: { query: emptyObjectSchema },
+          responses: {
+            "200": privateLibraryResponse(
+              "Personal library summary",
+              librarySummaryDataSchema,
+            ),
+            ...libraryPrivateErrors,
+          },
+        },
+      },
+      "/library/works/by-slug/{workSlug}/state": {
+        get: {
+          summary: "Read the caller's personal state for a published Work slug",
+          description:
+            "Resolves a published slug to a stable Work identity and returns the caller's own saved date and current score. An unknown, unpublished or ineligible Work shares the same NOT_FOUND outcome.",
+          security: [{ BearerAuth: [] }],
+          requestParams: {
+            path: workSlugParamsSchema,
+            query: emptyObjectSchema,
+          },
+          responses: {
+            "200": privateLibraryResponse(
+              "Personal Work state",
+              personalWorkStateSchema,
+            ),
+            ...libraryEligibleErrors,
+          },
+        },
+      },
+      "/library/works/{workId}/state": {
+        get: {
+          summary: "Read the caller's personal state for a Work identity",
+          description:
+            "Without an owned relation the state is unknown for every Work identity, so the response can never disclose whether a Work exists.",
+          security: [{ BearerAuth: [] }],
+          requestParams: {
+            path: workIdParamsSchema,
+            query: emptyObjectSchema,
+          },
+          responses: {
+            "200": privateLibraryResponse(
+              "Personal Work state",
+              personalWorkStateSchema,
+            ),
+            ...libraryPrivateErrors,
+          },
+        },
+      },
+      "/library/bookmarks/{workId}": {
+        put: {
+          summary: "Save a Work to the caller's library",
+          description:
+            "A duplicate save keeps the first saved date, and a confirmed removal followed by a real re-save produces a new saved date. An ineligible Work shares the same NOT_FOUND outcome.",
+          security: [{ BearerAuth: [], CsrfHeader: [] }],
+          requestParams: { path: workIdParamsSchema },
+          responses: {
+            "200": privateLibraryResponse("Bookmark saved", bookmarkDataSchema),
+            ...libraryConflictingWriteErrors,
+          },
+        },
+        delete: {
+          summary: "Remove a Work from the caller's library",
+          description:
+            "Removal stays available to its owner while the Work is unavailable, and an already absent bookmark has the same outcome. A removal that loses a race against another writer answers a conflict.",
+          security: [{ BearerAuth: [], CsrfHeader: [] }],
+          requestParams: { path: workIdParamsSchema },
+          responses: {
+            "200": privateLibraryResponse(
+              "Bookmark removed",
+              bookmarkRemovalDataSchema,
+            ),
+            ...libraryRemovalErrors,
+          },
+        },
+      },
+      "/library/ratings/{workId}": {
+        put: {
+          summary: "Submit the caller's rating for a Work",
+          description:
+            "One editable integer score from one to five per account and Work. A repeated score adds no vote, and a different score replaces the single retained vote.",
+          security: [{ BearerAuth: [], CsrfHeader: [] }],
+          requestParams: { path: workIdParamsSchema },
+          requestBody: jsonBody(workRatingBodySchema),
+          responses: {
+            "200": privateLibraryResponse("Rating saved", workRatingDataSchema),
+            ...libraryConflictingWriteErrors,
+          },
+        },
+      },
+      "/library/works/{workSlug}/rating-summary": {
+        get: {
+          summary: "Read the public rating aggregate for a Work",
+          description:
+            "Credential-free public aggregate for a currently eligible Work. It exposes no Work identity, no personal rating and no rater.",
+          requestParams: {
+            path: workSlugParamsSchema,
+            query: emptyObjectSchema,
+          },
+          responses: {
+            "200": publicLibraryResponse(
+              "Public rating summary",
+              publicWorkRatingDataSchema,
+            ),
+            ...libraryPublicErrors,
+          },
+        },
+      },
       "/health/live": {
         get: {
           summary: "Liveness check",
@@ -1178,11 +1462,10 @@ export const buildOpenApiDocument = () => {
 
   // Express dispatches HEAD through each public GET handler; its response has headers only.
   for (const [path, item] of Object.entries(document.paths ?? {})) {
-    if (
-      !path.startsWith("/content/") ||
-      path.startsWith("/content/admin/") ||
-      item.get === undefined
-    )
+    const isPublicContentPath =
+      path.startsWith("/content/") && !path.startsWith("/content/admin/");
+    const isLibraryPath = path.startsWith("/library/");
+    if ((!isPublicContentPath && !isLibraryPath) || item.get === undefined)
       continue;
     const headResponses: Record<
       string,

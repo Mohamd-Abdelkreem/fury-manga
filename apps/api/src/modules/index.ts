@@ -15,5 +15,12 @@ export {
   HealthService,
   type HealthResult,
 } from "./health/index.js";
+export {
+  LibraryController,
+  libraryPublicRoutes,
+  libraryRoutes,
+  LibraryReadService,
+  LibraryService,
+} from "./library/index.js";
 export { UsersController, usersRoutes, UsersService } from "./users/index.js";
 export { MediaController, mediaRoutes, MediaService } from "./media/index.js";

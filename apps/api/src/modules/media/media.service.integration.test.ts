@@ -65,13 +65,13 @@ const createActor = async (
 beforeEach(async () => {
   // ADMIN listings span all uploaders, so every scenario needs its own inventory.
   await database.$executeRawUnsafe(
-    "TRUNCATE media_reference_events, media_references, upload_attempts, media_assets, publication_events, chapter_pages, chapters, work_tags, work_categories, categories, works",
+    "TRUNCATE media_reference_events, media_references, upload_attempts, media_assets, publication_events, chapter_pages, chapters, work_tags, work_categories, categories, bookmarks, work_ratings, works",
   );
 });
 
 afterAll(async () => {
   await database.$executeRawUnsafe(
-    "TRUNCATE media_reference_events, media_references, publication_events, work_categories, categories, works CASCADE",
+    "TRUNCATE media_reference_events, media_references, publication_events, work_categories, categories, bookmarks, work_ratings, works CASCADE",
   );
   for (const id of userIds) {
     await database.uploadAttempt.deleteMany({ where: { actorUserId: id } });

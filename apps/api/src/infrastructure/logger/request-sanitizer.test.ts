@@ -1,10 +1,36 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  isPrivateLibraryRoute,
   sanitizeRequestForLog,
   sanitizeRequestQuery,
   sanitizeRequestUrl,
 } from "./request-sanitizer.js";
+
+describe("private library route ownership", () => {
+  it.each([
+    "/api/v1/library/bookmarks",
+    "/api/v1/library/summary",
+    "/api/v1/library/works/by-slug/a-work/state",
+    "/api/v1/library/works/11111111-1111-4111-8111-111111111111/state",
+    "/api/v1/library/bookmarks/11111111-1111-4111-8111-111111111111",
+    "/api/v1/library/ratings/11111111-1111-4111-8111-111111111111",
+    "/api/v1/library/unknown",
+  ])("treats the personal route %s as private", (path) => {
+    expect(isPrivateLibraryRoute(path)).toBe(true);
+  });
+
+  it("treats the credential-free public aggregate as public", () => {
+    expect(
+      isPrivateLibraryRoute("/api/v1/library/works/a-work/rating-summary"),
+    ).toBe(false);
+  });
+
+  it("leaves a route outside the library family alone", () => {
+    expect(isPrivateLibraryRoute("/api/v1/content/catalog/works")).toBe(false);
+    expect(isPrivateLibraryRoute("/api/v1/auth/login")).toBe(false);
+  });
+});
 
 describe("request log sanitization", () => {
   it.each([
@@ -116,4 +142,54 @@ describe("request log sanitization", () => {
       sanitizeRequestUrl("/api/v1/content/admin/works?search=saved-title"),
     ).toBe("/api/v1/content/admin/works?search=saved-title");
   });
+
+  it.each([
+    [
+      "/api/v1/library/bookmarks?q=LIBRARY-SENTINEL",
+      "/api/v1/library/bookmarks",
+    ],
+    [
+      "/api/v1/library/bookmarks/11111111-1111-4111-8111-111111111111",
+      "/api/v1/library/bookmarks/:workId",
+    ],
+    [
+      "/api/v1/library/ratings/11111111-1111-4111-8111-111111111111",
+      "/api/v1/library/ratings/:workId",
+    ],
+    ["/api/v1/library/summary", "/api/v1/library/summary"],
+    [
+      "/api/v1/library/works/by-slug/example-work/state",
+      "/api/v1/library/works/by-slug/:workSlug/state",
+    ],
+    [
+      "/api/v1/library/works/11111111-1111-4111-8111-111111111111/state",
+      "/api/v1/library/works/:workId/state",
+    ],
+    [
+      "/api/v1/library/works/example-work/rating-summary",
+      "/api/v1/library/works/:workSlug/rating-summary",
+    ],
+    ["/api/v1/library/unknown-path", "/api/v1/library/[unknown]"],
+  ])(
+    "projects the library URL %s to a safe route identity",
+    (url, expected) => {
+      expect(sanitizeRequestUrl(url)).toBe(expected);
+      const result = sanitizeRequestForLog({
+        method: "GET",
+        url,
+        originalUrl: url,
+        query: { q: "LIBRARY-SENTINEL" },
+        params: { workId: "11111111-1111-4111-8111-111111111111" },
+        raw: { url },
+        headers: { referer: "/library?q=LIBRARY-SENTINEL" },
+        id: "safe-request-id",
+      });
+      expect(result["headers"]).toBeUndefined();
+      expect(result["query"]).toBeUndefined();
+      expect(result["params"]).toBeUndefined();
+      expect(JSON.stringify(result)).not.toMatch(
+        /LIBRARY-SENTINEL|11111111-1111-4111-8111-111111111111/u,
+      );
+    },
+  );
 });

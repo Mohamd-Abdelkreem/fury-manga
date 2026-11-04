@@ -1,114 +1,164 @@
+import type { StoryStatus } from "@fury/contracts";
 import {
   ArrowUpLeft,
   BookOpen,
   BookOpenText,
   BookmarkMinus,
-  Clock,
   ImageIcon,
 } from "lucide-react";
 import type { Route } from "next";
-import Image from "next/image";
 import Link from "next/link";
 
+import { PublicWorkImage } from "@/features/public-catalog/components/PublicWorkImage";
 import { cn } from "@/lib/utils";
-import type { LibraryWork } from "../../data/libraryData";
-import type { ViewMode } from "./library.types";
+
+import { useLibraryAccess, useRemoveBookmark } from "../../hooks/library.hooks";
+import { libraryScope } from "../../hooks/library.access";
+import {
+  libraryCopy,
+  librarySavedDateLabel,
+} from "../../model/library.presentation";
+import type { LibraryCardWork, ViewMode } from "./library.types";
 import styles from "./LibraryScreen.module.css";
 
-const STATUS_LABELS: Record<LibraryWork["status"], string> = {
+const STATUS_LABELS: Record<StoryStatus, string> = {
   ongoing: "مستمر",
   completed: "مكتمل",
-  archived: "غير متاح حاليًا",
+  hiatus: "متوقف مؤقتًا",
+  cancelled: "ملغى",
 };
 
 type LibraryCardProps = Readonly<{
-  work: LibraryWork;
+  work: LibraryCardWork;
   viewMode: ViewMode;
-  onRemove: (work: LibraryWork) => void;
+  onRemoved: (workId: string) => void;
 }>;
 
-export function LibraryCard({ work, viewMode, onRemove }: LibraryCardProps) {
-  const archived = work.status === "archived";
+export function LibraryCard({ work, viewMode, onRemoved }: LibraryCardProps) {
+  const removal = useRemoveBookmark(work.workId, {
+    ...(work.slug === null ? {} : { workSlug: work.slug }),
+    onConfirmed: () => {
+      onRemoved(work.workId);
+    },
+  });
+  // The authority of the Work decides whether the removal may be dispatched. The
+  // removal of a relation the account owns stays possible while the Work is not
+  // available, but it waits while the relation of that Work is unresolved, and an
+  // account that may not use the library at all owns nothing. A newer authoritative
+  // answer that proved the owned relation of a Work that is not available any more
+  // makes the removal possible again.
+  const access = useLibraryAccess(libraryScope("work-state", work.workId));
+  const canRemove =
+    access.denialKind !== "account" &&
+    (access.denialKind !== "relation" || access.removalEligible);
+  const unavailable = work.availability === "unavailable";
   const TypeIcon =
     work.contentType === "illustrated" ? ImageIcon : BookOpenText;
   const typeLabel =
     work.contentType === "illustrated" ? "عمل مصوّر" : "عمل نصي";
+  const title = work.title ?? libraryCopy.unavailableWorkLabel.label;
 
   return (
     <article
       className={cn(styles["card"], viewMode === "list" && styles["cardList"])}
+      data-availability={work.availability}
     >
-      <Link
-        href={work.detailsHref as Route}
-        className={styles["cover"]}
-        aria-label={`فتح تفاصيل ${work.title}`}
-      >
-        <Image
-          src={work.cover}
-          alt=""
-          fill
-          sizes="(max-width: 639px) 96px, (max-width: 1099px) 128px, 148px"
-        />
-        <span className={styles["typeBadge"]}>
-          <TypeIcon aria-hidden="true" />
-          {typeLabel}
-        </span>
-      </Link>
+      {unavailable ? (
+        <div className={styles["cover"]} aria-hidden="true" />
+      ) : (
+        <Link
+          href={`/story/${work.slug ?? ""}` as Route}
+          className={styles["cover"]}
+          aria-label={`فتح تفاصيل ${title}`}
+        >
+          <PublicWorkImage slug={work.slug ?? ""} kind="cover" alt="" />
+          <span className={styles["typeBadge"]}>
+            <TypeIcon aria-hidden="true" />
+            {typeLabel}
+          </span>
+        </Link>
+      )}
       <div className={styles["cardBody"]}>
         <div className={styles["cardHeading"]}>
           <div className={styles["cardMetaRow"]}>
-            <span className={styles["status"]} data-status={work.status}>
-              {STATUS_LABELS[work.status]}
-            </span>
-            {work.continueHref !== undefined && !archived && (
-              <span className={styles["progressTag"]}>
-                <Clock aria-hidden="true" />
-                قيد القراءة
+            {work.storyStatus === null ? (
+              <span className={styles["status"]} data-status="unavailable">
+                غير متاح حاليًا
+              </span>
+            ) : (
+              <span className={styles["status"]} data-status={work.storyStatus}>
+                {STATUS_LABELS[work.storyStatus]}
               </span>
             )}
+            <span className={styles["progressTag"]}>
+              {librarySavedDateLabel(work.savedAt)}
+            </span>
           </div>
           <h3>
-            <Link href={work.detailsHref as Route}>{work.title}</Link>
+            {unavailable ? (
+              title
+            ) : (
+              <Link href={`/story/${work.slug ?? ""}` as Route}>{title}</Link>
+            )}
           </h3>
           <p className={styles["chapterInfo"]}>
             <BookOpen aria-hidden="true" />
-            {work.latestChapter}
+            {work.latestChapterNumber === null
+              ? "لا يوجد فصل منشور"
+              : `الفصل ${String(work.latestChapterNumber)}`}
           </p>
         </div>
 
         <div className={styles["actions"]}>
-          {work.continueHref === undefined || archived ? (
+          {unavailable ? (
             <button type="button" disabled className={styles["primaryAction"]}>
               <BookOpen aria-hidden="true" />
-              {archived ? "القراءة غير متاحة" : "لا يوجد تقدم محفوظ"}
+              القراءة غير متاحة
             </button>
           ) : (
             <Link
-              className={styles["primaryAction"]}
-              href={work.continueHref as Route}
+              className={styles["secondaryAction"]}
+              href={`/story/${work.slug ?? ""}` as Route}
             >
-              <BookOpen aria-hidden="true" />
-              متابعة القراءة
+              <ArrowUpLeft aria-hidden="true" />
+              التفاصيل
             </Link>
           )}
-          <Link
-            className={styles["secondaryAction"]}
-            href={work.detailsHref as Route}
-          >
-            <ArrowUpLeft aria-hidden="true" />
-            التفاصيل
-          </Link>
           <button
             type="button"
             className={styles["removeAction"]}
-            aria-label={`إزالة ${work.title} من المكتبة`}
+            aria-label={`إزالة ${title} من المكتبة`}
+            disabled={removal.state.pending || !canRemove}
             onClick={() => {
-              onRemove(work);
+              if (!canRemove) return;
+              void removal.run();
             }}
           >
             <BookmarkMinus aria-hidden="true" />
             إزالة
           </button>
+          {removal.state.outcome !== null &&
+          removal.state.outcome !== "confirmed" &&
+          removal.state.message !== null ? (
+            <p
+              role={removal.state.uncertain ? "status" : "alert"}
+              className={styles["chapterInfo"]}
+            >
+              {removal.state.message}
+            </p>
+          ) : null}
+          {removal.state.recovery ? (
+            <button
+              type="button"
+              className={styles["removeAction"]}
+              disabled={removal.state.pending}
+              onClick={() => {
+                void removal.retry();
+              }}
+            >
+              {libraryCopy.uncertain.retry}
+            </button>
+          ) : null}
         </div>
       </div>
     </article>

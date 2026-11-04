@@ -15,6 +15,7 @@ fury-turbo/
 .agents/
 .codex/
 .kilo/
+.minimax/
 .playwright-cli/
 .specify/init-options.json
 .specify/integration.json

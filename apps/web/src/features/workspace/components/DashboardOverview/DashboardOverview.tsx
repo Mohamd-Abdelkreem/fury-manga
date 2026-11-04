@@ -10,56 +10,32 @@ import {
   Settings,
   Bell,
 } from "lucide-react";
-import type { Route } from "next";
-import Image from "next/image";
 import Link from "next/link";
-import { useState } from "react";
 
 import { FeatureState } from "@/components/ui/FeatureState/FeatureState";
-import {
-  AVATAR_FRAMES,
-  COMMENT_DECORATIONS,
-} from "@/features/account/data/gifts";
 import { useSession } from "@/features/auth/hooks/auth.hooks";
 import {
-  DASHBOARD_FIXTURE,
-  type DashboardFixture,
-} from "@/features/workspace/data/dashboardData";
+  libraryScope,
+  useLibraryAccess,
+  useLibrarySummary,
+} from "@/features/library/hooks/library.hooks";
+import { PublicWorkImage } from "@/features/public-catalog/components/PublicWorkImage";
 
 import styles from "./DashboardOverview.module.css";
-
-type DashboardOverviewProps = Readonly<{
-  summary?: DashboardFixture;
-  viewState?: "loading" | "populated" | "error";
-}>;
 
 const kindLabels = {
   illustrated: "عمل مصوّر",
   text: "عمل نصي",
 } as const;
 
-export function DashboardOverview({
-  summary = DASHBOARD_FIXTURE,
-  viewState = "populated",
-}: DashboardOverviewProps) {
+export function DashboardOverview() {
   const user = useSession().data?.user ?? null;
-  const [renderState, setRenderState] = useState(viewState);
+  const summary = useLibrarySummary();
+  const access = useLibraryAccess(libraryScope("summary"));
 
   if (user === null) return null;
 
-  if (renderState === "loading") {
-    return (
-      <main className="workspace-main" id="main-content">
-        <FeatureState
-          kind="loading"
-          title="جارٍ تجهيز لوحة حسابك"
-          message="نرتب ملخص القراءة والمكتبة والهدايا في مساحة واحدة."
-        />
-      </main>
-    );
-  }
-
-  if (renderState === "error") {
+  if (access.denied) {
     return (
       <main className="workspace-main" id="main-content">
         <FeatureState
@@ -68,49 +44,81 @@ export function DashboardOverview({
           message="بيانات جلستك ما زالت آمنة. أعد المحاولة لعرض ملخصات الواجهة."
           actionLabel="إعادة المحاولة"
           onRetry={() => {
-            setRenderState("populated");
+            void summary.refetch();
           }}
         />
       </main>
     );
   }
 
+  const summaryFailed = summary.isError;
+  const summaryRefreshing = summary.isFetching && summary.data !== undefined;
+
+  if (summary.isPending) {
+    return (
+      <main className="workspace-main" id="main-content">
+        <FeatureState
+          kind="loading"
+          title="جارٍ تجهيز لوحة حسابك"
+          message="نرتب ملخص المكتبة في مساحة واحدة."
+        />
+      </main>
+    );
+  }
+
+  if (summaryFailed && summary.data === undefined) {
+    return (
+      <main className="workspace-main" id="main-content">
+        <FeatureState
+          kind="error"
+          title="تعذّر عرض ملخص الحساب"
+          message="بيانات جلستك ما زالت آمنة. أعد المحاولة لعرض ملخصات الواجهة."
+          actionLabel="إعادة المحاولة"
+          onRetry={() => {
+            void summary.refetch();
+          }}
+        />
+      </main>
+    );
+  }
+
+  const data = summary.data;
+
   const firstName = user.fullName.trim().split(/\s+/u)[0] ?? user.fullName;
-  const activeFrame = AVATAR_FRAMES.find(
-    (frame) => frame.id === summary.activeFrameId,
-  );
-  const activeDecoration = COMMENT_DECORATIONS.find(
-    (decoration) => decoration.id === summary.activeDecorationId,
-  );
-
-  const ownedFrames = AVATAR_FRAMES.filter(
-    (frame) => frame.availability === "granted",
-  );
-  const ownedDecorations = COMMENT_DECORATIONS.filter(
-    (decoration) => decoration.availability === "granted",
-  );
-  const totalOwnedGifts = ownedFrames.length + ownedDecorations.length;
-
-  const latestContinueItem = summary.continueReading[0];
+  const savedWorks = data.savedWorks;
 
   return (
     <main
       className={`workspace-main ${styles["main"] ?? ""}`}
       id="main-content"
     >
+      {summaryFailed ? (
+        <div className={styles["metricDescription"]} role="status">
+          <p>
+            لم يكتمل تحديث ملخص الحساب. المحفوظات المعروضة هي الأحدث ما تم
+            تأكيده.
+          </p>
+          <button
+            type="button"
+            onClick={() => {
+              void summary.refetch();
+            }}
+          >
+            إعادة المحاولة
+          </button>
+        </div>
+      ) : null}
+      {summaryRefreshing ? (
+        <p className={styles["metricDescription"]} role="status">
+          جارٍ تحديث ملخص الحساب.
+        </p>
+      ) : null}
       <header className={styles["hero"]}>
         <div className={styles["identity"]}>
           <div className={styles["avatarWrap"]}>
             <span className={styles["avatar"]} aria-hidden="true">
               {user.fullName.slice(0, 1).toLocaleUpperCase("ar")}
             </span>
-            {activeFrame && (
-              <span
-                className={styles["activeFrameRing"]}
-                style={{ borderColor: activeFrame.accent }}
-                title={`الإطار النشط: ${activeFrame.name}`}
-              />
-            )}
           </div>
           <div>
             <p className="eyebrow">مساحة القراءة الشخصية</p>
@@ -126,15 +134,6 @@ export function DashboardOverview({
             <i aria-hidden="true" />
             {user.status === "ACTIVE" ? "الحساب نشط" : "الحساب غير متاح"}
           </span>
-          {latestContinueItem && (
-            <Link
-              href={latestContinueItem.href as Route}
-              className={styles["primaryHeroBtn"]}
-            >
-              <BookOpen size={16} aria-hidden="true" />
-              <span>متابعة القراءة</span>
-            </Link>
-          )}
         </div>
       </header>
 
@@ -145,12 +144,10 @@ export function DashboardOverview({
               <Bell size={18} aria-hidden="true" />
             </div>
           </div>
-          <div className={styles["metricValue"]}>
-            {summary.unreadNotifications.toLocaleString("ar-EG")}
-          </div>
+          <div className={styles["metricValue"]}>—</div>
           <div className={styles["metricLabel"]}>إشعارات غير مقروءة</div>
           <p className={styles["metricDescription"]}>
-            آخر مستجدات الفصول المحفوظة والهدايا التي منحتها لك الإدارة.
+            الإشعارات غير متاحة في هذه المساحة بعد.
           </p>
         </div>
 
@@ -161,7 +158,7 @@ export function DashboardOverview({
             </div>
           </div>
           <div className={styles["metricValue"]}>
-            {summary.bookmarkCount.toLocaleString("ar-EG")}
+            {data.bookmarkCount.toLocaleString("ar-EG")}
           </div>
           <div className={styles["metricLabel"]}>
             الأعمال المحفوظة في المكتبة
@@ -178,11 +175,11 @@ export function DashboardOverview({
             </div>
           </div>
           <div className={styles["metricValue"]}>
-            {summary.continueReading.length.toLocaleString("ar-EG")}
+            {data.ratingCount.toLocaleString("ar-EG")}
           </div>
-          <div className={styles["metricLabel"]}>أعمال قيد المتابعة حالياً</div>
+          <div className={styles["metricLabel"]}>الأعمال التي قيّمتها</div>
           <p className={styles["metricDescription"]}>
-            فصول بدأت بقراءتها ولديك تقدم محفوظ للمتابعة لاحقًا.
+            الأعمال التي سجّلت تقييمك الخاص فيها.
           </p>
         </div>
 
@@ -192,12 +189,10 @@ export function DashboardOverview({
               <Gift size={18} aria-hidden="true" />
             </div>
           </div>
-          <div className={styles["metricValue"]}>
-            {totalOwnedGifts.toLocaleString("ar-EG")}
-          </div>
+          <div className={styles["metricValue"]}>—</div>
           <div className={styles["metricLabel"]}>تصاميم وزخارف ممتلكة</div>
           <p className={styles["metricDescription"]}>
-            إطارات الصور وزخارف التعليقات الممنوحة لحسابك من الإدارة.
+            إطارات الصور وزخارف التعليقات غير متاحة في هذه المساحة بعد.
           </p>
         </div>
       </section>
@@ -212,53 +207,10 @@ export function DashboardOverview({
             <BookOpen aria-hidden="true" />
           </div>
 
-          {summary.continueReading.length === 0 ? (
-            <div className={styles["empty"]}>
-              <p>لا يوجد تقدم قراءة محفوظ في هذه الواجهة بعد.</p>
-              <Link href="/discover">استكشف الأعمال المصوّرة</Link>
-            </div>
-          ) : (
-            summary.continueReading.map((readingEntry) => (
-              <article className={styles["continueCard"]} key={readingEntry.id}>
-                <div className={styles["cover"]}>
-                  <Image
-                    src={readingEntry.cover}
-                    alt={`غلاف ${readingEntry.title}`}
-                    fill
-                    sizes="96px"
-                  />
-                </div>
-                <div className={styles["continueBody"]}>
-                  <div>
-                    <h3 dir="auto">{readingEntry.title}</h3>
-                    <p>{readingEntry.chapter}</p>
-                  </div>
-                  <div
-                    className={styles["progress"]}
-                    role="progressbar"
-                    aria-label={`تقدم قراءة ${readingEntry.title}`}
-                    aria-valuemin={0}
-                    aria-valuemax={100}
-                    aria-valuenow={readingEntry.progress}
-                  >
-                    <span
-                      style={{ width: `${String(readingEntry.progress)}%` }}
-                    />
-                  </div>
-                  <small>
-                    تقدم تقريبي {readingEntry.progress.toLocaleString("ar-EG")}٪
-                  </small>
-                  <Link
-                    className="button button--small"
-                    href={readingEntry.href as Route}
-                  >
-                    أكمل القراءة
-                    <ArrowUpLeft aria-hidden="true" />
-                  </Link>
-                </div>
-              </article>
-            ))
-          )}
+          <div className={styles["empty"]}>
+            <p>متابعة القراءة وتقدم الفصول غير متاحة في هذه المساحة بعد.</p>
+            <Link href="/discover">استكشف الأعمال المصوّرة</Link>
+          </div>
         </section>
 
         <section className={styles["panel"]} aria-labelledby="library-title">
@@ -269,30 +221,33 @@ export function DashboardOverview({
             </div>
             <span className={styles["count"]}>
               <Bookmark aria-hidden="true" />
-              {summary.bookmarkCount.toLocaleString("ar-EG")}
+              {data.bookmarkCount.toLocaleString("ar-EG")}
             </span>
           </div>
 
-          {summary.savedWorks.length === 0 ? (
+          {savedWorks.length === 0 ? (
             <div className={styles["empty"]}>
               <p>مكتبتك فارغة. احفظ عملًا لتراه هنا.</p>
               <Link href="/discover">العثور على عمل</Link>
             </div>
           ) : (
             <div className={styles["savedWorks"]}>
-              {summary.savedWorks.map((work) => (
-                <article key={work.id}>
+              {savedWorks.map((work) => (
+                <article key={work.workId}>
                   <div className={styles["miniCover"]}>
-                    <Image
-                      src={work.cover}
-                      alt={`غلاف ${work.title}`}
-                      fill
-                      sizes="54px"
+                    <PublicWorkImage
+                      slug={work.slug ?? ""}
+                      kind="cover"
+                      alt={work.title ?? ""}
                     />
                   </div>
                   <div>
-                    <h3 dir="auto">{work.title}</h3>
-                    <p>{kindLabels[work.kind]}</p>
+                    <h3 dir="auto">{work.title ?? "عمل محفوظ غير متاح"}</h3>
+                    <p>
+                      {work.contentType === null
+                        ? "غير متاح حاليًا"
+                        : kindLabels[work.contentType]}
+                    </p>
                   </div>
                 </article>
               ))}
@@ -314,30 +269,12 @@ export function DashboardOverview({
             <Gift aria-hidden="true" />
           </div>
 
-          {activeFrame === undefined && activeDecoration === undefined ? (
-            <div className={styles["empty"]}>
-              <p>لا توجد هدايا مملوكة أو اختيارات نشطة بعد.</p>
-            </div>
-          ) : (
-            <dl className={styles["giftList"]}>
-              <div>
-                <dt>إطارات الصورة المملوكة</dt>
-                <dd>{ownedFrames.length.toLocaleString("ar-EG")}</dd>
-              </div>
-              <div>
-                <dt>زخارف التعليقات المملوكة</dt>
-                <dd>{ownedDecorations.length.toLocaleString("ar-EG")}</dd>
-              </div>
-              <div>
-                <dt>الإطار النشط</dt>
-                <dd>{activeFrame?.name ?? "بلا إطار"}</dd>
-              </div>
-              <div>
-                <dt>زخرفة التعليق النشطة</dt>
-                <dd>{activeDecoration?.name ?? "التصميم الافتراضي"}</dd>
-              </div>
-            </dl>
-          )}
+          <div className={styles["empty"]}>
+            <p>
+              الهدايا وإطارات الصورة وزخارف التعليقات غير متاحة في هذه المساحة
+              بعد.
+            </p>
+          </div>
 
           <Link className={styles["textAction"]} href="/settings#avatar-frame">
             إدارة الهدايا

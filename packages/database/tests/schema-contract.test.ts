@@ -11,7 +11,7 @@ const schema = readFileSync(
   "utf8",
 );
 
-describe("P03 Prisma schema", () => {
+describe("Fury Prisma schema", () => {
   it("adds editorial tags without changing the P01/P02 model identities", () => {
     const models = [...schema.matchAll(/^model\s+(\w+)/gmu)].map(
       (match) => match[1],
@@ -33,6 +33,8 @@ describe("P03 Prisma schema", () => {
       "UploadAttempt",
       "MediaReference",
       "MediaReferenceEvent",
+      "Bookmark",
+      "WorkRating",
     ]);
     expect(enums).toEqual([
       "UserRole",
@@ -75,8 +77,44 @@ describe("P03 Prisma schema", () => {
   it("keeps account/session ownership and excludes later product domains", () => {
     expect(schema).toContain("model User");
     expect(schema).toContain("model RefreshToken");
-    expect(schema).not.toMatch(
-      /Bookmark|Rating|Comment|Notification|Gift|Advertisement/u,
+    expect(schema).not.toMatch(/Comment|Notification|Gift|Advertisement/u);
+  });
+
+  it("owns exactly the two approved personal library relations", () => {
+    const bookmark = schema.match(/^model Bookmark \{[\s\S]*?^\}/mu)?.[0] ?? "";
+    const rating = schema.match(/^model WorkRating \{[\s\S]*?^\}/mu)?.[0] ?? "";
+    const user = schema.match(/^model User \{[\s\S]*?^\}/mu)?.[0] ?? "";
+    const work = schema.match(/^model Work \{[\s\S]*?^\}/mu)?.[0] ?? "";
+
+    expect(bookmark).toContain("userId");
+    expect(bookmark).toContain("workId");
+    expect(bookmark).toContain("savedAt");
+    expect(bookmark).toContain('@@id([userId, workId], map: "bookmarks_pkey")');
+    expect(bookmark).toContain(
+      '@@index([userId, savedAt(sort: Desc), workId], map: "bookmarks_user_saved_work_idx")',
     );
+    expect(bookmark).toContain(
+      '@@index([workId, userId], map: "bookmarks_work_user_idx")',
+    );
+    expect(bookmark).toContain('@@map("bookmarks")');
+    expect(bookmark).toContain("onDelete: Restrict");
+    expect(bookmark).not.toMatch(/createdAt|updatedAt|score/u);
+
+    expect(rating).toContain("score");
+    expect(rating).toContain("createdAt");
+    expect(rating).toContain("updatedAt");
+    expect(rating).toContain(
+      '@@id([userId, workId], map: "work_ratings_pkey")',
+    );
+    expect(rating).toContain(
+      '@@index([workId, userId], map: "work_ratings_work_user_idx")',
+    );
+    expect(rating).toContain('@@map("work_ratings")');
+    expect(rating).toContain("onDelete: Restrict");
+
+    expect(user).toMatch(/^\s{2}bookmarks\s+Bookmark\[\]/mu);
+    expect(user).toMatch(/^\s{2}workRatings\s+WorkRating\[\]/mu);
+    expect(work).toMatch(/^\s{2}bookmarks\s+Bookmark\[\]/mu);
+    expect(work).toMatch(/^\s{2}workRatings\s+WorkRating\[\]/mu);
   });
 });

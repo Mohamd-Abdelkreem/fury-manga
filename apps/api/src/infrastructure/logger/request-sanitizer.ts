@@ -51,8 +51,53 @@ export const publicContentRouteIdentity = (
   return `${prefix}/[unknown]`;
 };
 
+export const libraryRouteIdentity = (value: string): string | undefined => {
+  const path = value.split(/[?#]/u, 1)[0] ?? "";
+  const prefix = `${appConfig.apiPrefix}/library`;
+  const normalizedPath = path.toLowerCase();
+  const normalizedPrefix = prefix.toLowerCase();
+  if (
+    normalizedPath !== normalizedPrefix &&
+    !normalizedPath.startsWith(`${normalizedPrefix}/`)
+  )
+    return undefined;
+  const relative = path.slice(prefix.length);
+  if (/^\/bookmarks\/?$/iu.test(relative)) return `${prefix}/bookmarks`;
+  if (/^\/bookmarks\/[^/]+\/?$/iu.test(relative))
+    return `${prefix}/bookmarks/:workId`;
+  if (/^\/ratings\/[^/]+\/?$/iu.test(relative))
+    return `${prefix}/ratings/:workId`;
+  if (/^\/summary\/?$/iu.test(relative)) return `${prefix}/summary`;
+  if (/^\/works\/by-slug\/[^/]+\/state\/?$/iu.test(relative))
+    return `${prefix}/works/by-slug/:workSlug/state`;
+  if (/^\/works\/[^/]+\/state\/?$/iu.test(relative))
+    return `${prefix}/works/:workId/state`;
+  if (/^\/works\/[^/]+\/rating-summary\/?$/iu.test(relative))
+    return `${prefix}/works/:workSlug/rating-summary`;
+  return `${prefix}/[unknown]`;
+};
+
+/**
+ * The route identity of every family whose response or log must not retain the raw
+ * request path, query, parameters or headers.
+ */
+export const apiRouteIdentity = (value: string): string | undefined =>
+  publicContentRouteIdentity(value) ?? libraryRouteIdentity(value);
+
+const PUBLIC_LIBRARY_RATING_SUMMARY = `${appConfig.apiPrefix}/library/works/:workSlug/rating-summary`;
+
+/**
+ * Every library response depends on the caller's credentials except the
+ * credential-free public rating aggregate, so only the private family varies on the
+ * authorization and cookie headers.
+ */
+export const isPrivateLibraryRoute = (value: string): boolean => {
+  const identity = libraryRouteIdentity(value);
+  return identity !== undefined && identity !== PUBLIC_LIBRARY_RATING_SUMMARY;
+};
+
 export const sanitizeRequestUrl = (value: string): string => {
-  const publicRoute = publicContentRouteIdentity(value);
+  const publicRoute = apiRouteIdentity(value);
   if (publicRoute !== undefined) return publicRoute;
   const queryStart = value.indexOf("?");
   if (queryStart === -1) return value;
@@ -95,7 +140,7 @@ export const sanitizeRequestForLog = (
 ): Record<string, unknown> => {
   const url = value["originalUrl"] ?? value["url"];
   const publicRoute =
-    typeof url === "string" ? publicContentRouteIdentity(url) : undefined;
+    typeof url === "string" ? apiRouteIdentity(url) : undefined;
   // Same-origin Referer and proxy URL headers can retain the public search or raw path.
   return {
     ...value,

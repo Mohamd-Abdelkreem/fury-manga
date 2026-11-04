@@ -117,6 +117,7 @@ export const commonHttpErrorCodeSchema = z
     "FORBIDDEN",
     "NOT_FOUND",
     "CONFLICT",
+    "PAYLOAD_TOO_LARGE",
     "RATE_LIMIT_EXCEEDED",
     "INTERNAL_SERVER_ERROR",
     "SERVICE_UNAVAILABLE",

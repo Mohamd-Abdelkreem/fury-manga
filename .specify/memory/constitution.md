@@ -1,4 +1,37 @@
 <!--
+Sync Impact Report (2026-11-02, P06 personal-library authorization)
+- Version change: 2.3.0 -> 2.4.0 (MINOR: bounded P06 personal-library frontend exception).
+- Explicit owner decision: the 2026-11-02 P06 request authorizes the minimum
+  necessary existing-frontend, control and copy changes for the accepted
+  `specs/008-bookmarks-ratings-library` feature and resolves that feature's
+  OD-001-OD-003 presentation gates inside its already admitted surfaces only.
+- Rationale: the accepted P06 backend group is complete and independently verified,
+  and the feature's own accepted requirements need truthful persisted library,
+  rating and summary behavior that the current fixture-driven surfaces cannot
+  express. Presenting fixture state as confirmed server truth is itself a
+  constitutional violation.
+- Migration impact: no existing route, navigation entry, design token, component
+  family, Arabic/RTL behavior, typography, spacing, breakpoint, imagery treatment,
+  motion rule or unrelated surface changes. Only the surfaces already admitted by
+  the accepted P06 Phase 3 tasks may change, and only in content, control
+  behavior and truthful state. P07 and every later phase stay excluded.
+- Modified principle: VI; added its P06 personal-library-exception subsection.
+  Removed sections: none. General freeze, backend-first, authority, review and
+  evidence gates remain. Ratification date remains 2026-09-22.
+- Synchronized: AGENTS.md; README.md; docs/engineering/README.md and
+  frontend-standard.md; docs/design/design-system.md; docs/workflow/operating-policy.md,
+  speckit-prompts.txt and application-audit-prompt.md; four Spec Kit templates;
+  ten .agents/skills/speckit-*/SKILL.md command adapters.
+- Reviewed unchanged: prompts.md launcher list, API contracts, generic constitution
+  template, product/closeout records and every unrelated engineering guide.
+- No application code, PLAN.md, accepted feature requirement, task list or checklist
+  changed by this amendment; the P06 admission itself is recorded in that
+  feature's evidence.md.
+- No implementation conformity, test execution, phase exit, deployment, human
+  acceptance or release is certified by this documentation amendment.
+-->
+
+<!--
 Sync Impact Report (2026-11-01, documented engineering compliance)
 - Version change: 2.2.0 -> 2.3.0 (MINOR: explicit standards-based review obligations).
 - Owner decision: code authoring and review must follow the same documented Fury
@@ -284,7 +317,7 @@ ORM declarations.
 
 ### VI. Truthful Arabic-First Frontend
 
-- Except for the bounded P05 and media-foundation exceptions below, the current public,
+- Except for the bounded P05, media-foundation and P06 exceptions below, the current public,
   reader, account, workspace and admin frontend is frozen.
   Agents MUST NOT add, delete, move, rename, rebuild or redesign pages, routes,
   layouts, navigation, dialogs, popups, controls or approved static copy. Typography,
@@ -385,6 +418,49 @@ Governance, accepted-artifact reconciliation, implementation and convergence rem
 separate stages. Real backend acceptance MUST precede dependent consumers. Technical
 completion MUST use actual processing, PostgreSQL/HTTP and browser/network evidence;
 this authority supplies no deployment, human artwork-review or future-phase approval.
+
+#### P06 personal-library exception — owner decision of 2026-11-02
+
+The owner separately authorizes the minimum necessary existing-frontend integration
+for the accepted `specs/008-bookmarks-ratings-library` feature and roadmap P06. It
+MUST NOT authorize a redesign, a new page, route, navigation destination or dialog,
+any unrelated change, or any other phase. The owner explicitly permits:
+
+- The existing library, Work-detail, story-sidebar and workspace dashboard surfaces
+  named by that feature's accepted Phase 3 tasks receiving the minimum frontend,
+  control and copy changes required to satisfy its accepted requirements: the
+  persisted personal bookmark state with its truthful save, remove and feedback
+  states; one editable five-star rating with its acknowledged replacement and its
+  aggregate; the bounded, server-selected personal library list with its totals,
+  saved dates, latest eligible Chapter and minimal unavailable entry; and the
+  dashboard's authoritative personal summary.
+- Resolving that feature's OD-001, OD-002 and OD-003 presentation gates ONLY inside
+  those admitted surfaces and ONLY as recorded in that feature's evidence file.
+  Comments and every deferred capability remain deferred and MUST NOT be
+  implemented, simulated, implied or presented as available.
+- Truthful loading, empty, filtered-empty, out-of-range, unavailable, denied,
+  pending, failed and uncertain-outcome feedback using the existing components,
+  tokens, Arabic functional copy and conventions. A local optimistic or fixture
+  value MUST NOT be presented as confirmed server truth, and a removed bookmark
+  MUST NOT be restored by a local splice.
+- Bounded library traversal and the minimum controls that expose it, reusing the
+  existing pagination control family rather than inventing a new one.
+
+The visual identity, component families, page composition, typography, colors,
+spacing conventions, dimensions, image treatment, breakpoints, motion rules and
+Arabic/RTL MUST remain. Existing navigation structure and URL patterns,
+authentication, account, workspace, admin, protected-reader behavior and structural
+ad locations MUST remain. No new theme, visual system, product page, navigation
+destination, dialog or unrelated interaction is permitted. Necessary removal of
+fabricated engagement, fixture-only success and local-only undo MUST preserve the
+surrounding presentation as closely as practical, and before/after browser
+evidence MUST distinguish these functional differences from unintended styling or
+layout changes.
+
+This is implementation authority, not phase, reviewer, artwork or release
+acceptance. Backend acceptance, task dependencies, scoped commands, real
+verification and honest completion markers remain mandatory. The P07
+protected-reader feature and every later phase remain outside this authority.
 
 ### VII. Evidence-Driven Testing and Completion
 
@@ -594,4 +670,4 @@ mandatory violations block the affected acceptance. Recording a justified except
 does not amend a rule or confer owner approval. The selected command still controls
 whether findings may be repaired, reported or appended as remediation tasks.
 
-**Version**: 2.3.0 | **Ratified**: 2026-09-22 | **Last Amended**: 2026-11-01
+**Version**: 2.4.0 | **Ratified**: 2026-09-22 | **Last Amended**: 2026-11-02

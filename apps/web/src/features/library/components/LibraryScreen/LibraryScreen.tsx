@@ -1,195 +1,270 @@
 "use client";
 
+import { useQueryClient } from "@tanstack/react-query";
 import { CheckCircle2, Undo2 } from "lucide-react";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 
+import type { LibraryListQuery } from "@fury/contracts";
 import { FeatureState } from "@/components/ui/FeatureState/FeatureState";
+import { CatalogPagination } from "@/features/public-catalog/components/CatalogPagination";
 import { cn } from "@/lib/utils";
-import { LIBRARY_WORKS, type LibraryWork } from "../../data/libraryData";
+
+import { librarySessionScope } from "../../hooks/library.access";
+import {
+  libraryScope,
+  useLibraryAccess,
+  useLibraryList,
+  useSaveBookmark,
+} from "../../hooks/library.hooks";
+import { libraryCopy } from "../../model/library.presentation";
+import { librarySelection } from "../../model/library.keys";
+import type { LibrarySessionScope } from "../../model/library.state";
 import { LibraryCard } from "./LibraryCard";
 import { LibraryHeader } from "./LibraryHeader";
 import { LibraryToolbar } from "./LibraryToolbar";
 import type {
   ContentTypeFilter,
-  ProgressFilter,
   SortOption,
   StatusFilter,
   ViewMode,
 } from "./library.types";
 import styles from "./LibraryScreen.module.css";
 
-type LibraryScreenProps = Readonly<{
-  initialWorks?: readonly LibraryWork[];
-  viewState?: "loading" | "populated" | "error";
-}>;
-
-type RemovedWork = Readonly<{
-  work: LibraryWork;
-  index: number;
-}>;
-
-export function LibraryScreen({
-  initialWorks = LIBRARY_WORKS,
-  viewState = "populated",
-}: LibraryScreenProps) {
-  const [renderState, setRenderState] = useState(viewState);
-  const [works, setWorks] = useState<readonly LibraryWork[]>(initialWorks);
+export function LibraryScreen() {
+  const queryClient = useQueryClient();
   const [query, setQuery] = useState("");
   const [contentType, setContentType] = useState<ContentTypeFilter>("all");
   const [statusFilter, setStatusFilter] = useState<StatusFilter>("all");
-  const [progressFilter, setProgressFilter] = useState<ProgressFilter>("all");
   const [sortOption, setSortOption] = useState<SortOption>("default");
   const [viewMode, setViewMode] = useState<ViewMode>("grid");
-  const [removed, setRemoved] = useState<RemovedWork | null>(null);
+  const [page, setPage] = useState(1);
+  const [removedWorkId, setRemovedWorkId] = useState<string | null>(null);
+  const [removedWorkSlug, setRemovedWorkSlug] = useState<string | null>(null);
+  const [removalNotice, setRemovalNotice] = useState<Readonly<{
+    message: string;
+    scope: LibrarySessionScope;
+    workId: string;
+  }> | null>(null);
+  const undoRef = useRef<HTMLButtonElement | null>(null);
 
+  const selection = useMemo<LibraryListQuery>(
+    () =>
+      librarySelection({
+        contentType,
+        status: statusFilter,
+        sort: sortOption,
+        page,
+        ...(query.trim().length === 0 ? {} : { q: query.trim() }),
+      }),
+    [contentType, statusFilter, sortOption, page, query],
+  );
+
+  const list = useLibraryList(selection);
+  const undo = useSaveBookmark(removedWorkId ?? "", {
+    ...(removedWorkSlug === null ? {} : { workSlug: removedWorkSlug }),
+    onConfirmed: () => {
+      // A confirmed re-save retires the removal notice. Nothing is reinserted
+      // locally: the list comes from the server.
+      setRemovedWorkId(null);
+      setRemovalNotice(null);
+    },
+  });
+
+  // The card that started the removal is unmounted with it, so the focus moves to
+  // the action that can still answer the removal.
   const resetAllFilters = () => {
     setQuery("");
     setContentType("all");
     setStatusFilter("all");
-    setProgressFilter("all");
     setSortOption("default");
+    setPage(1);
   };
 
-  const filteredWorks = useMemo(() => {
-    const normalizedQuery = query.trim().toLocaleLowerCase("ar");
-    let result = works.filter((work) => {
-      // Content type filter
-      if (contentType !== "all" && work.contentType !== contentType) {
-        return false;
-      }
-      // Status filter
-      if (statusFilter !== "all" && work.status !== statusFilter) {
-        return false;
-      }
-      // Progress filter
-      if (progressFilter === "in_progress") {
-        if (!work.continueHref || work.status === "archived") return false;
-      } else if (progressFilter === "not_started") {
-        if (work.continueHref !== undefined && work.status !== "archived")
-          return false;
-      }
-      // Query search
-      if (
-        normalizedQuery.length > 0 &&
-        !work.title.toLocaleLowerCase("ar").includes(normalizedQuery)
-      ) {
-        return false;
-      }
-      return true;
-    });
-
-    // Sort
-    if (sortOption === "title-asc") {
-      result = [...result].sort((a, b) => a.title.localeCompare(b.title, "ar"));
-    } else if (sortOption === "title-desc") {
-      result = [...result].sort((a, b) => b.title.localeCompare(a.title, "ar"));
-    } else if (sortOption === "status") {
-      result = [...result].sort((a, b) => a.status.localeCompare(b.status));
-    }
-
-    return result;
-  }, [works, query, contentType, statusFilter, progressFilter, sortOption]);
-
-  const removeWork = (work: LibraryWork): void => {
-    const index = works.findIndex((candidate) => candidate.id === work.id);
-    if (index < 0) return;
-    setRemoved({ work, index });
-    setWorks((current) =>
-      current.filter((candidate) => candidate.id !== work.id),
-    );
+  const applyQuery = (value: string) => {
+    setQuery(value);
+    setPage(1);
   };
 
-  const restoreRemovedWork = (): void => {
-    if (removed === null) return;
-    setWorks((current) => {
-      const restored = [...current];
-      restored.splice(
-        Math.min(removed.index, restored.length),
-        0,
-        removed.work,
-      );
-      return restored;
-    });
-    setRemoved(null);
-  };
+  const access = useLibraryAccess(libraryScope("list"));
+  // The undo is a write on the Work it restores, so it waits while the authority of
+  // that Work is unresolved. The scope of an empty Work never carries a denial, so
+  // the notice without a Work is never blocked by it.
+  const undoAccess = useLibraryAccess(
+    libraryScope("work-state", removedWorkId ?? ""),
+  );
+  const undoBlocked = undoAccess.denied;
+  // The notice belongs to the session and the Work it was raised for, so it retires
+  // when the session of the view changes.
+  const removalMessage =
+    removalNotice !== null && removalNotice.scope === access.sessionScope
+      ? removalNotice.message
+      : null;
 
-  if (renderState === "loading") {
-    return (
-      <main className="workspace-main" id="main-content">
-        <FeatureState
-          kind="loading"
-          title="جارٍ تحميل مكتبتك"
-          message="نرتب الأعمال المحفوظة في قائمة واحدة."
-        />
-      </main>
-    );
-  }
-
-  if (renderState === "error") {
+  useEffect(() => {
+    if (removalMessage !== null) undoRef.current?.focus();
+  }, [removalMessage]);
+  const data = list.data;
+  if (access.denied) {
     return (
       <main className="workspace-main" id="main-content">
         <FeatureState
           kind="error"
-          title="تعذّر عرض المكتبة"
-          message="لم يكتمل تحميل مكتبتك. يمكنك إعادة المحاولة."
+          title={libraryCopy.error.title}
+          message={libraryCopy.denied.message}
           onRetry={() => {
-            setRenderState("populated");
+            void list.refetch();
           }}
-          actionLabel="إعادة المحاولة"
+          actionLabel={libraryCopy.error.retry}
+        />
+      </main>
+    );
+  }
+  // The selection toolbar is built once, so a failed selection keeps it: the caller
+  // can correct or reset the selection without a reload.
+  const selectionToolbar = (matchingCount: number) => (
+    <LibraryToolbar
+      contentType={contentType}
+      statusFilter={statusFilter}
+      sortOption={sortOption}
+      viewMode={viewMode}
+      query={query}
+      matchingCount={matchingCount}
+      refreshState={
+        // A failed selection is answered by the error state of the screen, so the
+        // toolbar reports only a failed background refresh.
+        data === undefined
+          ? "idle"
+          : list.isError
+            ? "failed"
+            : list.isFetching
+              ? "refreshing"
+              : "idle"
+      }
+      onRetryRefresh={() => {
+        void list.refetch();
+      }}
+      onContentTypeChange={(value) => {
+        setContentType(value);
+        setPage(1);
+      }}
+      onStatusFilterChange={(value) => {
+        setStatusFilter(value);
+        setPage(1);
+      }}
+      onSortChange={(value) => {
+        setSortOption(value);
+        setPage(1);
+      }}
+      onViewModeChange={setViewMode}
+      onQueryChange={applyQuery}
+      onResetFilters={resetAllFilters}
+    />
+  );
+
+  // A first failure is a failure, not a load that never ends, so the error is
+  // answered before the loading state and the caller can retry it.
+  if (list.isError && data === undefined) {
+    return (
+      <main className="workspace-main" id="main-content">
+        {selectionToolbar(0)}
+        <FeatureState
+          kind="error"
+          title={libraryCopy.error.title}
+          message={libraryCopy.error.message}
+          onRetry={() => {
+            void list.refetch();
+          }}
+          actionLabel={libraryCopy.error.retry}
+        />
+      </main>
+    );
+  }
+  if (data === undefined) {
+    return (
+      <main className="workspace-main" id="main-content">
+        <FeatureState
+          kind="loading"
+          title={libraryCopy.loading.title}
+          message={libraryCopy.loading.message}
         />
       </main>
     );
   }
 
+  const totals = data.totals;
+  // The server answers with the number of matches of the current selection and the
+  // number of pages it has. A page beyond the last one is out of range, not a
+  // selection without matches.
+  const matchingTotal = data.total;
+  const outOfRange = matchingTotal > 0 && data.page > data.totalPages;
+
+  const items = data.items;
+
   return (
     <main className={cn("workspace-main", styles["main"])} id="main-content">
-      <LibraryHeader works={works} />
-      <LibraryToolbar
-        contentType={contentType}
-        statusFilter={statusFilter}
-        progressFilter={progressFilter}
-        sortOption={sortOption}
-        viewMode={viewMode}
-        query={query}
-        resultCount={filteredWorks.length}
-        onContentTypeChange={setContentType}
-        onStatusFilterChange={setStatusFilter}
-        onProgressFilterChange={setProgressFilter}
-        onSortChange={setSortOption}
-        onViewModeChange={setViewMode}
-        onQueryChange={setQuery}
-        onResetFilters={resetAllFilters}
-      />
-      {removed === null ? null : (
+      <LibraryHeader totals={totals} />
+      {selectionToolbar(matchingTotal)}
+      {removalMessage === null ? null : (
         <div className={styles["undo"]} role="status" aria-live="polite">
           <div className={styles["undoText"]}>
             <CheckCircle2 aria-hidden="true" />
-            <span>
-              أُزيل «{removed.work.title}» من المحفوظات لهذه الجلسة (سجل القراءة
-              محفوظ).
-            </span>
+            <span>{removalMessage}</span>
           </div>
-          <button type="button" onClick={restoreRemovedWork}>
+          <button
+            type="button"
+            ref={undoRef}
+            disabled={undo.state.pending || undoBlocked}
+            onClick={() => {
+              if (undoBlocked) return;
+              void undo.run();
+            }}
+          >
             <Undo2 aria-hidden="true" />
-            تراجع
+            {libraryCopy.undo.label}
           </button>
+          {undo.state.message === null ? null : (
+            <p className={styles["undoText"]} role="status">
+              {undo.state.message}
+            </p>
+          )}
+          {undo.state.recovery ? (
+            <button
+              type="button"
+              disabled={undo.state.pending}
+              onClick={() => {
+                void undo.retry();
+              }}
+            >
+              {libraryCopy.uncertain.retry}
+            </button>
+          ) : null}
         </div>
       )}
-      {works.length === 0 ? (
+      {totals.bookmarkCount === 0 ? (
         <FeatureState
           kind="empty"
-          title="مكتبتك فارغة"
-          message="استكشف الأعمال ثم استخدم زر الحفظ لتعود إليها من هنا."
+          title={libraryCopy.empty.title}
+          message={libraryCopy.empty.message}
           actionHref="/discover"
-          actionLabel="استكشاف المحتوى"
+          actionLabel={libraryCopy.empty.action}
         />
-      ) : filteredWorks.length === 0 ? (
+      ) : outOfRange ? (
+        <FeatureState
+          kind="unavailable"
+          title={libraryCopy.outOfRange.title}
+          message={libraryCopy.outOfRange.message}
+          onRetry={() => {
+            setPage(1);
+          }}
+          actionLabel={libraryCopy.outOfRange.action}
+        />
+      ) : items.length === 0 ? (
         <FeatureState
           kind="filtered-empty"
-          title="لا توجد أعمال مطابقة"
-          message="غيّر نوع المحتوى أو ابحث بعنوان آخر؛ محفوظاتك لم تُحذف."
+          title={libraryCopy.filteredEmpty.title}
+          message={libraryCopy.filteredEmpty.message}
           onRetry={resetAllFilters}
-          actionLabel="مسح البحث والفلاتر"
+          actionLabel={libraryCopy.filteredEmpty.action}
         />
       ) : (
         <section
@@ -198,16 +273,32 @@ export function LibraryScreen({
           }
           aria-label="الأعمال المحفوظة"
         >
-          {filteredWorks.map((work) => (
+          {items.map((work) => (
             <LibraryCard
-              key={work.id}
+              key={work.workId}
               work={work}
               viewMode={viewMode}
-              onRemove={removeWork}
+              onRemoved={(removedWorkId: string) => {
+                setRemovalNotice({
+                  message: libraryCopy.removed.message,
+                  scope: librarySessionScope(queryClient),
+                  workId: removedWorkId,
+                });
+                setRemovedWorkId(work.workId);
+                setRemovedWorkSlug(work.slug);
+              }}
             />
           ))}
         </section>
       )}
+      <CatalogPagination
+        page={data.page}
+        totalPages={data.totalPages}
+        label="صفحات المحفوظات"
+        onPageChange={(nextPage) => {
+          setPage(nextPage);
+        }}
+      />
     </main>
   );
 }

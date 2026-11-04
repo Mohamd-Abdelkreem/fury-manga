@@ -95,13 +95,13 @@ const uniqueWorkBody = (
 
 beforeEach(async () => {
   await database.$executeRawUnsafe(
-    "TRUNCATE media_reference_events, media_references, upload_attempts, media_assets, publication_events, chapter_pages, chapters, work_tags, work_categories, categories, works",
+    "TRUNCATE media_reference_events, media_references, upload_attempts, media_assets, publication_events, chapter_pages, chapters, work_tags, work_categories, categories, bookmarks, work_ratings, works",
   );
 });
 
 afterAll(async () => {
   await database.$executeRawUnsafe(
-    "TRUNCATE media_reference_events, media_references, upload_attempts, media_assets, publication_events, chapter_pages, chapters, work_tags, work_categories, categories, works",
+    "TRUNCATE media_reference_events, media_references, upload_attempts, media_assets, publication_events, chapter_pages, chapters, work_tags, work_categories, categories, bookmarks, work_ratings, works",
   );
   await database.user.deleteMany({ where: { id: { in: adminIds } } });
   await database.$disconnect();

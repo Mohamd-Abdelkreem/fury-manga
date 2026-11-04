@@ -424,7 +424,7 @@ export const readChapterSummaryReadiness = async (
   return new Map(rows.map(({ id, ready }) => [id, ready]));
 };
 
-const PUBLIC_READY_WORK_SQL = Prisma.sql`
+export const PUBLIC_READY_WORK_SQL = Prisma.sql`
   w.publication_status = 'published'
   AND w.synopsis IS NOT NULL AND w.author IS NOT NULL
   AND EXISTS (SELECT 1 FROM work_categories wc JOIN categories category ON category.id = wc.category_id
@@ -434,7 +434,7 @@ const PUBLIC_READY_WORK_SQL = Prisma.sql`
       AND asset.media_class = 'work_cover' AND asset.scope = 'admin' AND asset.status = 'available')
 `;
 
-const PUBLIC_READY_CHAPTER_SQL = Prisma.sql`
+export const PUBLIC_READY_CHAPTER_SQL = Prisma.sql`
   c.publication_status = 'published'
   AND c.published_at IS NOT NULL
   AND c.current_publication_event_id IS NOT NULL

@@ -19,6 +19,11 @@ import {
   HealthController,
   healthRoutes,
   HealthService,
+  LibraryController,
+  libraryPublicRoutes,
+  libraryRoutes,
+  LibraryReadService,
+  LibraryService,
   MediaController,
   mediaRoutes,
   MediaService,
@@ -64,6 +69,12 @@ export const createApiRouter = (
     new ChapterManagementService(database),
     new PublicationManagementService(database, publicationDependencies),
   );
+  const libraryController = new LibraryController(
+    new LibraryService(database, {
+      currentTime: () => new Date(),
+    }),
+    new LibraryReadService(database),
+  );
 
   router.use(openApiRoutes());
   router.use("/auth", authRoutes(authController, authenticationMiddleware));
@@ -75,6 +86,11 @@ export const createApiRouter = (
       contentManagementController,
       authenticationMiddleware,
     ),
+  );
+  router.use("/library", libraryPublicRoutes(libraryController));
+  router.use(
+    "/library",
+    libraryRoutes(libraryController, authenticationMiddleware),
   );
   router.use("/health", healthRoutes(healthController));
   router.use("/media", mediaRoutes(mediaController, authenticationMiddleware));

@@ -237,6 +237,7 @@ describe("fresh post-P01 migration chain", () => {
           ORDER BY table_name`,
       );
       expect(tables.rows.map(({ table_name }) => table_name)).toEqual([
+        "bookmarks",
         "categories",
         "chapter_pages",
         "chapters",
@@ -248,6 +249,7 @@ describe("fresh post-P01 migration chain", () => {
         "upload_attempts",
         "users",
         "work_categories",
+        "work_ratings",
         "work_tags",
         "works",
       ]);

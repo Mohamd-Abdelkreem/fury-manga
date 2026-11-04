@@ -1,6 +1,5 @@
 import {
   BookOpenText,
-  Clock,
   ImageIcon,
   LayoutGrid,
   List,
@@ -13,11 +12,13 @@ import type { LucideIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type {
   ContentTypeFilter,
-  ProgressFilter,
   SortOption,
   StatusFilter,
   ViewMode,
 } from "./library.types";
+import { LIBRARY_SEARCH_MAX_LENGTH } from "@fury/contracts";
+
+import { libraryCopy } from "../../model/library.presentation";
 import styles from "./LibraryScreen.module.css";
 
 type FilterOption = Readonly<{
@@ -35,14 +36,16 @@ const CONTENT_TYPE_OPTIONS: readonly FilterOption[] = [
 type LibraryToolbarProps = Readonly<{
   contentType: ContentTypeFilter;
   statusFilter: StatusFilter;
-  progressFilter: ProgressFilter;
   sortOption: SortOption;
   viewMode: ViewMode;
   query: string;
-  resultCount: number;
+  /** The number of saved Works that match the current selection. */
+  matchingCount: number;
+  refreshState?: "idle" | "refreshing" | "failed";
+  /** The deliberate retry of a failed background refresh. */
+  onRetryRefresh?: () => void;
   onContentTypeChange: (filter: ContentTypeFilter) => void;
   onStatusFilterChange: (status: StatusFilter) => void;
-  onProgressFilterChange: (progress: ProgressFilter) => void;
   onSortChange: (sort: SortOption) => void;
   onViewModeChange: (mode: ViewMode) => void;
   onQueryChange: (query: string) => void;
@@ -52,14 +55,14 @@ type LibraryToolbarProps = Readonly<{
 export function LibraryToolbar({
   contentType,
   statusFilter,
-  progressFilter,
   sortOption,
   viewMode,
   query,
-  resultCount,
+  matchingCount,
+  refreshState = "idle",
+  onRetryRefresh,
   onContentTypeChange,
   onStatusFilterChange,
-  onProgressFilterChange,
   onSortChange,
   onViewModeChange,
   onQueryChange,
@@ -69,7 +72,6 @@ export function LibraryToolbar({
     query.trim().length > 0 ||
     contentType !== "all" ||
     statusFilter !== "all" ||
-    progressFilter !== "all" ||
     sortOption !== "default";
 
   return (
@@ -83,7 +85,22 @@ export function LibraryToolbar({
           <h2 id="library-content-title">محتوى مكتبتك</h2>
         </div>
         <div className={styles["toolbarMeta"]}>
-          <p role="status">{resultCount} أعمال ظاهرة</p>
+          <p role="status">{matchingCount} أعمال ظاهرة</p>
+          {refreshState === "refreshing" ? (
+            <p role="status">{libraryCopy.refreshing.message}</p>
+          ) : null}
+          {refreshState === "failed" ? (
+            <>
+              <p role="status">{libraryCopy.backgroundFailure.message}</p>
+              <button
+                type="button"
+                className={styles["resetQuickBtn"]}
+                onClick={onRetryRefresh}
+              >
+                {libraryCopy.error.retry}
+              </button>
+            </>
+          ) : null}
           {hasActiveFilters && (
             <button
               type="button"
@@ -105,6 +122,7 @@ export function LibraryToolbar({
             <input
               type="search"
               value={query}
+              maxLength={LIBRARY_SEARCH_MAX_LENGTH}
               onChange={(event) => {
                 onQueryChange(event.target.value);
               }}
@@ -165,24 +183,9 @@ export function LibraryToolbar({
               <option value="all">جميع الحالات</option>
               <option value="ongoing">مستمر</option>
               <option value="completed">مكتمل</option>
-              <option value="archived">غير متاح حاليًا</option>
-            </select>
-          </label>
-
-          <label className={styles["selectField"]}>
-            <span>
-              <Clock aria-hidden="true" /> حالة القراءة:
-            </span>
-            <select
-              value={progressFilter}
-              onChange={(e) => {
-                onProgressFilterChange(e.target.value as ProgressFilter);
-              }}
-              aria-label="تصفية بحسب حالة القراءة"
-            >
-              <option value="all">الكل</option>
-              <option value="in_progress">قيد المتابعة</option>
-              <option value="not_started">لم يبدأ</option>
+              <option value="hiatus">متوقف مؤقتًا</option>
+              <option value="cancelled">ملغى</option>
+              <option value="unavailable">غير متاح حاليًا</option>
             </select>
           </label>
 

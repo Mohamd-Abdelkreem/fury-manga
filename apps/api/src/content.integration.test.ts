@@ -290,7 +290,7 @@ const createApp = async (
 
 const resetContentFixture = async (): Promise<void> => {
   await database.$executeRawUnsafe(
-    "TRUNCATE media_reference_events, media_references, upload_attempts, media_assets, publication_events, chapter_pages, chapters, work_tags, work_categories, categories, works, refresh_tokens, users",
+    "TRUNCATE media_reference_events, media_references, upload_attempts, media_assets, publication_events, chapter_pages, chapters, work_tags, work_categories, categories, bookmarks, work_ratings, works, refresh_tokens, users",
   );
 };
 

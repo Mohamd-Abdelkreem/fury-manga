@@ -5,7 +5,7 @@ also applies to existing P02 media and its current P04 illustrated-preview/P05
 Work-image consumers: approved numerical limits, class-specific GIF/WebP animation,
 bounded progressive loading, necessary image hints/retry and reduced-motion display.
 Preserve design, authority/publication and stored animation; do not implement P07,
-progress/resume/opens or another feature. Apply both explicit exceptions to general
+progress/resume/opens or another feature. Apply all explicit exceptions to general
 freeze wording below. Reconciliation, backend acceptance and real verification remain.
 
 The P05 functional exception in constitution VI (owner decision 2026-11-01)
@@ -16,12 +16,22 @@ redesign, unrelated phases, new product destinations/dialogs or changes to prote
 surfaces. Apply that exact exception to general freeze wording below; all other
 gates remain.
 
+The P06 personal-library exception in constitution VI (owner decision of 2026-11-02)
+applies only to `specs/008-bookmarks-ratings-library`: the minimum necessary
+existing frontend, control and copy changes for the persisted personal library,
+its ratings, the truthful library list and the dashboard summary, resolved within
+OD-001–OD-003. It preserves the existing visual identity, layout, styling,
+Arabic/RTL and navigation, and does not authorize a redesign, a new page, route,
+navigation destination, dialog or unrelated change, nor P07 or any later phase.
+Apply that exact exception to general freeze wording below; all other gates remain.
+
 A Next.js 16, Express 5, PostgreSQL, and Prisma 7 foundation with a complete
 email/password account lifecycle, P01 content records, private P02 media, and
 P03 saved category and work administration, and the P04 admin Chapter authoring
-checkpoint. Unrelated admin screens remain local presentations. P04's synthetic
-staged migration and title-bearing public contract are implemented; real-data
-upgrade and release review remain open.
+checkpoint. P06 adds the persisted personal library, its ratings and the dashboard
+summary on that content foundation. Unrelated admin screens remain local
+presentations. P04's synthetic staged migration and title-bearing public contract
+are implemented; real-data upgrade and release review remain open.
 
 ## Engineering and phase workflow
 
@@ -56,6 +66,7 @@ These rules do not certify implementation, phase exits or release readiness.
 - private persistent image assets, actor-scoped upload attempts, narrow P01 media references, and operator reconciliation
 - saved admin categories and illustrated/text works with P03 editorial media references and publication readiness
 - saved admin illustrated/text Chapters, Work-scoped management, private preview, and Chapter publication controls
+- persisted personal bookmarks with their saved dates, one editable five-star rating per account and Work, and a truthful saved/rated dashboard summary
 - unit tests and disposable PostgreSQL Testcontainers integration tests
 
 ## Local setup
@@ -261,6 +272,120 @@ build-time API URL. The server adapter uses per-request credential-free, no-stor
 reads; it does not import browser session state. It throws on safe upstream failure
 rather than substituting fixtures. The connected public pages use this adapter for initial server rendering.
 
+## Personal library, ratings and dashboard
+
+P06 adds a persisted personal library for each signed-in account. The API exposes
+seven private operations beneath `/api/v1/library` and one credential-free public
+read:
+
+- `GET /library/bookmarks` — the account's saved Works with bounded search,
+  content-family, story-status and sort selection, a fixed 25-item page, and the
+  whole-set totals beside the page
+- `GET /library/summary` — the account's saved and rated counts with at most three
+  newest saved entries
+- `GET /library/works/by-slug/:workSlug/state` and
+  `GET /library/works/:workId/state` — that account's own saved date and score for
+  one Work
+- `PUT /library/bookmarks/:workId` and `DELETE /library/bookmarks/:workId` — save
+  or remove one saved Work; both are bodyless and require the established CSRF pair
+- `PUT /library/ratings/:workId` — set this account's integer score from 1 to 5
+  for one Work
+- `GET /library/works/:workSlug/rating-summary` — the public count and average for
+  one published Work, readable without credentials
+
+Saving an already saved Work keeps the original saved date, removing an absent
+bookmark leaves no row, and saving again after a removal records a new date. Each
+account holds at most one vote per Work; submitting the same score again changes
+nothing, and submitting a different score replaces the previous one. A rating is
+independent of the bookmark, so removing a saved Work keeps its score, and
+restoring that Work does not restore the removed relation by itself.
+
+The public count and average are derived from the retained votes on every read.
+Zero votes produce a null average rather than a zero score, and no stored
+counter, rater identity or activity history is kept.
+
+A saved Work that is no longer published stays in the library as an opaque entry
+that keeps only its saved date and its unavailable status. It exposes no title,
+type, cover or link, and it neither matches nor sorts by any hidden Work
+metadata. Removing that entry still works, while saving or rating it again fails
+with the same safe `404 NOT_FOUND` the public catalog uses for a private or absent
+Work.
+
+The library screen, the Work detail sidebar and the dashboard read these
+operations through the existing session, React Query and transport owners. The
+dashboard reports the account's real saved and rated counts and marks every
+deferred capability as absent instead of zero. Reading progress, notifications,
+gifts, community and rating deletion remain outside P06; the protected reader is
+still the P07 obligation.
+
+The family answers a bounded set of failures, and every one of them is
+documented per operation. A malformed request, an oversized body, a rejected
+cross-origin request, a rate limit, an unexpected failure and an unavailable
+service answer every operation; an absent session answers every personal one;
+an unavailable Work answers the operations that resolve one; and a write that
+lost a race answers a conflict. A rejected cross-origin request and a failed
+CSRF check refuse one request without taking the authority of the account away.
+
+The private data belongs to one account. The client observes the central auth
+session once, and its session scope advances when the identity is lost, changed
+or removed, so the reads and the writes of a session use the scope of that
+session, the data of one account is never shown to another one and the data of
+an ended session is never continued. A denied scope is reopened only by a newer
+eligible read of the same scope, and the two representations of one Work (its
+stable identity and its slug) are that one scope, so an eligible read of either
+one reopens both; a changed relation blocks a contrary write until such a read
+reconciles it, and an unknown write is never replayed: the caller is told that
+the outcome is unknown and can check the current state instead.
+
+Every read and write states its own outcome. A rejected request, an unavailable
+Work, a conflict, a rate limit, a denied action and an unknown outcome each
+carry their own message and none of them is presented as a success. A failed
+read and a rejected command publish their denial through one owner, so the same
+account denial closes the same scopes in both paths. The ownership of a command
+is captured before its first await and is checked again before any denial, any
+refresh, any request, any outcome and any settlement, so the late answer of a
+former session never denies, refreshes or releases anything of the account that
+holds the session now. The guard of the Work is held until the reconciliation of
+a conflict is done, so a contrary write waits for the current state. The recovery
+of a conflict depends on an authoritative read that actually answered, so a failed
+refresh never presents itself as a reconciliation: the Work stays closed, the view
+never waits for an answer that never comes, and the caller can read the state
+again explicitly. The reconciliation then waits for the views that observe the
+affected domains: a cache that no view observes any more never holds it, an
+observed view that failed, paused or is still loading does, and the independent
+public read of a Work never holds the relation of the account. The result of a
+write is a fact of its own: a known conflict keeps its outcome and its message
+after any number of failed checks, and only the authorship of a lost write stays
+unknown. The first recovery of a conflict and every explicit check of the
+current state apply the same criterion, so one of them releases the gate of a
+Work exactly when the other would release it as well. The removal of a relation
+that the account owns stays possible while the Work is not available, and a
+newer authoritative answer that proves that owned relation retires the relation
+conflict for the removal alone: the creation of a relation, a rating and a
+restore stay closed, and an account denial and a public-parent denial keep
+their strength. An unknown
+outcome is settled by reading the current state instead of replaying the write,
+the recovery belongs to the operation that owns the outcome, and the personal
+scope keeps its own fence, so a reply of an earlier session never becomes the
+current state. A read that was already in flight before a command never answers
+for it, because the affected reads are retired before they are refreshed.
+
+The request boundary is exact as well. The reads carry no body, the writes carry
+no query, and a body that the shared parsers cannot read is rejected rather than
+treated as no body. The personal responses vary on the caller's credentials
+besides the shared CORS variation, while the credential-free public aggregate
+does not, and every library response is never stored. The library traverses its
+pages with the pagination family the rest of the product already owns, and a page
+beyond the last one is reported as out of range with the way back rather than as a
+selection without matches.
+
+This slice is verified against a local disposable stack only. The additive
+migration has not been staged on a release database, and deployment, backup and
+restore, physical-device, HTTPS and proxy checks remain separately authorized
+release obligations. See the
+[P06 evidence](specs/008-bookmarks-ratings-library/evidence.md) for what was
+actually executed.
+
 ## Private media platform
 
 P02 stores validated JPEG, PNG, and WebP assets beneath the configured private
@@ -343,7 +468,12 @@ additive `20260922010000_content_domain_foundation` migration, the
 migrations: editorial foundation, published readiness, Work Category limit,
 and enabled Category assignment. The P04 expand migration
 `20260926030000_p04_chapter_expand` adds Chapter title and retained-page storage;
-its final populated enforcement migration is pending. The initial migration enforces:
+its final populated enforcement migration is pending. The P06 migration
+`20261102000000_personal_library` is additive: it creates the empty `bookmarks`
+and `work_ratings` tables with the composite primary keys `bookmarks_pkey` and
+`work_ratings_pkey`, the `ck_work_ratings_score` check constraint, restrictive
+user and Work foreign keys, and the bookmark ordering and Work lookup indexes.
+It reads, changes and backfills no existing row. The initial migration enforces:
 
 - `ck_users_email_normalized`
 - `ck_users_status_timestamps_consistent`

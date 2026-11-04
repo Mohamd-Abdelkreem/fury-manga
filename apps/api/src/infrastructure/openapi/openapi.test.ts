@@ -45,6 +45,13 @@ const expectedPaths = [
   "/media/uploads/{attemptId}",
   "/media/references",
   "/media/references/{referenceId}",
+  "/library/bookmarks",
+  "/library/bookmarks/{workId}",
+  "/library/ratings/{workId}",
+  "/library/summary",
+  "/library/works/by-slug/{workSlug}/state",
+  "/library/works/{workId}/state",
+  "/library/works/{workSlug}/rating-summary",
 ] as const;
 
 const contentOperations = [
@@ -137,6 +144,13 @@ const conflictCodesByOperation = [
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   value !== null && typeof value === "object" && !Array.isArray(value);
+
+const schemaEnum = (schemas: unknown, name: string): unknown => {
+  if (!isRecord(schemas)) return undefined;
+  const schema = schemas[name];
+  if (!isRecord(schema)) return undefined;
+  return schema["enum"];
+};
 
 const responseHasJsonSchema = (
   paths: unknown,
@@ -420,6 +434,226 @@ describe("OpenAPI document", () => {
 
   it("does not advertise the retired account phone field", () => {
     expect(JSON.stringify(buildOpenApiDocument())).not.toContain('"phone"');
+  });
+
+  it("documents the eight library operations with their authority and failures", () => {
+    const document = buildOpenApiDocument();
+    const libraryOperations: readonly (readonly [
+      string,
+      "get" | "put" | "delete",
+    ])[] = Object.entries(document.paths ?? {})
+      .filter(([path]) => path.startsWith("/library/"))
+      .flatMap(([path, item]) =>
+        (["get", "put", "delete"] as const).flatMap((method) =>
+          Object.hasOwn(item, method) ? [[path, method] as const] : [],
+        ),
+      );
+    expect([...libraryOperations].sort()).toEqual(
+      [
+        ["/library/bookmarks", "get"],
+        ["/library/bookmarks/{workId}", "delete"],
+        ["/library/bookmarks/{workId}", "put"],
+        ["/library/ratings/{workId}", "put"],
+        ["/library/summary", "get"],
+        ["/library/works/by-slug/{workSlug}/state", "get"],
+        ["/library/works/{workId}/state", "get"],
+        ["/library/works/{workSlug}/rating-summary", "get"],
+      ].sort(),
+    );
+
+    const reachableErrors: Readonly<Record<string, readonly string[]>> = {
+      "GET /library/bookmarks": [
+        "400",
+        "401",
+        "403",
+        "413",
+        "429",
+        "500",
+        "503",
+      ],
+      "GET /library/summary": ["400", "401", "403", "413", "429", "500", "503"],
+      "GET /library/works/by-slug/{workSlug}/state": [
+        "400",
+        "401",
+        "403",
+        "404",
+        "413",
+        "429",
+        "500",
+        "503",
+      ],
+      "GET /library/works/{workId}/state": [
+        "400",
+        "401",
+        "403",
+        "413",
+        "429",
+        "500",
+        "503",
+      ],
+      "PUT /library/bookmarks/{workId}": [
+        "400",
+        "401",
+        "403",
+        "404",
+        "409",
+        "413",
+        "429",
+        "500",
+        "503",
+      ],
+      "DELETE /library/bookmarks/{workId}": [
+        "400",
+        "401",
+        "403",
+        "409",
+        "413",
+        "429",
+        "500",
+        "503",
+      ],
+      "PUT /library/ratings/{workId}": [
+        "400",
+        "401",
+        "403",
+        "404",
+        "409",
+        "413",
+        "429",
+        "500",
+        "503",
+      ],
+      "GET /library/works/{workSlug}/rating-summary": [
+        "400",
+        "403",
+        "404",
+        "413",
+        "429",
+        "500",
+        "503",
+      ],
+    };
+
+    const reachableCodes: Readonly<Record<string, readonly string[]>> = {
+      "400": ["VALIDATION_ERROR", "BAD_REQUEST"],
+      "401": ["UNAUTHORIZED"],
+      "403": ["FORBIDDEN"],
+      "404": ["NOT_FOUND"],
+      "409": ["LIBRARY_WRITE_CONFLICT"],
+      "413": ["PAYLOAD_TOO_LARGE"],
+      "429": ["RATE_LIMIT_EXCEEDED"],
+      "500": ["INTERNAL_SERVER_ERROR"],
+      "503": ["SERVICE_UNAVAILABLE"],
+    };
+
+    for (const [path, method] of libraryOperations) {
+      const operation = document.paths?.[path]?.[method];
+      const label = method.toUpperCase() + " " + path;
+      expect(operation, label).toBeDefined();
+      expect(operation?.responses).toHaveProperty("200");
+      expect(responseHasJsonSchema(document.paths, path, method, "200")).toBe(
+        true,
+      );
+      // Only the failures the operation can actually reach are documented.
+      expect(Object.keys(operation?.responses ?? {}).toSorted()).toEqual(
+        ["200", ...(reachableErrors[label] ?? [])].toSorted(),
+      );
+      for (const status of reachableErrors[label] ?? []) {
+        expect(operation?.responses, label + " " + status).toHaveProperty(
+          status,
+        );
+        expect(
+          responseCodeEnum(document.paths, path, method, status),
+          label + " " + status,
+        ).toEqual(reachableCodes[status]);
+      }
+    }
+
+    const publicSummary =
+      document.paths?.["/library/works/{workSlug}/rating-summary"]?.get;
+    expect(publicSummary?.security).toBeUndefined();
+    expect(publicSummary?.responses).not.toHaveProperty("401");
+    expect(publicSummary?.responses).not.toHaveProperty("409");
+    expect(publicSummary?.responses?.["200"]).not.toHaveProperty(
+      "headers.Vary",
+    );
+    const personalList = document.paths?.["/library/bookmarks"]?.get;
+    expect(personalList?.security).toEqual([{ BearerAuth: [] }]);
+    expect(personalList?.responses).not.toHaveProperty("404");
+    expect(personalList?.responses).not.toHaveProperty("409");
+    expect(personalList?.responses?.["200"]).toHaveProperty("headers.Vary");
+    const idState = document.paths?.["/library/works/{workId}/state"]?.get;
+    expect(idState?.responses).not.toHaveProperty("404");
+    const removal = document.paths?.["/library/bookmarks/{workId}"]?.delete;
+    expect(removal?.responses).not.toHaveProperty("404");
+    const ratingWrite = document.paths?.["/library/ratings/{workId}"]?.put;
+    expect(ratingWrite?.security).toEqual([{ BearerAuth: [], CsrfHeader: [] }]);
+    expect(ratingWrite?.requestBody).toBeDefined();
+    const bookmarkSave = document.paths?.["/library/bookmarks/{workId}"]?.put;
+    expect(bookmarkSave?.requestBody).toBeUndefined();
+  });
+
+  it("publishes the shared library error-code vocabulary", () => {
+    const schemas = buildOpenApiDocument().components?.schemas;
+    expect(schemas?.["LibraryHttpErrorCode"]).toMatchObject({
+      type: "string",
+      enum: [
+        "VALIDATION_ERROR",
+        "BAD_REQUEST",
+        "UNAUTHORIZED",
+        "FORBIDDEN",
+        "NOT_FOUND",
+        "LIBRARY_WRITE_CONFLICT",
+        "PAYLOAD_TOO_LARGE",
+        "RATE_LIMIT_EXCEEDED",
+        "INTERNAL_SERVER_ERROR",
+        "SERVICE_UNAVAILABLE",
+      ],
+    });
+    expect(schemas?.["CommonHttpErrorCode"]).toMatchObject({
+      type: "string",
+    });
+    expect(schemaEnum(schemas, "CommonHttpErrorCode")).toContain(
+      "PAYLOAD_TOO_LARGE",
+    );
+  });
+
+  it("documents the five automatic library HEAD operations without response bodies", () => {
+    const document = buildOpenApiDocument();
+    const libraryPaths = Object.entries(document.paths ?? {}).filter(([path]) =>
+      path.startsWith("/library/"),
+    );
+    expect(libraryPaths).toHaveLength(7);
+    let headCount = 0;
+    for (const [path, item] of libraryPaths) {
+      if (item.get === undefined) {
+        expect(item.head).toBeUndefined();
+        continue;
+      }
+      headCount += 1;
+      expect(item.head?.parameters).toEqual(item.get.parameters);
+      expect(item.head?.security).toEqual(item.get.security);
+      expect(Object.keys(item.head?.responses ?? {})).toEqual(
+        Object.keys(item.get.responses ?? {}),
+      );
+      for (const response of Object.values(item.head?.responses ?? {})) {
+        expect(response).not.toHaveProperty("content");
+        expect(response).toHaveProperty(
+          "headers.Cache-Control.schema.const",
+          "no-store",
+        );
+      }
+      const isPublicSummary =
+        path === "/library/works/{workSlug}/rating-summary";
+      for (const response of Object.values(item.head?.responses ?? {})) {
+        if (isPublicSummary) {
+          expect(response).not.toHaveProperty("headers.Vary");
+        } else {
+          expect(response).toHaveProperty("headers.Vary");
+        }
+      }
+    }
+    expect(headCount).toBe(5);
   });
 
   it("documents every public route and authentication scheme", () => {

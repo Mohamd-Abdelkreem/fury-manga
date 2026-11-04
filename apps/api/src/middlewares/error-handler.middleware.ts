@@ -3,9 +3,10 @@ import type { ErrorRequestHandler } from "express";
 import type { ErrorEnvelope } from "@fury/contracts";
 
 import { BadRequestException } from "../core/errors/bad-request.error.js";
-import { publicContentRouteIdentity } from "../infrastructure/logger/request-sanitizer.js";
+import { apiRouteIdentity } from "../infrastructure/logger/request-sanitizer.js";
 import { AppError } from "../core/errors/app.error.js";
 import { mapPrismaError } from "../infrastructure/database/prisma-error.mapper.js";
+import { PayloadTooLargeException } from "../core/errors/payload-too-large.error.js";
 
 type SafeErrorDiagnostic = Readonly<
   { kind: "Error"; name: string } | { kind: "Unknown" }
@@ -17,6 +18,26 @@ const safeErrorDiagnostic = (error: unknown): SafeErrorDiagnostic => {
   if (!(error instanceof Error)) return { kind: "Unknown" };
   const name = SAFE_ERROR_NAME.test(error.name) ? error.name : "Error";
   return { kind: "Error", name };
+};
+
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  value !== null && typeof value === "object" && !Array.isArray(value);
+
+/**
+ * A body that the shared parsers cannot read is a client mistake, not a server
+ * failure. The parser reports the exact boundary it rejected, so the request is
+ * answered with that boundary instead of an internal error.
+ */
+const mapBodyParserError = (error: unknown): AppError | undefined => {
+  if (!isRecord(error)) return undefined;
+  if (error["type"] !== "entity.parse.failed") return undefined;
+  return new BadRequestException("The request body is not valid JSON.");
+};
+
+const mapPayloadTooLargeError = (error: unknown): AppError | undefined => {
+  if (!isRecord(error)) return undefined;
+  if (error["type"] !== "entity.too.large") return undefined;
+  return new PayloadTooLargeException();
 };
 
 const createErrorResponse = (
@@ -41,7 +62,7 @@ export const errorHandlerMiddleware: ErrorRequestHandler = (
   _next,
 ) => {
   let appError: AppError;
-  const publicPath = publicContentRouteIdentity(request.originalUrl);
+  const publicPath = apiRouteIdentity(request.originalUrl);
   let malformedPublicPath = false;
   if (publicPath !== undefined) {
     try {
@@ -59,7 +80,10 @@ export const errorHandlerMiddleware: ErrorRequestHandler = (
   } else if (error instanceof AppError) {
     appError = error;
   } else {
-    appError = mapPrismaError(error);
+    appError =
+      mapBodyParserError(error) ??
+      mapPayloadTooLargeError(error) ??
+      mapPrismaError(error);
   }
 
   const logContext = {

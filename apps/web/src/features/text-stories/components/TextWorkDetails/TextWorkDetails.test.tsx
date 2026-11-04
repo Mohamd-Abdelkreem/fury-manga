@@ -1,5 +1,11 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render, screen, within, fireEvent } from "@testing-library/react";
+import {
+  render,
+  screen,
+  waitFor,
+  within,
+  fireEvent,
+} from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { catalogDetailDataSchema } from "@fury/contracts";
 import {
@@ -49,10 +55,10 @@ describe("persisted work detail", () => {
       expect(screen.getByText("saved، عربي")).toBeInTheDocument();
       expect(screen.queryByText("الرسام")).not.toBeInTheDocument();
       expect(
-        screen.getByRole("button", { name: "الحفظ لاحقًا" }),
-      ).toBeDisabled();
+        screen.queryByRole("button", { name: "الحفظ لاحقًا" }),
+      ).not.toBeInTheDocument();
       expect(container.querySelector('a[href*="/chapter/"]')).toBeNull();
-      expect(container.querySelector('[class*="ratingBox"]')).toBeNull();
+      expect(container.querySelector('[class*="ratingBox"]')).not.toBeNull();
       expect(
         screen.queryByRole("textbox", { name: /تعليق/ }),
       ).not.toBeInTheDocument();
@@ -169,5 +175,14 @@ describe("persisted work detail", () => {
     expect(
       screen.queryByRole("heading", { name: "جارٍ تحميل المحتوى" }),
     ).not.toBeInTheDocument();
+  });
+  it("exposes the admitted rating control for the text family without inventing a personal state", async () => {
+    renderDetail();
+    await waitFor(() => {
+      expect(screen.getByRole("radio", { name: "5 من 5" })).toBeInTheDocument();
+    });
+    const radios = screen.getAllByRole("radio");
+    expect(radios).toHaveLength(5);
+    expect(screen.getByText("التعليقات غير متاحة بعد.")).toBeInTheDocument();
   });
 });

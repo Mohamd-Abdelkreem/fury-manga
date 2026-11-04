@@ -96,6 +96,11 @@ afterAll(async () => {
   await database.mediaReference.deleteMany({
     where: { workId: { in: ownedWorks } },
   });
+  const ownedPersonalRelations = {
+    OR: [{ userId: { in: ownedUsers } }, { workId: { in: ownedWorks } }],
+  };
+  await database.bookmark.deleteMany({ where: ownedPersonalRelations });
+  await database.workRating.deleteMany({ where: ownedPersonalRelations });
   for (const id of ownedUsers) {
     await database.uploadAttempt.deleteMany({ where: { actorUserId: id } });
     await database.mediaAsset.deleteMany({ where: { uploadedByUserId: id } });

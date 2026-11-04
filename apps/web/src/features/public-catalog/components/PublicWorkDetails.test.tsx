@@ -1,5 +1,6 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 import { AUTH_SESSION_QUERY_KEY } from "@/features/auth/hooks/auth.hooks";
@@ -79,3 +80,25 @@ it.each(["manga", "novel"] as const)(
     );
   },
 );
+
+it("renders the public detail on the server with no personal answer", () => {
+  const detail = publicDetailFixture();
+  const client = new QueryClient({
+    defaultOptions: { queries: { retry: false } },
+  });
+  clients.push(client);
+
+  const html = renderToStaticMarkup(
+    <QueryClientProvider client={client}>
+      <PublicWorkDetails
+        slug="saved-work"
+        seed={detail}
+        serverRenderId="current"
+      />
+    </QueryClientProvider>,
+  );
+
+  expect(html).toContain("Saved Work");
+  expect(html).not.toContain(">محفوظ<");
+  expect(html).toContain('aria-pressed="false"');
+});

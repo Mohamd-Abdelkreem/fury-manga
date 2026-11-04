@@ -1,20 +1,12 @@
 import { BookOpenText, Compass, LibraryBig } from "lucide-react";
 import Link from "next/link";
 
-import type { LibraryWork } from "../../data/libraryData";
+import type { LibraryTotalsView } from "../../model/library.state";
 import styles from "./LibraryScreen.module.css";
 
 export function LibraryHeader({
-  works,
-}: Readonly<{ works: readonly LibraryWork[] }>) {
-  const illustratedCount = works.filter(
-    (work) => work.contentType === "illustrated",
-  ).length;
-  const textCount = works.length - illustratedCount;
-  const inProgressCount = works.filter(
-    (work) => work.continueHref !== undefined && work.status !== "archived",
-  ).length;
-
+  totals,
+}: Readonly<{ totals: LibraryTotalsView }>) {
   return (
     <section className={styles["hero"]} aria-labelledby="library-title">
       <div className={styles["heroCopy"]}>
@@ -24,8 +16,8 @@ export function LibraryHeader({
         </span>
         <h1 id="library-title">المكتبة والمحفوظات</h1>
         <p>
-          جميع أعمالك المصوّرة والروايات المحفوظة في مكان واحد، مرتبة ومحدثة مع
-          إمكانية استئناف القراءة فورًا مع الحفاظ على تقدمك.
+          جميع أعمالك المصوّرة والروايات المحفوظة في مكان واحد، مرتبة ومحدثة من
+          محفوظاتك الحقيقية.
         </p>
         <div className={styles["discoverLinks"]}>
           <Link href="/discover">
@@ -40,20 +32,20 @@ export function LibraryHeader({
       </div>
       <div className={styles["stats"]} aria-label="ملخص المكتبة">
         <div>
-          <strong>{works.length}</strong>
+          <strong>{totals.bookmarkCount}</strong>
           <span>إجمالي المحفوظات</span>
         </div>
         <div>
-          <strong>{illustratedCount}</strong>
+          <strong>{totals.availableIllustratedCount}</strong>
           <span>أعمال مصوّرة</span>
         </div>
         <div>
-          <strong>{textCount}</strong>
+          <strong>{totals.availableTextCount}</strong>
           <span>أعمال نصية</span>
         </div>
         <div>
-          <strong>{inProgressCount}</strong>
-          <span>قيد المتابعة</span>
+          <strong>{totals.unavailableCount}</strong>
+          <span>غير متاحة حاليًا</span>
         </div>
       </div>
     </section>

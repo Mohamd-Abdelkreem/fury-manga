@@ -4,6 +4,7 @@ export { ConflictException } from "./conflict.error.js";
 export { ForbiddenException } from "./forbidden.error.js";
 export { InternalServerError } from "./internal-server.error.js";
 export { NotFoundException } from "./not-found.error.js";
+export { PayloadTooLargeException } from "./payload-too-large.error.js";
 export { ServiceUnavailableException } from "./service-unavailable.error.js";
 export { TooManyRequestsException } from "./too-many-requests.error.js";
 export { UnauthorizedException } from "./unauthorized.error.js";

@@ -4,7 +4,9 @@ This is the implemented architecture and operations reference for the
 authentication foundation, P01 content domain, P02 private media, P03
 category/work administration, and the current P04 admin Chapter checkpoint.
 P04's staged synthetic enforcement and public title contract are implemented;
-real-data deployment and reviewer acceptance remain pending.
+real-data deployment and reviewer acceptance remain pending. P06 adds the
+persisted personal library, its ratings and the dashboard summary on that
+content foundation.
 
 ## Boundaries
 
@@ -245,11 +247,143 @@ Request-time SEO lives in `api/public-catalog.seo.ts`, `app/sitemap.ts` and
 the client owner and reset a latched same-path 404 only after fresh server output.
 Ship the compatible API before the web consumer; roll back the consumer before
 removing its API dependencies. No deployment or rollback was executed.
-P06 bookmarks/ratings/library, P07 readers/progress, P08 community/moderation,
+P07 readers/progress, P08 community/moderation,
 P09 notifications, P10 gifts/appearance, P11 support/legal, P12 admin users/metrics
 and P13 advertising remain outside this closeout. See the
 [P05 evidence](specs/006-public-catalog-discovery-seo/evidence.md) and
 [legacy register](docs/product/legacy-closeout.md) for current gates.
+
+### P06 personal library producers and connected consumers
+
+P06 adds one API module and one web feature on the existing content foundation.
+`apps/api/src/modules/library` owns feature types, deterministic rules, safe error
+classification, bounded queries, explicit mappers, a write service, a read
+service, a thin controller and route wiring. `src/router.ts` constructs those
+owners with the injected Prisma client; the public rating read is registered
+before the authenticated router so an ambient session never changes its
+authority.
+
+Seven private operations and one credential-free public read are registered under
+`/api/v1/library`:
+
+- authenticated `GET /library/bookmarks`, `/library/summary`,
+  `/library/works/by-slug/:workSlug/state` and `/library/works/:workId/state`;
+- authenticated and CSRF-protected `PUT`/`DELETE /library/bookmarks/:workId` and
+  `PUT /library/ratings/:workId`;
+- public `GET /library/works/:workSlug/rating-summary`.
+
+The bookmark operations are bodyless. The API records the raw body length for
+both parsers, so a declared but empty body still reads as no body while any body
+the client actually sent is rejected. The client omits the content type and sends
+no body.
+
+`@fury/contracts` owns the strict wire schemas: a fixed 25-item library page, a
+100-character bounded search term, the `all`/`illustrated`/`text` family and the
+`all`/`ongoing`/`completed`/`hiatus`/`cancelled`/`unavailable` status selections,
+the `default`/`title-asc`/`title-desc`/`status` sorts, a strict integer score
+from 1 to 5, and the discriminated `available`/`unavailable` entry projection.
+The available entry carries the Work identity, title, type, story status, public
+cover path and latest eligible Chapter. The unavailable entry carries only the
+Work identity and the saved date, so no hidden title, type, status, cover or link
+can leak. Totals are self-checking: the family and unavailable subtotals sum to
+the whole saved count. The personal state read answers `available`,
+`unavailable` or `unknown`, where an unknown identity carries no owned relation
+at all and an unavailable identity carries at least one.
+
+`20261102000000_personal_library` is a forward-only additive migration. It
+creates the empty `bookmarks` and `work_ratings` tables with composite primary
+keys, the `ck_work_ratings_score` check constraint, restrictive user and Work
+foreign keys, and the bookmark ordering and Work lookup indexes. It reads,
+changes and backfills no existing row, so an application rollback retains the
+new personal tables and their data and only disables the consumers.
+
+Writes serialize on the current account and then on the Work, recheck
+eligibility, and preserve committed-order semantics: a duplicate save keeps the
+original date, a repeated removal leaves no row, and a real re-save records a new
+date. Ratings are one composite-identity row per account and Work; the same score
+is a no-op and a different score replaces the retained vote. The public count and
+average are derived from the retained votes on every read, with a null average at
+zero votes and no stored counter, rater identity or activity history.
+
+`apps/web/src/features/library/api` owns runtime-parsed browser requests and safe
+allowlisted transport errors; `model` owns query keys, pending/unknown/access
+rules and presentation projections; `hooks` owns server lifecycle, per-QueryClient
+session fencing and the save/remove/rating command lifecycle; `components` owns
+presentation only.
+
+The session of a client is observed once, through one subscription of the query
+cache that reads the central auth session. Its epoch advances when the identity is
+lost, changed or removed, and it survives an ordinary refresh of the same account,
+so a read or a command of an earlier session is never applied to the current one.
+The private query keys carry that scope, so the data of one account is never served
+to another one. A denied scope is reopened only by a newer eligible read of the same
+scope, and the two representations of one Work (its stable identity and its slug) are
+that one scope, so an eligible read of either one reopens both; a changed relation
+blocks a contrary write until such a read reconciles it, and an unknown outcome is
+settled by an owned readback that never replays the write and never claims that the
+request caused the state. The existing library screen, Work detail sidebar and dashboard
+consume these owners without a new page, route, dialog or second store. The
+replaced `features/library/data/libraryData.ts` and
+`features/workspace/data/dashboardData.ts` production defaults were removed
+rather than left beside the live bindings.
+
+The error protocol of the family is bounded and documented per operation. A
+malformed request, an oversized body, a rejected cross-origin request, a rate
+limit, an unexpected failure and an unavailable service answer every operation;
+an absent session answers every personal one; an unavailable Work answers the
+operations that resolve one; and a write that lost a race answers a conflict. The
+stable codes live in the shared vocabulary of the contracts, and the public
+aggregate stays independent of the session.
+
+The private reads and writes are fenced by the session of the client. The scope
+of a session advances when the identity is lost, removed or replaced and when the
+same account signs in again, and it stays on an ordinary refresh of the same
+account. The private query keys carry that scope, so the data of one account is
+never served to another one, and a reply or a denial of an earlier session is
+never accepted. A denied scope is reopened only by a newer eligible read of the
+same scope, and the two representations of one Work are that one scope, so an
+eligible read of either one reopens both. The readback after an unknown write is
+dispatched again and never replays the write.
+
+A failed read and a rejected command publish their denial through one owner, so
+the same account denial closes the same scopes in both paths, the stronger
+authority of a scope survives a weaker later denial, and a scope that is opened
+after an account denial is closed from its first snapshot. The ownership of a
+command is captured before its first await and is checked again before any denial,
+any refresh, any request, any outcome and any settlement, and it is held through
+the awaits of every helper it enters, so the late answer of a former session never
+denies, refreshes or releases anything of the account that holds the session now.
+The guard of a Work is held until the reconciliation of a conflict is done, and
+that reconciliation depends on an authoritative read that actually answered, so a
+failed refresh never presents itself as a reconciliation: the Work stays closed,
+the guard is released so the view never waits for an answer that never comes, and
+the caller can read the state again explicitly. The reconciliation then waits for
+the views that observe the affected domains: a cache that no view observes any
+more never holds it, an observed view that failed, paused or is still loading
+does, and the independent public read of a Work never holds the relation of the
+account. The result of a write is a fact of its own: a known conflict keeps its
+outcome and its message after any number of failed checks, and only the
+authorship of a lost write stays unknown. The first recovery of a conflict and
+every explicit check of the current state apply the same criterion, so one of
+them releases the gate of a Work exactly when the other would release it as
+well. The removal of a relation that the account owns stays possible while the
+Work is not available, and a newer authoritative answer that proves that owned
+relation retires the relation conflict for the removal alone: the creation of a
+relation, a rating and a restore stay closed, and an account denial and a
+public-parent denial keep their strength. The recovery of an unknown outcome
+belongs to the operation that owns it
+and
+reconciles that operation's domains, and the offered check always performs the
+read it promises while the readback of that operation is unresolved. A read that
+was already in flight before a command is retired before the affected scopes are
+refreshed, so it never answers for that command.
+
+The library family, its ratings and the dashboard summary are implemented. P07
+readers/progress, P08 community/moderation, P09 notifications, P10
+gifts/appearance, P11 support/legal, P12 admin users/metrics and P13 advertising
+remain outside P06. See the
+[P06 evidence](specs/008-bookmarks-ratings-library/evidence.md) for the executed
+verification and the remaining release obligations.
 
 ## Media module
 
@@ -356,6 +490,23 @@ The web Chapter feature uses shared contract types, a safe adapter, actor/Work/
 Chapter-scoped React Query keys, and persistent access denial. The Chapter
 editor, preview and list use saved server results; unrelated admin fixtures and
 the public fixture reader remain non-authoritative.
+
+P06 adds contract, database, API and web coverage for the personal library. The
+database suites assert the composite primary keys, the score check constraint,
+the restrictive foreign keys and the populated upgrade against a disposable
+PostgreSQL 18 instance. The API suites use the real Express stack for the seven
+private operations and the public rating read, including deterministic
+lock-ordered competing writes that force both withdrawal orders and both
+account-suspension orders, a real commit failure after a personal write, account
+suspension, the five derived HEAD routes, the query, body and parser boundaries,
+the private credential variation, and the bodyless, CSRF, no-store and
+sanitized-log boundaries. The web suites use real QueryClients and components
+for the library, sidebar and dashboard lifecycle, including the session scope
+fence, the recovery of a denied scope by a newer matching read, the shared
+command guard across a remount, the authoritative readback after an unknown
+outcome, the scoped invalidation of the domains a command changed, the
+out-of-range traversal, and the two content families; only the intended HTTP
+boundary is mocked.
 
 Logout, logout-all, password change, and password reset revoke refresh records,
 not already-issued stateless access JWTs. An access JWT can therefore remain
