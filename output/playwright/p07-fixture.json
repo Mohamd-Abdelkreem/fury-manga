@@ -1,0 +1,319 @@
+{
+  "users": [
+    {
+      "id": "2d6ea9a1-ffe6-4546-a402-a25fdc6c4ad7",
+      "email": "admin@p07.example.test"
+    },
+    {
+      "id": "6efd6c89-10ec-450b-bf59-3927ca7b0303",
+      "email": "reader-a@p07.example.test"
+    },
+    {
+      "id": "c8f3c183-dd88-40cd-ae0a-b3a354a1fad3",
+      "email": "reader-b@p07.example.test"
+    }
+  ],
+  "manga": {
+    "id": "da27fac3-2e5d-4de4-a998-cfec51853eea",
+    "slug": "p07-proof-manga",
+    "chapters": [
+      "1cc57e77-6950-4b1d-890f-602cfaea20e2",
+      "c5649d87-1562-4efe-b948-3cae5c312f25",
+      "6bbdaeb1-e7a0-4090-878d-4112943f2d48",
+      "84b3cc33-71cc-429c-8e47-143cfe4c1f35",
+      "46dbd06a-b600-4c52-b1ac-68429c96e8df",
+      "5ef9c50e-c32a-4d10-b414-ca36de3f1138",
+      "169f744d-2cc2-4264-bd7f-672da074a089",
+      "f6c6a272-8bbb-445e-ac8c-8a2e53805077",
+      "78cef61d-989f-45ca-b00c-84d7921c04c3",
+      "cb557478-aee1-4c98-bc93-ec60f4fc727a",
+      "bce7e9a8-ef9e-4c46-9ad7-e4fd9d47dd64",
+      "10806bec-8d14-4f93-b233-12f8c0b63a4c",
+      "11e55cfa-38ff-4a04-8da4-2ca8ac53c432",
+      "749bbdb9-d8bd-4ac6-ae92-4ea816c79cbe",
+      "97e4e2ab-096a-4ad9-8d71-259c79ff1710",
+      "a90ff998-5af5-445f-bf68-e5bc365cc84b",
+      "028a2db3-fb8f-45df-b580-ba289bf45c8c",
+      "d450b392-f090-4715-9bd8-ae0d0ea1636f",
+      "2b54310c-668a-4886-960c-9145070468b2",
+      "a92e98d9-0d24-4190-b4f8-ef4d8bac9e0a",
+      "0e76641c-6e60-4ca5-877c-2a9a871cb501",
+      "fff5b6b3-084a-4b08-aceb-69e7527e0d10",
+      "994f8507-7bd1-460c-a7b1-747cb852e487",
+      "f986c6c2-6924-405e-9821-48ab32799265",
+      "fc3256e3-960f-462c-a044-c66d3c7a7684",
+      "e2fa7304-4df3-4cf3-9a57-fe8aa15cbe2b",
+      "da258f70-da2f-4693-b679-53ec34725b60",
+      "b5732adc-8702-4db7-83bd-65fa2881546e"
+    ]
+  },
+  "novel": {
+    "id": "bdffb577-53ac-4454-996b-a68b31b1ae17",
+    "slug": "p07-proof-novel",
+    "chapters": [
+      "6f1962ec-8509-4273-b9d8-8e85fe7cffa5",
+      "f74b840b-60a1-4883-99f5-8b3d7e01f949",
+      "4ed167c2-37f0-4151-a946-551abeede603",
+      "aad6965d-3339-48fb-a7af-f1c17c51326a",
+      "c336d45b-c935-4180-b356-0fac323f8cf1",
+      "a6e5b6dd-5df6-4356-a0c8-eb0115eb2e2d",
+      "d5fb801e-0a69-4490-b768-9e5ce3cb3bf9",
+      "69344676-91d1-4d77-8c63-9e308e4bc4ae",
+      "3f2ae86b-5373-4542-af82-768d3a0c59b9",
+      "7b74ea50-afb6-4391-a00a-ed37f05cfd28",
+      "a68b1567-8262-4e63-821c-43dde72727c1",
+      "b0ab0fea-a90e-4714-9190-07de22f808a6",
+      "1a356e32-2b06-464f-85fb-d9d1364a8920",
+      "29acf6d9-e404-465c-8508-80703f92d633",
+      "7e4bb3b0-2bc5-45db-bd8b-f9f8323f02a2",
+      "1f1163e8-fa80-4738-ba6d-fbb09b6c6444",
+      "02a2ff60-9739-4445-9b32-27412b53f59e",
+      "eca990cd-e621-4627-afee-453f58d0ab4f",
+      "29d1d87c-09d1-4a89-a0f7-d00aab900547",
+      "89efe808-afca-48b8-9227-b30a7ce51001",
+      "01bf0f4e-727d-4554-baf6-7fcc0915538b",
+      "69905c78-eb48-41f8-9f6c-a597127b5148",
+      "7ce2e6d5-b85f-48ba-bcd3-805313a6204c",
+      "fe5e5023-bac5-40b5-804f-fde9220044c6",
+      "7d626bc1-0921-4331-ae2c-4036b5e42341",
+      "c7026c28-6c81-46a9-b5d8-48d751577a1e",
+      "6c930e17-d72b-48ed-9e46-1a4f03021a3a",
+      "d6d8a359-de80-4a77-b0b1-b7cdbc8a1e74"
+    ]
+  },
+  "pageAssets": [
+    "759152ed-0536-4918-a594-3a989ae2e121",
+    "8e8a1b8b-7504-4b0f-a041-318a517a1314",
+    "94b72a7d-4070-4733-9c2b-171e88be9c99",
+    "5a56434e-83bd-4359-bdd9-630d7bd23a1e",
+    "a49e931b-26c4-46d4-9b0e-83456be214dd",
+    "92a849b7-65ef-4061-9028-4e4a036cda25",
+    "36595b07-bfa8-45e6-8437-4a0fb1365732",
+    "ae61d40d-8760-4dc6-b2aa-cd5f6891c0cb",
+    "c216ce32-445e-480b-88c6-fa19728db641",
+    "a1587a81-5675-4a6f-9605-d4a6f9ef4d93",
+    "c0c7b634-f8ee-4f49-981e-8e6720735e2b",
+    "157dbf50-11e8-4d1f-8d50-f02956775026",
+    "2f2e8cee-e2d7-4aca-9b96-a8c0fbc85327",
+    "f87549ea-324b-46d3-aa5b-9c17c64a3751",
+    "ba56d0a5-993b-4f40-b907-a0c4058f1f8d",
+    "277c0e5d-ed39-4f23-834a-09fd041397fe",
+    "97793628-1ea9-4ef1-a9d4-6af9988040c1",
+    "a0c7c151-ae06-498c-89aa-dd0881f2a84c",
+    "79cf240a-8d03-48a4-9991-7734c82f7f9c",
+    "383f6aae-b6b7-457b-b255-7260371a4b7d",
+    "e43955ca-3060-4f0b-be35-28b7fd668cc0",
+    "80b3621a-1729-4096-8bc6-dcd6b3c6de0b",
+    "a50ca973-ba89-40fa-8fb3-8a5bb88f900d",
+    "13d0da0c-a9a5-4f0b-90ae-6094fa979334",
+    "29626e66-2eb3-4ee8-bce3-9b0d9f63c279",
+    "30018e8c-05ec-45a8-8b30-6a28c5c68a86",
+    "5898629c-e22c-4ea3-aa3b-5f7826641e2e",
+    "eb5c85c8-7f9a-449f-8e4c-905a10be1b0d",
+    "29943921-a431-4857-a46e-8d7058bfb2ac",
+    "b8c822f4-e072-4747-b53c-99a4c489f190",
+    "24a21652-3db3-4b04-9cca-91b12419fc15",
+    "eed54c6b-63d3-48e8-a2be-90b008c87348"
+  ],
+  "costs": {
+    "c9c460b6-f3fc-4c24-928d-657bc427f969": {
+      "bytes": 942,
+      "width": 600,
+      "height": 800,
+      "frames": 1
+    },
+    "759152ed-0536-4918-a594-3a989ae2e121": {
+      "bytes": 1227140,
+      "width": 800,
+      "height": 1600,
+      "frames": 1
+    },
+    "8e8a1b8b-7504-4b0f-a041-318a517a1314": {
+      "bytes": 340,
+      "width": 800,
+      "height": 1600,
+      "frames": 3
+    },
+    "94b72a7d-4070-4733-9c2b-171e88be9c99": {
+      "bytes": 1227140,
+      "width": 800,
+      "height": 1600,
+      "frames": 1
+    },
+    "5a56434e-83bd-4359-bdd9-630d7bd23a1e": {
+      "bytes": 1227140,
+      "width": 800,
+      "height": 1600,
+      "frames": 1
+    },
+    "a49e931b-26c4-46d4-9b0e-83456be214dd": {
+      "bytes": 1227140,
+      "width": 800,
+      "height": 1600,
+      "frames": 1
+    },
+    "92a849b7-65ef-4061-9028-4e4a036cda25": {
+      "bytes": 1227140,
+      "width": 800,
+      "height": 1600,
+      "frames": 1
+    },
+    "36595b07-bfa8-45e6-8437-4a0fb1365732": {
+      "bytes": 1227140,
+      "width": 800,
+      "height": 1600,
+      "frames": 1
+    },
+    "ae61d40d-8760-4dc6-b2aa-cd5f6891c0cb": {
+      "bytes": 1227140,
+      "width": 800,
+      "height": 1600,
+      "frames": 1
+    },
+    "c216ce32-445e-480b-88c6-fa19728db641": {
+      "bytes": 1227140,
+      "width": 800,
+      "height": 1600,
+      "frames": 1
+    },
+    "a1587a81-5675-4a6f-9605-d4a6f9ef4d93": {
+      "bytes": 1227140,
+      "width": 800,
+      "height": 1600,
+      "frames": 1
+    },
+    "c0c7b634-f8ee-4f49-981e-8e6720735e2b": {
+      "bytes": 1227140,
+      "width": 800,
+      "height": 1600,
+      "frames": 1
+    },
+    "157dbf50-11e8-4d1f-8d50-f02956775026": {
+      "bytes": 1227140,
+      "width": 800,
+      "height": 1600,
+      "frames": 1
+    },
+    "2f2e8cee-e2d7-4aca-9b96-a8c0fbc85327": {
+      "bytes": 1227140,
+      "width": 800,
+      "height": 1600,
+      "frames": 1
+    },
+    "f87549ea-324b-46d3-aa5b-9c17c64a3751": {
+      "bytes": 1227140,
+      "width": 800,
+      "height": 1600,
+      "frames": 1
+    },
+    "ba56d0a5-993b-4f40-b907-a0c4058f1f8d": {
+      "bytes": 1227140,
+      "width": 800,
+      "height": 1600,
+      "frames": 1
+    },
+    "277c0e5d-ed39-4f23-834a-09fd041397fe": {
+      "bytes": 1227140,
+      "width": 800,
+      "height": 1600,
+      "frames": 1
+    },
+    "97793628-1ea9-4ef1-a9d4-6af9988040c1": {
+      "bytes": 1227140,
+      "width": 800,
+      "height": 1600,
+      "frames": 1
+    },
+    "a0c7c151-ae06-498c-89aa-dd0881f2a84c": {
+      "bytes": 1227140,
+      "width": 800,
+      "height": 1600,
+      "frames": 1
+    },
+    "79cf240a-8d03-48a4-9991-7734c82f7f9c": {
+      "bytes": 1227140,
+      "width": 800,
+      "height": 1600,
+      "frames": 1
+    },
+    "383f6aae-b6b7-457b-b255-7260371a4b7d": {
+      "bytes": 1227140,
+      "width": 800,
+      "height": 1600,
+      "frames": 1
+    },
+    "e43955ca-3060-4f0b-be35-28b7fd668cc0": {
+      "bytes": 1227140,
+      "width": 800,
+      "height": 1600,
+      "frames": 1
+    },
+    "80b3621a-1729-4096-8bc6-dcd6b3c6de0b": {
+      "bytes": 1227140,
+      "width": 800,
+      "height": 1600,
+      "frames": 1
+    },
+    "a50ca973-ba89-40fa-8fb3-8a5bb88f900d": {
+      "bytes": 1227140,
+      "width": 800,
+      "height": 1600,
+      "frames": 1
+    },
+    "13d0da0c-a9a5-4f0b-90ae-6094fa979334": {
+      "bytes": 1227140,
+      "width": 800,
+      "height": 1600,
+      "frames": 1
+    },
+    "29626e66-2eb3-4ee8-bce3-9b0d9f63c279": {
+      "bytes": 8766002,
+      "width": 2000,
+      "height": 9000,
+      "frames": 1
+    },
+    "30018e8c-05ec-45a8-8b30-6a28c5c68a86": {
+      "bytes": 1227140,
+      "width": 800,
+      "height": 1600,
+      "frames": 1
+    },
+    "5898629c-e22c-4ea3-aa3b-5f7826641e2e": {
+      "bytes": 1227140,
+      "width": 800,
+      "height": 1600,
+      "frames": 1
+    },
+    "eb5c85c8-7f9a-449f-8e4c-905a10be1b0d": {
+      "bytes": 1227140,
+      "width": 800,
+      "height": 1600,
+      "frames": 1
+    },
+    "29943921-a431-4857-a46e-8d7058bfb2ac": {
+      "bytes": 1227140,
+      "width": 800,
+      "height": 1600,
+      "frames": 1
+    },
+    "b8c822f4-e072-4747-b53c-99a4c489f190": {
+      "bytes": 1227140,
+      "width": 800,
+      "height": 1600,
+      "frames": 1
+    },
+    "24a21652-3db3-4b04-9cca-91b12419fc15": {
+      "bytes": 1227140,
+      "width": 800,
+      "height": 1600,
+      "frames": 1
+    },
+    "eed54c6b-63d3-48e8-a2be-90b008c87348": {
+      "bytes": 1227140,
+      "width": 800,
+      "height": 1600,
+      "frames": 1
+    }
+  },
+  "mediaRoot": "/private/var/folders/qr/qf5pn2896237b4kzqx2_5z_r0000gn/T/fury-p07-browser-media"
+}

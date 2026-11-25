@@ -25,6 +25,15 @@ Arabic/RTL and navigation, and does not authorize a redesign, a new page, route,
 navigation destination, dialog or unrelated change, nor P07 or any later phase.
 Apply that exact exception to general freeze wording below; all other gates remain.
 
+The P07 protected-reader exception in constitution VI (owner decision 2026-11-15)
+applies only to `specs/007-protected-readers-progress`: truthful Arabic reader
+feedback/recovery, intrinsic image geometry/display retry, bounded accessible
+existing Chapter selectors and canonical resume in the existing Work-detail,
+library and dashboard surfaces, within OD-001–OD-003. Preserve the existing design,
+Arabic/RTL and navigation; no new page, route, dialog, redesign or later feature.
+Apply that exact exception to general freeze wording below. Backend admission,
+scoped task execution, real verification and separate acceptance remain mandatory.
+
 F01–F31 define reusable frontend engineering behavior. Apply relevant sections to
 new/touched code; optional credential/device/publication capabilities do not create
 product requirements. Use the current project's package names, form/error/UI
@@ -62,6 +71,15 @@ explicit owner decision and constitutional amendment are required to change the
 freeze. Apply F01-F31 within this boundary; even a desirable visual correction is
 not automatically authorized. Record it and continue only independent permitted work.
 
+During PLAN, record the affected view, existing feedback surface, exact adapter
+and hook interfaces, query keys, mutation/cache rules, draft transitions and
+Arabic feedback for each contracted outcome. Include what stays visible during a
+refresh or failure, the recovery action, and the evidence needed for each state.
+TASKS derives bounded briefs from that design. IMPLEMENT checks the selected
+brief and current owners, then applies its recorded decisions. A material gap
+returns to its authorized planning step while independent authorized work
+continues. See the [implementation handoff](../workflow/implementation-handoff.md).
+
 ## F01 — Architecture, ownership and types
 
 Organize feature responsibilities as features/<domain>/{api,hooks,model,components}.
@@ -88,6 +106,24 @@ resource scopes.
 Preserve strict typing: no any, ts-ignore, ts-nocheck, fake double casts or broad
 ESLint disables. Refactor only for a concrete local problem. Maintain approved
 Arabic RTL and the design system.
+
+Fury's root layout uses Arabic and RTL. AppProviders keeps one stable QueryClient.
+The shared client gives queries a 30-second stale time and at most two retries
+for Axios network failures and HTTP 500–504. Mutations have automatic retry
+disabled. Verify feature-specific overrides and state eligibility before changing
+this policy. Next.js typed routes and React Compiler are enabled. Read the
+applicable installed guide before using a framework feature, and keep interactive
+client boundaries narrow. See [the root layout](../../apps/web/src/app/layout.tsx),
+[AppProviders](../../apps/web/src/app/providers.tsx),
+[query policy](../../apps/web/src/shared/query/query-client.ts),
+[Next configuration](../../apps/web/next.config.ts) and
+[web instructions](../../apps/web/AGENTS.md).
+
+An integrated feature adapter parses its successful wire data before the hook
+uses it. A malformed response needs a safe, distinct failure category. The
+feature model maps approved error codes and allowlisted field paths to feedback.
+Check the existing account flow and its limitations in the
+[integration walkthrough](integration-walkthrough.md).
 
 ## F02 — Truthful state presentation
 
@@ -433,6 +469,30 @@ another project's roster/submission/payment terminology. Independent submissions
 current objects, history, pending confirmation and completed actions must remain
 distinct in language as well as types. Never promise external delivery or a state
 transition merely because a link opened.
+
+Within authorized existing feedback surfaces, give the user an Arabic message
+that identifies the failed action and its next safe step. The technical plan
+specifies the mapping from stable error code/status and editable field path to
+the existing Arabic field or action feedback. Keep server error codes and
+presentation copy in their established owners. The auth/account flow uses
+`localizeAuthMessage` for its established messages. New domain integrations
+should follow the code/path-based mapping used by the admin content model.
+Reuse the relevant owner and keep raw backend messages, stack traces, credentials
+and provider details outside rendered feedback. See
+[auth messages](../../apps/web/src/features/auth/utils/auth-messages.ts) and
+[admin content errors](../../apps/web/src/features/admin/model/admin-content.errors.ts).
+
+| Observed outcome                            | Arabic feedback must tell the user                                                                                         |
+| ------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| Editable field rejected                     | Which field to correct and the known accepted constraint. Keep the draft.                                                  |
+| Authentication required or access lost      | Whether signing in again is appropriate or permission is required. Keep private results behind the actual access boundary. |
+| Conflict or stale version                   | That saved data changed and how to reload or compare it. Preserve unsaved edits for the accepted recovery path.            |
+| Read failed temporarily or was rate limited | Whether to check the connection, wait or retry through the existing control.                                               |
+| Write outcome uncertain                     | That completion could not be confirmed and how to inspect the saved result before another submission.                      |
+
+Use an Arabic, privacy-safe fallback for an unmapped error. Test visible messages
+and recovery through the real feature hook/adapter boundary where applicable.
+A copy or surface conflict stays within the owner gate described above.
 
 ## F30 — Verification and test integrity
 
@@ -1021,8 +1081,10 @@ Repeated observer callbacks must not duplicate work. Prefetch is not a reading o
 publication event. Native animation must remain observable under normal motion;
 reduced motion changes temporary display only.
 
-P07 must integrate the same bounded policy through a real user-reader API with
-active/verified/publication authority, continuous/single-page navigation and
-long-persisted-chapter browser evidence. Follow [PLAN.md P07](../../PLAN.md#p07--protected-readers-progress-completion-and-resume)
-for exact obligations. The existing fixture reader and administrator transport do
-not establish protected user-reader completion.
+The P07 reader route uses a protected descriptor and progress hooks, alongside
+the existing administrator preview consumer. Apply the bounded image policy with
+active/verified/publication authority and continuous/single-page navigation. For
+acceptance, check the recorded P07 gates and real browser evidence for a long
+persisted chapter. See [PLAN.md P07](../../PLAN.md#p07--protected-readers-progress-completion-and-resume),
+[P07 evidence](../../specs/007-protected-readers-progress/evidence.md) and
+[current implementation status](../product/implementation-status.md).

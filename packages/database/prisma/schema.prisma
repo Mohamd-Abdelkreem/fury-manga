@@ -131,6 +131,8 @@ model User {
   mediaReferenceEvents MediaReferenceEvent[]
   bookmarks            Bookmark[]
   workRatings          WorkRating[]
+  readingProgress      ReadingProgress[]
+  chapterOpens         ChapterOpen[]
 
   @@index([status, role], map: "users_status_role_idx")
   @@map("users")
@@ -242,6 +244,8 @@ model Chapter {
   work              Work               @relation(fields: [workId], references: [id], onDelete: Restrict)
   pages             ChapterPage[]
   publicationEvents PublicationEvent[]
+  readingProgress   ReadingProgress[]
+  chapterOpens      ChapterOpen[]
 
   @@unique([workId, number])
   @@index([workId, publicationStatus, number, id], map: "chapters_work_publication_number_idx")
@@ -391,4 +395,47 @@ model WorkRating {
   @@id([userId, workId], map: "work_ratings_pkey")
   @@index([workId, userId], map: "work_ratings_work_user_idx")
   @@map("work_ratings")
+}
+
+/// One current private reading position per user and Chapter. The accepted order
+/// comes from a dedicated sequence so the order of accepted changes is a database
+/// fact rather than a client timestamp, and the locator keeps no protected
+/// content and no pixel-level history.
+model ReadingProgress {
+  id              String    @id @default(uuid()) @db.Uuid
+  userId          String    @map("user_id") @db.Uuid
+  chapterId       String    @map("chapter_id") @db.Uuid
+  version         Int
+  locator         Json      @db.JsonB
+  percentage      Float     @db.DoublePrecision
+  completedAt     DateTime? @map("completed_at") @db.Timestamptz(6)
+  acceptedOrder   BigInt    @default(dbgenerated("nextval('reading_progress_accepted_order_seq'::regclass)")) @map("accepted_order") @db.BigInt
+  updatedAt       DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
+  lastCommandId   String    @map("last_command_id") @db.Uuid
+  lastCommandHash String    @map("last_command_hash") @db.Char(64)
+
+  user    User    @relation(fields: [userId], references: [id], onDelete: Restrict)
+  chapter Chapter @relation(fields: [chapterId], references: [id], onDelete: Restrict)
+
+  @@unique([userId, chapterId], map: "reading_progress_user_chapter_key")
+  @@unique([acceptedOrder], map: "reading_progress_accepted_order_key")
+  @@index([userId, acceptedOrder(sort: Desc)], map: "reading_progress_user_order_idx")
+  @@map("reading_progress")
+}
+
+/// One deliberate visit fact per user and visit identity. The occurrence time is
+/// the server time of first acceptance and never a client timestamp.
+model ChapterOpen {
+  id         String   @id @default(uuid()) @db.Uuid
+  userId     String   @map("user_id") @db.Uuid
+  chapterId  String   @map("chapter_id") @db.Uuid
+  visitId    String   @map("visit_id") @db.Uuid
+  occurredAt DateTime @default(now()) @map("occurred_at") @db.Timestamptz(6)
+
+  user    User    @relation(fields: [userId], references: [id], onDelete: Restrict)
+  chapter Chapter @relation(fields: [chapterId], references: [id], onDelete: Restrict)
+
+  @@unique([userId, visitId], map: "chapter_opens_user_visit_key")
+  @@index([occurredAt, chapterId], map: "chapter_opens_occurred_chapter_idx")
+  @@map("chapter_opens")
 }

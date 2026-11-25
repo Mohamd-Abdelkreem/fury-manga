@@ -1,5 +1,7 @@
 import {
+  AxiosError,
   AxiosHeaders,
+  CanceledError,
   type AxiosResponse,
   type InternalAxiosRequestConfig,
 } from "axios";
@@ -10,6 +12,7 @@ import {
   clearAccessToken,
   getAccessToken,
   getApiError,
+  isCancelledApiRequest,
   isPublicAuthRequest,
   setAccessToken,
 } from "./api-client";
@@ -188,6 +191,16 @@ describe("apiClient configuration and errors", () => {
     ).toBe(true);
     expect(isPublicAuthRequest("/auth/login-extra")).toBe(false);
     expect(isPublicAuthRequest("/users/me")).toBe(false);
+  });
+
+  it("tells a cancelled request apart from a refused one", () => {
+    expect(isCancelledApiRequest(new CanceledError("cancelled"))).toBe(true);
+    expect(
+      isCancelledApiRequest(
+        new AxiosError("failed", "ERR_BAD_REQUEST", undefined),
+      ),
+    ).toBe(false);
+    expect(isCancelledApiRequest(new Error("offline"))).toBe(false);
   });
 });
 

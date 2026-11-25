@@ -1,14 +1,15 @@
 FURY SPEC KIT PROMPT PACK
-Adopted: 2026-10-30 | Amended: 2026-11-01 | Constitution: 2.3.0
+Adopted: 2026-10-30. Read the current version in .specify/memory/constitution.md.
 
 PURPOSE AND USE
 
 This file contains reusable prompts, not permission to execute the entire workflow.
 Use docs/workflow/prompts.md to copy one launcher. Replace its placeholders with
 the owner's selected phase/task scope, or reuse values already supplied in this
-session. Do not ask for the same values again. All artifacts and reports are English;
-product UI retains its existing copy and Arabic/RTL presentation. Chat may follow
-the owner's language.
+session. Do not ask for the same values again. Write technical artifacts and reports
+in English, with approved user-facing error copy in Arabic. Chat may follow the
+owner's language. Apply docs/workflow/operating-policy.md for command ownership and
+docs/workflow/implementation-handoff.md for artifact detail and readiness.
 
 CONSTITUTION is a project-wide amendment command, not a roadmap phase. Do not run
 it per phase. For a selected phase the normal owner-invoked sequence is SPECIFY,
@@ -31,8 +32,9 @@ OPERATING CONTRACT - APPLIES TO EVERY PROMPT
 A. Authority, current state and one selected phase
 
 - Read AGENTS.md, applicable nested instructions, the selected installed skill,
-  .specify/memory/constitution.md, PLAN.md and docs/workflow/operating-policy.md.
-- Read the whole roadmap for dependencies/conflicts. At phase start read every
+  .specify/memory/constitution.md and the operating policy and handoff linked above.
+- For roadmap commands read all of PLAN.md for dependencies/conflicts. Governance
+  work does not require selecting a phase or feature. At phase start read every
   Markdown guide directly under docs/engineering/, starting with README.md.
   Include code-style.md's module pattern and code-review.md's review procedure.
   Revisit relevant rules/source/callers for each batch.
@@ -61,10 +63,10 @@ B. Bind the correct feature and exact implementation scope
 - Before SPECIFY, find accepted artifacts for this phase. Reuse them; do not create
   a duplicate or overwrite them without explicit regeneration authority. For a new
   phase let the installed skill assign its actual feature directory.
-- Before downstream commands inspect .specify/feature.json and the selected spec.
-  If they do not match PHASE_ID, stop and request correct existing-feature selection.
-  Do not change the pointer during ANALYZE, CONVERGE or IMPLEMENT. Do not use a
-  differing override that persists it as a side effect.
+- Before downstream commands resolve the selected spec, .specify/feature.json and
+  any environment override as described in the operating policy. If selection does
+  not match PHASE_ID, identify the correct path. Preserve selection during ANALYZE,
+  CONVERGE and IMPLEMENT and avoid overrides that persist a different selection.
 - A populated, ratified constitution and required prerequisite evidence are mandatory.
   Missing evidence stays an unmet gate. Preserve recorded isolated-development
   exceptions with their exact scope; they do not accept predecessor exits, backend
@@ -103,6 +105,15 @@ OD-001–OD-003. It preserves the existing visual identity, layout, styling,
 Arabic/RTL and navigation, and does not authorize a redesign, a new page, route,
 navigation destination, dialog or unrelated change, nor P07 or any later phase.
 Apply that exact exception to general freeze wording below; all other gates remain.
+
+The P07 protected-reader exception in constitution VI (owner decision 2026-11-15)
+applies only to `specs/007-protected-readers-progress`: truthful Arabic reader
+feedback/recovery, intrinsic image geometry/display retry, bounded accessible
+existing Chapter selectors and canonical resume in the existing Work-detail,
+library and dashboard surfaces, within OD-001–OD-003. Preserve the existing design,
+Arabic/RTL and navigation; no new page, route, dialog, redesign or later feature.
+Apply that exact exception to general freeze wording below. Backend admission,
+scoped task execution, real verification and separate acceptance remain mandatory.
 
 - The current public, reader, account, workspace and admin frontend is frozen.
   Do not add, delete, move, rename, rebuild or redesign pages, routes, layouts,
@@ -231,10 +242,11 @@ PHASE_ID = <owner-selected Fury roadmap phase>
 Specify only PHASE_ID. Apply the operating contract. First locate/reuse any accepted
 spec for this phase; do not overwrite it or create a duplicate. For a new feature
 use the installed skill and report the generated path/pointer and roadmap title.
-Describe WHAT/WHY: actors, verified baseline, deliverables, exclusions, prerequisites,
-existing frozen surfaces, backend-before-frontend gates, testable behavior, failures
-and measurable acceptance. Do not invent architecture, capacity targets or UI.
-Keep missing-surface/policy decisions explicit without dropping requirements.
+Specify actors, verified baseline, deliverables, exclusions, prerequisites, existing
+frozen surfaces, backend-before-frontend gates, and observable behavior with
+measurable acceptance. Apply the handoff's observable behavior section for failure
+examples, the Arabic message or exact copy reference, field correction and recovery.
+Keep missing-surface and policy decisions explicit.
 Create/update only spec-owned artifacts and its built-in requirements-quality
 checklist. Review documentation accuracy, report readiness/questions, then stop.
 
@@ -265,6 +277,9 @@ on amendment runs instead of regenerating the suite wholesale.
 Name exact API/service/query/mapper/error/type/contract/database and feature API/
 hook/model/component owners, applicable B/F rules and matching skill review gates.
 Plan contracts/migrations/authority/races/media/failure/recovery only where required.
+Fill each operation blueprint in the implementation handoff. Map applicable safe
+error codes and field paths to Arabic feedback, an existing surface, and the next
+safe action. Include a localized fallback for unknown failures.
 State explicit backend acceptance before dependent frozen-UI integration, existing
 surfaces and unresolved owner decisions. Run Constitution Check before research and
 again after design; justification tables cannot waive it. Define real future test
@@ -283,6 +298,8 @@ scope/dependencies, backend gate, frontend freeze, authority/privacy/publication
 contracts/data/media/failure/recovery and verification where applicable. These are
 tests of written requirements, not claims that code works. Execution acceptance
 belongs in tasks. Reuse/append to the suitable existing checklist preserving IDs.
+Review applicable Arabic feedback requirements using the handoff. Check the design
+available now. Task briefs and execution evidence belong to their later stages.
 Leave new custom items unchecked. Do not mark approval, modify spec/plan/code,
 run application checks or claim implementation readiness. Report the path and stop.
 
@@ -295,7 +312,9 @@ Generate tasks only for the matching approved spec/plan. Apply the operating con
 Preserve existing IDs, completed progress and accepted unrelated content; do not
 overwrite a progressed tasks.md. Use unique IDs, exact paths, story traceability and
 real dependencies. Include actual meaningful automated test-file work, required
-services and manifest-backed commands. Use small reviewable batches; parallel markers
+services and manifest-backed commands. Give each affected implementation ID a
+bounded brief per the handoff, including expected Arabic feedback cases when relevant.
+Use small reviewable batches; parallel markers
 require independent files and satisfied dependencies and do not authorize agents.
 Order required backend behavior/tests/review/gate before dependent existing-UI wiring.
 Include B33/file-owner/code-quality/skill and preserved-UI review with concrete evidence.
@@ -313,8 +332,10 @@ read-only. Inspect the already selected pointer; do not change it or pass a diff
 persisting override. Do not run tests/builds/generation or edit files/checkboxes.
 Check requirement coverage, ambiguity, contradictions, scope, actual proposed APIs,
 backend ordering, frozen surfaces, contracts, B/F ownership, skill/code review and
-real test evidence planned. Constitutional violations are critical. Separate current
-phase gaps from unrequested future work; report concrete artifact/line findings,
+real test evidence planned. Check each in-scope brief against source and the filled
+design, including exact Arabic error behavior and its test cases where applicable.
+Report readiness by task ID in the response. Constitutional violations are critical.
+Separate current phase gaps from unrequested future work; report concrete artifact/line findings,
 smallest owning correction and remaining readiness gates. Do not fix or implement.
 
 PROMPT: IMPLEMENT
@@ -335,12 +356,16 @@ Preflight, before loading $speckit-implement or making implementation edits:
    their own criteria. Preserve item text/IDs and record concise evidence.
 3. Mark only supported items and reuse still-valid prior review. Do not weaken
    requirements or change spec/plan/constitution/code to manufacture approval.
-4. If any scanned checklist is incomplete, or an analysis/predecessor/backend/UI gate
-   required before the selected IDs remains unmet, report the gap/owner and stop.
+4. If any scanned checklist is incomplete, stop at preflight and report its gap
+   and owner. Report unmet analysis/predecessor/backend/UI gates for affected IDs.
    An unfinished backend group blocks its dependent UI, not the authorized tasks
    that build that group; a separate UI decision does not block independent backend
-   work. Do not use proceed-anyway
-   to bypass it. Missing future execution evidence cannot be pre-approved.
+   work. Preserve mandatory review gates and keep missing future execution
+   evidence open.
+5. Before code edits, check the selected implementation briefs, current source and
+   designed dependency outputs. Use equivalent documented decisions where accepted
+   work already has them. Return material gaps for the dependent IDs to the owning
+   command. Continue independent authorized work whose gates pass.
 
 Only after preflight passes invoke $speckit-implement with the bound PHASE_ID and
 TASK_SCOPE. Its generic all-tasks/completion instructions are restricted to those
@@ -350,8 +375,9 @@ contracts, current auth/CSRF, storage and test infrastructure. Replace productio
 fixtures through real adapters/hooks in the existing UI without presentation changes.
 Do not create a missing screen/dialog or change copy to finish an integration task.
 
-Write meaningful behavior/regression tests, run focused/shared checks and required
-full phase-exit checks. Apply review skills/guides after edits, fix required in-scope
+Write meaningful behavior/regression tests, including the handoff's localized
+error verification where applicable. Run focused/shared and required phase-exit
+checks. Apply review skills/guides after edits, fix required in-scope
 findings and record fresh type/lint/format and behavior evidence. Ignore generic
 toolkit/setup/ignore suggestions that would create unrelated configuration churn;
 only add an ignore/config change if necessary for the actual authorized artifacts.
@@ -375,7 +401,8 @@ run tests, builds, formatters or generation: they can write artifacts. Missing r
 fresh evidence is a gap, not an invented pass. The ONLY permitted write is the
 installed skill's appended convergence section at the end of active tasks.md using
 new unique IDs. Each task needs source evidence, requirement/rule traceability,
-exact target paths, dependencies and verification. Do not append optional speculative
+exact target paths, dependencies and verification. Give appended implementation
+tasks a bounded brief in that appended section. Do not append optional speculative
 work or duplicates of already resolved findings. If no gaps remain leave tasks.md
 byte-for-byte unchanged. Report findings, appended IDs and remaining phase gates.
 Recommend the next scoped command only; do not execute repairs or advance phases.
@@ -389,6 +416,10 @@ PROMPT PACK REVIEW CASES - NOT EXECUTION AUTHORIZATION
 - NEXT_DEPENDENCY_SAFE_BATCH reports exact IDs and stops after them, not all tasks.
 - ALL_ACTIVE_PHASE_TASKS never means the full roadmap or a waiver of backend gates.
 - Requirements checklist approval cannot be reported as a successful application test.
+- A localized validation task names its field and actionable Arabic copy or exact
+  reference. An unmapped failure uses a safe Arabic fallback on the existing surface.
+- A handoff gap in one task blocks its dependent work. Accepted artifacts with
+  equivalent detail keep their structure and historical completion evidence.
 - Missing Docker/PostgreSQL/browser evidence leaves the relevant gate incomplete.
 - ANALYZE changes nothing; CONVERGE only appends tasks and never runs application checks.
 - A docs-only amendment verifies links/format/references without running pnpm verify.

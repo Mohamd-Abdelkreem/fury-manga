@@ -1,3 +1,8 @@
+import {
+  structuredTextDocumentSchema,
+  type StructuredTextDocument,
+} from "@fury/contracts";
+
 export type TextContentType = "novel" | "short-story";
 export type TextWorkStatus = "ongoing" | "completed" | "hiatus" | "archived";
 
@@ -22,6 +27,40 @@ export type TextChapter = Readonly<{
   read: boolean;
   content: readonly TextBlock[];
 }>;
+
+/**
+ * The canonical interpretation of the fixture blocks of a Chapter.
+ *
+ * The canonical document has no quote, so a quoted block is read as a paragraph and
+ * its text is kept. The protected content replaces this mapping with the canonical
+ * document of the server.
+ */
+export const toCanonicalTextDocument = (
+  content: readonly TextBlock[],
+): StructuredTextDocument =>
+  structuredTextDocumentSchema.parse({
+    version: 1,
+    blocks: content.map((block) => {
+      if (block.type === "heading")
+        return { type: "heading", level: block.level, text: block.text };
+      if (block.type === "list")
+        return { type: "list", ordered: false, items: block.items };
+      if (block.type === "quote")
+        return {
+          type: "paragraph",
+          content: [{ text: block.text }],
+        };
+      return {
+        type: "paragraph",
+        content: block.content.map((inline) => ({
+          ...(inline.bold === undefined ? {} : { bold: inline.bold }),
+          ...(inline.italic === undefined ? {} : { italic: inline.italic }),
+          ...(inline.href === undefined ? {} : { href: inline.href }),
+          text: inline.text,
+        })),
+      };
+    }),
+  });
 
 export type FixtureComment = Readonly<{
   id: string;

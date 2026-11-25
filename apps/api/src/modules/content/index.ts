@@ -11,6 +11,8 @@ export {
 export {
   PUBLIC_READY_CHAPTER_SQL,
   PUBLIC_READY_WORK_SQL,
+  READER_ELIGIBLE_CHAPTER_SQL,
+  READER_ELIGIBLE_WORK_SQL,
 } from "./content.queries.js";
 export { contentRoutes } from "./content.routes.js";
 export { PublicationManagementService } from "./publication-management.service.js";

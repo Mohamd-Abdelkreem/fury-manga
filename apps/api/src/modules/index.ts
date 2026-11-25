@@ -22,5 +22,12 @@ export {
   LibraryReadService,
   LibraryService,
 } from "./library/index.js";
+export {
+  ChapterOpensService,
+  ReaderController,
+  ReaderContentService,
+  readerRoutes,
+  ReadingProgressService,
+} from "./reader/index.js";
 export { UsersController, usersRoutes, UsersService } from "./users/index.js";
 export { MediaController, mediaRoutes, MediaService } from "./media/index.js";

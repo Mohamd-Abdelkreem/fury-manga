@@ -311,6 +311,14 @@ const readHeaderRequestId = (
   return typeof value === "string" ? value : "";
 };
 
+/**
+ * Whether a request was cancelled by the caller rather than refused by the server.
+ * A cancelled request is neither a network failure nor a denial, so a feature keeps
+ * it apart instead of reporting a fabricated outcome.
+ */
+export const isCancelledApiRequest = (error: unknown): boolean =>
+  axios.isCancel(error);
+
 export function getApiError(error: unknown): ApiError {
   const axiosError: AxiosError | undefined = axios.isAxiosError(error)
     ? error

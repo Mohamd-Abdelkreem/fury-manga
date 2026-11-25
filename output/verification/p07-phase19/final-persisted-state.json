@@ -1,0 +1,484 @@
+{
+  "progress": [
+    {
+      "id": "4857077e-254a-451b-9256-8628d838fcdf",
+      "userId": "7ce6c0e5-5aae-4e83-b097-5e8311cd26a1",
+      "chapterId": "7e665c9d-cfc6-44e5-b7da-846d1e84f1b7",
+      "version": 1,
+      "locator": {
+        "kind": "text",
+        "offset": 1,
+        "blockIndex": 0,
+        "blockDigest": "076e9caf0d0a4cbd87bc6e62c7d4c05536fe6967bfdc410fc9d169fb79895954",
+        "documentDigest": "7ae34ae643b26d767e37460c57f6e370b3738f049fdb608d98f4ecadf8b70c6e"
+      },
+      "percentage": 100,
+      "completedAt": "2026-11-16T13:56:03.903Z",
+      "acceptedOrder": "32",
+      "updatedAt": "2026-11-16T13:56:03.903Z",
+      "lastCommandId": "845cd22e-5467-492d-9961-af358a0352b6",
+      "lastCommandHash": "d6193e7f31fbd7e2d468c4bab7093ca440432eabf29858698f8f5271e25242ed"
+    },
+    {
+      "id": "7d421ccd-6cfb-42bc-8e6e-509e42a7adba",
+      "userId": "7ce6c0e5-5aae-4e83-b097-5e8311cd26a1",
+      "chapterId": "25c73fac-726c-4616-95ed-b52f4b201f69",
+      "version": 1,
+      "locator": {
+        "kind": "illustrated",
+        "offset": 0.8452758215962441,
+        "pageId": "d252b889-0421-486b-86a0-787ea52e71c4",
+        "assetId": "d48f0fe5-ef4c-4ac0-91ad-6debc47c222f"
+      },
+      "percentage": 84.52758215962442,
+      "completedAt": "2026-11-16T13:58:58.548Z",
+      "acceptedOrder": "33",
+      "updatedAt": "2026-11-16T13:58:58.548Z",
+      "lastCommandId": "1e083152-e00f-4be7-b990-bb446e86bb85",
+      "lastCommandHash": "9aa05ad2eae6abd7f8ec19d6cd4af011949f84eed6a3e15faca436af1f47c724"
+    },
+    {
+      "id": "8392e143-3f44-4a04-b648-339ace6245a4",
+      "userId": "7ce6c0e5-5aae-4e83-b097-5e8311cd26a1",
+      "chapterId": "a21a1cc8-e6f7-4d73-9d11-e8eefd862470",
+      "version": 1,
+      "locator": {
+        "kind": "text",
+        "offset": 1,
+        "blockIndex": 0,
+        "blockDigest": "32628cc4f6cce4ffa29e9fd7e70b5f9d6aeef66dbdf7aeb3da0b92a9b378259e",
+        "documentDigest": "f3793ae5d70f348b004cd68268568694d0c8f60e25915aa67a238845ed67494f"
+      },
+      "percentage": 100,
+      "completedAt": "2026-11-16T13:59:00.793Z",
+      "acceptedOrder": "34",
+      "updatedAt": "2026-11-16T13:59:00.793Z",
+      "lastCommandId": "5fc22c19-dcb6-4a77-a560-de76940f72df",
+      "lastCommandHash": "ee089002e3bdac7977c7c7fe1355530c2dccfb6d5149d3418529ddbfbb39c7e4"
+    },
+    {
+      "id": "691a2eff-6751-4c44-9b79-c18917b94b48",
+      "userId": "7ce6c0e5-5aae-4e83-b097-5e8311cd26a1",
+      "chapterId": "50316a4d-ce18-401e-84e2-0f1fb718e1e2",
+      "version": 2,
+      "locator": {
+        "kind": "illustrated",
+        "offset": 0.5636936443331246,
+        "pageId": "6f12b6b0-4d93-45b2-bac5-699237f9f505",
+        "assetId": "329d0ec4-656b-4b0f-b5bc-c2445fff6a9d"
+      },
+      "percentage": 56.36936443331246,
+      "completedAt": null,
+      "acceptedOrder": "43",
+      "updatedAt": "2026-11-16T14:05:59.524Z",
+      "lastCommandId": "81887e01-fb97-4ee7-94a8-44e800f7fd78",
+      "lastCommandHash": "8890b94eda23d58eca816fea6f500409ee9a614767491564689942e8acfedc89"
+    },
+    {
+      "id": "20d9cdc7-54f8-4b2e-ba55-3b33d0ea82e5",
+      "userId": "7ce6c0e5-5aae-4e83-b097-5e8311cd26a1",
+      "chapterId": "be04b63c-3a4f-41b5-82e2-1bcafaa4a88f",
+      "version": 5,
+      "locator": {
+        "kind": "illustrated",
+        "offset": 0.7816022229179712,
+        "pageId": "9e14b58a-9c17-43ac-8506-d7e4d6925b70",
+        "assetId": "cea0fcdd-81c6-46c3-aaab-a1aadfeee0f8"
+      },
+      "percentage": 2.44250694661866,
+      "completedAt": "2026-11-16T13:59:03.267Z",
+      "acceptedOrder": "45",
+      "updatedAt": "2026-11-16T14:14:41.940Z",
+      "lastCommandId": "9a902683-d5ad-4a40-acbc-a933bbb04834",
+      "lastCommandHash": "fac65c72d0a6fbd7372d67b27c02c125b19dad813346427b26719eded7a37649"
+    }
+  ],
+  "opens": [
+    {
+      "id": "2243fdbf-03cf-4848-89ba-cdda7d7f5982",
+      "userId": "21d7b781-77cf-48e6-9512-4e5694c3345d",
+      "chapterId": "d314e2c6-0521-4cc8-a51a-86d149b3994f",
+      "visitId": "cff1fed3-1393-4e5d-a58d-402106145e4d",
+      "occurredAt": "2026-11-16T13:47:45.425Z"
+    },
+    {
+      "id": "ffc9c459-42de-429c-8374-65babde9d48d",
+      "userId": "21d7b781-77cf-48e6-9512-4e5694c3345d",
+      "chapterId": "d314e2c6-0521-4cc8-a51a-86d149b3994f",
+      "visitId": "0480c5f7-d308-479f-830a-6a6be48627c5",
+      "occurredAt": "2026-11-16T13:47:52.737Z"
+    },
+    {
+      "id": "d6e4e3ab-832e-4b3f-aa44-7acc086332b8",
+      "userId": "21d7b781-77cf-48e6-9512-4e5694c3345d",
+      "chapterId": "d314e2c6-0521-4cc8-a51a-86d149b3994f",
+      "visitId": "a776053d-33e0-4f7e-a1bb-8b48f9023230",
+      "occurredAt": "2026-11-16T13:47:53.836Z"
+    },
+    {
+      "id": "1bc20d06-ee0e-4916-ad10-b1c8e299bbf9",
+      "userId": "21d7b781-77cf-48e6-9512-4e5694c3345d",
+      "chapterId": "d314e2c6-0521-4cc8-a51a-86d149b3994f",
+      "visitId": "24bf450a-d685-4ceb-b10d-151cf2ecc0b8",
+      "occurredAt": "2026-11-16T13:48:01.026Z"
+    },
+    {
+      "id": "dc67071c-6980-4687-9b24-3b349b90ec7a",
+      "userId": "21d7b781-77cf-48e6-9512-4e5694c3345d",
+      "chapterId": "5bc28905-7107-4d73-aab0-bd044f3e305e",
+      "visitId": "6c2d952f-96f1-4f3b-a233-ca94b5d458b3",
+      "occurredAt": "2026-11-16T13:48:46.328Z"
+    },
+    {
+      "id": "41837624-fee9-408b-8d07-90b2034471d4",
+      "userId": "21d7b781-77cf-48e6-9512-4e5694c3345d",
+      "chapterId": "be04b63c-3a4f-41b5-82e2-1bcafaa4a88f",
+      "visitId": "ae0f1d0d-b434-4077-a362-cac64c819690",
+      "occurredAt": "2026-11-16T13:48:57.859Z"
+    },
+    {
+      "id": "8a55df00-4ca9-4805-83d7-2a26cf67ea25",
+      "userId": "21d7b781-77cf-48e6-9512-4e5694c3345d",
+      "chapterId": "5bc28905-7107-4d73-aab0-bd044f3e305e",
+      "visitId": "cb5e65c2-cb2c-4433-b390-5158d2acfa7b",
+      "occurredAt": "2026-11-16T13:50:17.940Z"
+    },
+    {
+      "id": "2b9012c4-3e40-480b-8d31-c4d0d5258c04",
+      "userId": "21d7b781-77cf-48e6-9512-4e5694c3345d",
+      "chapterId": "5bc28905-7107-4d73-aab0-bd044f3e305e",
+      "visitId": "6a65f442-f3ac-4c7a-80c9-ecb7c95ea9f8",
+      "occurredAt": "2026-11-16T13:51:31.501Z"
+    },
+    {
+      "id": "0a9afce4-2c72-45a2-ae65-11b7c81e92dd",
+      "userId": "21d7b781-77cf-48e6-9512-4e5694c3345d",
+      "chapterId": "38567d63-fea5-44e5-9bd2-53d20f9b5b68",
+      "visitId": "dec5dc99-7d52-496b-9013-2a5f1eec9f5f",
+      "occurredAt": "2026-11-16T13:51:34.251Z"
+    },
+    {
+      "id": "d367f4c9-3c62-481e-a34f-beb0667b82da",
+      "userId": "21d7b781-77cf-48e6-9512-4e5694c3345d",
+      "chapterId": "be04b63c-3a4f-41b5-82e2-1bcafaa4a88f",
+      "visitId": "e8dc4f1a-4eab-48eb-9144-c43950a0c80e",
+      "occurredAt": "2026-11-16T13:52:02.183Z"
+    },
+    {
+      "id": "778a4714-855d-4fac-b39b-ea2f8e469fe2",
+      "userId": "21d7b781-77cf-48e6-9512-4e5694c3345d",
+      "chapterId": "be04b63c-3a4f-41b5-82e2-1bcafaa4a88f",
+      "visitId": "fe1bd200-1aff-4bd0-9aca-6e5bc2d77267",
+      "occurredAt": "2026-11-16T13:52:48.040Z"
+    },
+    {
+      "id": "db3b5801-a70f-4f0b-a986-a1c2985119a4",
+      "userId": "21d7b781-77cf-48e6-9512-4e5694c3345d",
+      "chapterId": "50316a4d-ce18-401e-84e2-0f1fb718e1e2",
+      "visitId": "1d7fd798-dcb5-4442-a730-a5d67fe01c4c",
+      "occurredAt": "2026-11-16T13:53:25.917Z"
+    },
+    {
+      "id": "41ab815a-79c9-4ab1-8b07-0b7405cc3f25",
+      "userId": "21d7b781-77cf-48e6-9512-4e5694c3345d",
+      "chapterId": "7e665c9d-cfc6-44e5-b7da-846d1e84f1b7",
+      "visitId": "907adfc8-912c-4611-9c5d-d6f040c3bb21",
+      "occurredAt": "2026-11-16T13:53:26.043Z"
+    },
+    {
+      "id": "b97b6b6f-6161-4180-a340-bb200fee9345",
+      "userId": "21d7b781-77cf-48e6-9512-4e5694c3345d",
+      "chapterId": "341273df-b8db-4c1b-ba4f-8ebafa16e53c",
+      "visitId": "b89fe038-14bf-4259-89bc-1460a6bf5e91",
+      "occurredAt": "2026-11-16T13:53:29.322Z"
+    },
+    {
+      "id": "8a35cf54-165a-46ba-b344-74302294bee3",
+      "userId": "21d7b781-77cf-48e6-9512-4e5694c3345d",
+      "chapterId": "fa16147d-72b1-4312-8f56-d5ed06c455d3",
+      "visitId": "aa4885d8-53ca-4350-9e89-9d53a56fbe28",
+      "occurredAt": "2026-11-16T13:53:29.550Z"
+    },
+    {
+      "id": "6c76914d-f4c1-4517-a3e6-341a767d05eb",
+      "userId": "21d7b781-77cf-48e6-9512-4e5694c3345d",
+      "chapterId": "b28f75dc-cb70-484e-8809-6164c2edfc72",
+      "visitId": "8fd81392-0b8b-41a0-8ae0-b4d829beba2d",
+      "occurredAt": "2026-11-16T13:53:29.706Z"
+    },
+    {
+      "id": "cff8ffab-549e-4584-a36b-c29f0e15adbd",
+      "userId": "21d7b781-77cf-48e6-9512-4e5694c3345d",
+      "chapterId": "38567d63-fea5-44e5-9bd2-53d20f9b5b68",
+      "visitId": "dd4eed33-fb37-4420-a6e0-f7c2b8abc8c4",
+      "occurredAt": "2026-11-16T13:53:56.037Z"
+    },
+    {
+      "id": "4f995c4c-9dd1-4834-a7e0-0641067f3aaf",
+      "userId": "21d7b781-77cf-48e6-9512-4e5694c3345d",
+      "chapterId": "38567d63-fea5-44e5-9bd2-53d20f9b5b68",
+      "visitId": "9a28fe30-b355-41bd-8be1-62472166eb39",
+      "occurredAt": "2026-11-16T13:53:59.513Z"
+    },
+    {
+      "id": "b24640b4-26e0-46ab-8f70-33b17dd7163c",
+      "userId": "21d7b781-77cf-48e6-9512-4e5694c3345d",
+      "chapterId": "a244e774-c05d-42dd-bd51-fdb6c2a31d5d",
+      "visitId": "8ce2538c-1b4e-456d-bc41-538299456d95",
+      "occurredAt": "2026-11-16T13:54:00.546Z"
+    },
+    {
+      "id": "3af9e1e5-a82f-42cf-8e74-02be79eb973e",
+      "userId": "21d7b781-77cf-48e6-9512-4e5694c3345d",
+      "chapterId": "be04b63c-3a4f-41b5-82e2-1bcafaa4a88f",
+      "visitId": "0cc92681-88a4-4d8a-ade2-82e7b0ef63ed",
+      "occurredAt": "2026-11-16T13:54:28.287Z"
+    },
+    {
+      "id": "aaf9b5b2-e627-4088-92ed-e9a2a2903c62",
+      "userId": "21d7b781-77cf-48e6-9512-4e5694c3345d",
+      "chapterId": "32f6b7c3-2e8d-4575-bb46-665dab3214b3",
+      "visitId": "7f3f75df-09ee-48ea-9e7a-6f2f67a85c44",
+      "occurredAt": "2026-11-16T13:55:05.646Z"
+    },
+    {
+      "id": "feb52f40-93de-4657-a60a-f5d7b39fa9d7",
+      "userId": "21d7b781-77cf-48e6-9512-4e5694c3345d",
+      "chapterId": "eda0618e-86cb-4899-80d8-d535861120ef",
+      "visitId": "a1fb0443-11f9-4f38-8d82-c36e632b404a",
+      "occurredAt": "2026-11-16T13:55:05.932Z"
+    },
+    {
+      "id": "6bcc247d-8fea-4ffd-abae-a52286aa1c9b",
+      "userId": "21d7b781-77cf-48e6-9512-4e5694c3345d",
+      "chapterId": "d314e2c6-0521-4cc8-a51a-86d149b3994f",
+      "visitId": "b95e0121-1a24-4159-8e55-8cf65290ff97",
+      "occurredAt": "2026-11-16T13:55:06.948Z"
+    },
+    {
+      "id": "e5d1d3fe-72d0-4d8a-908f-4114cb759cdf",
+      "userId": "21d7b781-77cf-48e6-9512-4e5694c3345d",
+      "chapterId": "5bc28905-7107-4d73-aab0-bd044f3e305e",
+      "visitId": "c6598371-29dc-4bf2-bc27-2496e198f355",
+      "occurredAt": "2026-11-16T13:55:08.017Z"
+    },
+    {
+      "id": "2e3f1fa9-701c-4f60-9df7-2a2366b8a30a",
+      "userId": "7ce6c0e5-5aae-4e83-b097-5e8311cd26a1",
+      "chapterId": "be04b63c-3a4f-41b5-82e2-1bcafaa4a88f",
+      "visitId": "2e55c50a-d9e4-445f-bb8d-296089f31faa",
+      "occurredAt": "2026-11-16T13:56:02.193Z"
+    },
+    {
+      "id": "41e085f7-713e-455e-b0be-9b010b3fce0a",
+      "userId": "7ce6c0e5-5aae-4e83-b097-5e8311cd26a1",
+      "chapterId": "7e665c9d-cfc6-44e5-b7da-846d1e84f1b7",
+      "visitId": "609d53b0-b2d4-4187-baab-3813c3c7b90a",
+      "occurredAt": "2026-11-16T13:56:03.070Z"
+    },
+    {
+      "id": "42910fda-35b9-46bc-970d-667b59463b6d",
+      "userId": "7ce6c0e5-5aae-4e83-b097-5e8311cd26a1",
+      "chapterId": "25c73fac-726c-4616-95ed-b52f4b201f69",
+      "visitId": "d7a12c8c-39ad-41bd-ada1-683cb1f3f434",
+      "occurredAt": "2026-11-16T13:58:57.731Z"
+    },
+    {
+      "id": "49a56cc8-c910-4fae-8a6c-7d2c76ba161c",
+      "userId": "7ce6c0e5-5aae-4e83-b097-5e8311cd26a1",
+      "chapterId": "a21a1cc8-e6f7-4d73-9d11-e8eefd862470",
+      "visitId": "71806538-fe6f-4691-9d99-3a22839c5182",
+      "occurredAt": "2026-11-16T13:59:00.024Z"
+    },
+    {
+      "id": "784496d8-1b02-4c48-b793-34df9a274bd2",
+      "userId": "7ce6c0e5-5aae-4e83-b097-5e8311cd26a1",
+      "chapterId": "be04b63c-3a4f-41b5-82e2-1bcafaa4a88f",
+      "visitId": "1ad8208d-9f8c-4881-a92e-e25efaab574e",
+      "occurredAt": "2026-11-16T13:59:02.504Z"
+    },
+    {
+      "id": "85707687-b768-4ffd-98c3-ec8e54f110aa",
+      "userId": "7ce6c0e5-5aae-4e83-b097-5e8311cd26a1",
+      "chapterId": "38567d63-fea5-44e5-9bd2-53d20f9b5b68",
+      "visitId": "045d07eb-7026-4f53-a6e4-f378132ea1d7",
+      "occurredAt": "2026-11-16T13:59:37.206Z"
+    },
+    {
+      "id": "a6196b72-2860-4b9d-a83b-e8f491711fdb",
+      "userId": "7ce6c0e5-5aae-4e83-b097-5e8311cd26a1",
+      "chapterId": "be04b63c-3a4f-41b5-82e2-1bcafaa4a88f",
+      "visitId": "eb298f91-10be-4299-be62-969d627cf44f",
+      "occurredAt": "2026-11-16T14:00:28.106Z"
+    },
+    {
+      "id": "caa0e393-791d-4540-b54c-fff346e5242c",
+      "userId": "21d7b781-77cf-48e6-9512-4e5694c3345d",
+      "chapterId": "be04b63c-3a4f-41b5-82e2-1bcafaa4a88f",
+      "visitId": "6a8ce3d9-1635-4be6-a618-cb0e63c9d276",
+      "occurredAt": "2026-11-16T14:01:17.411Z"
+    },
+    {
+      "id": "93501055-4ef6-40cb-9450-a259edfa6255",
+      "userId": "21d7b781-77cf-48e6-9512-4e5694c3345d",
+      "chapterId": "38567d63-fea5-44e5-9bd2-53d20f9b5b68",
+      "visitId": "c2b65075-b281-45da-8eaa-a139c7910461",
+      "occurredAt": "2026-11-16T14:01:18.297Z"
+    },
+    {
+      "id": "56b4c45d-f0e5-4925-8c5a-d990479b3b05",
+      "userId": "21d7b781-77cf-48e6-9512-4e5694c3345d",
+      "chapterId": "eeaa1bf8-2c9e-4e28-9e13-aac1d50fbbcf",
+      "visitId": "718d2cce-b0b4-46c2-abe2-58485fb53b19",
+      "occurredAt": "2026-11-16T14:01:18.786Z"
+    },
+    {
+      "id": "5076021e-7f2f-44e0-b098-d948bce8fe63",
+      "userId": "21d7b781-77cf-48e6-9512-4e5694c3345d",
+      "chapterId": "be04b63c-3a4f-41b5-82e2-1bcafaa4a88f",
+      "visitId": "bb83c231-d4be-46d5-9496-4b47dfdeae2c",
+      "occurredAt": "2026-11-16T14:03:10.243Z"
+    },
+    {
+      "id": "f182295c-d090-4658-827a-f510bfff2e02",
+      "userId": "21d7b781-77cf-48e6-9512-4e5694c3345d",
+      "chapterId": "38567d63-fea5-44e5-9bd2-53d20f9b5b68",
+      "visitId": "d859a6a2-24eb-406d-9708-a4b526984d4b",
+      "occurredAt": "2026-11-16T14:03:11.202Z"
+    },
+    {
+      "id": "54176e7c-4463-4865-939c-0839f40b9e5f",
+      "userId": "21d7b781-77cf-48e6-9512-4e5694c3345d",
+      "chapterId": "eeaa1bf8-2c9e-4e28-9e13-aac1d50fbbcf",
+      "visitId": "e89911b9-d79b-4bae-9cb1-a58c9936052b",
+      "occurredAt": "2026-11-16T14:03:34.803Z"
+    },
+    {
+      "id": "87ca5de4-0783-4f10-b960-690216f53561",
+      "userId": "21d7b781-77cf-48e6-9512-4e5694c3345d",
+      "chapterId": "50316a4d-ce18-401e-84e2-0f1fb718e1e2",
+      "visitId": "c8ff5e83-20b5-404b-93e0-3ea6f807aed7",
+      "occurredAt": "2026-11-16T14:04:36.510Z"
+    },
+    {
+      "id": "698ceb3b-6d28-4a86-95c4-bb14c46549fa",
+      "userId": "21d7b781-77cf-48e6-9512-4e5694c3345d",
+      "chapterId": "32f6b7c3-2e8d-4575-bb46-665dab3214b3",
+      "visitId": "2c65e890-18e3-4fc9-824a-7d3ed99aa049",
+      "occurredAt": "2026-11-16T14:04:37.012Z"
+    },
+    {
+      "id": "316fba7f-9509-4825-8015-110e577d1cdb",
+      "userId": "7ce6c0e5-5aae-4e83-b097-5e8311cd26a1",
+      "chapterId": "50316a4d-ce18-401e-84e2-0f1fb718e1e2",
+      "visitId": "442101dc-bb11-4dfd-ad20-8760db378adf",
+      "occurredAt": "2026-11-16T14:05:57.655Z"
+    },
+    {
+      "id": "1b8ab72b-ac80-4151-bc80-5d1d8eeeb35f",
+      "userId": "7ce6c0e5-5aae-4e83-b097-5e8311cd26a1",
+      "chapterId": "50316a4d-ce18-401e-84e2-0f1fb718e1e2",
+      "visitId": "eb7af3a8-2ece-4c78-a578-6d59d8d6ed34",
+      "occurredAt": "2026-11-16T14:06:04.103Z"
+    },
+    {
+      "id": "adab9e23-7ff1-4cdd-a0db-b1ca80543a38",
+      "userId": "21d7b781-77cf-48e6-9512-4e5694c3345d",
+      "chapterId": "d314e2c6-0521-4cc8-a51a-86d149b3994f",
+      "visitId": "de10dea6-f68d-4ed2-a842-2338abbacd9f",
+      "occurredAt": "2026-11-16T14:08:54.993Z"
+    },
+    {
+      "id": "31664065-b68e-4bed-b272-733972726bd0",
+      "userId": "21d7b781-77cf-48e6-9512-4e5694c3345d",
+      "chapterId": "d314e2c6-0521-4cc8-a51a-86d149b3994f",
+      "visitId": "f8d9f89c-1a33-41a5-9801-0122dda921e0",
+      "occurredAt": "2026-11-16T14:08:55.743Z"
+    },
+    {
+      "id": "5d80eea2-f1a1-43a4-8789-159cf9466d30",
+      "userId": "21d7b781-77cf-48e6-9512-4e5694c3345d",
+      "chapterId": "d314e2c6-0521-4cc8-a51a-86d149b3994f",
+      "visitId": "b402d246-c7e8-473b-b4f1-6afd2c32c5ab",
+      "occurredAt": "2026-11-16T14:08:56.457Z"
+    },
+    {
+      "id": "0151dfca-635e-4c8b-9a24-7ee82c642518",
+      "userId": "21d7b781-77cf-48e6-9512-4e5694c3345d",
+      "chapterId": "d314e2c6-0521-4cc8-a51a-86d149b3994f",
+      "visitId": "849d3128-fbcb-4c01-9807-c9a7033fcf6a",
+      "occurredAt": "2026-11-16T14:08:57.304Z"
+    },
+    {
+      "id": "ad6c37df-bf28-4b93-8379-20ca59d24bb0",
+      "userId": "7ce6c0e5-5aae-4e83-b097-5e8311cd26a1",
+      "chapterId": "be04b63c-3a4f-41b5-82e2-1bcafaa4a88f",
+      "visitId": "28d00b20-7747-4b18-b2b6-b537e8e16346",
+      "occurredAt": "2026-11-16T14:11:27.657Z"
+    },
+    {
+      "id": "5eb1877c-5b3d-49e6-aa92-2bdcf27af02e",
+      "userId": "7ce6c0e5-5aae-4e83-b097-5e8311cd26a1",
+      "chapterId": "be04b63c-3a4f-41b5-82e2-1bcafaa4a88f",
+      "visitId": "c8c7fd2c-7a2a-4b2f-ba25-8e231b114110",
+      "occurredAt": "2026-11-16T14:11:34.594Z"
+    },
+    {
+      "id": "2ab3aa3c-6cbd-4fef-bac4-7e0bbe523f09",
+      "userId": "7ce6c0e5-5aae-4e83-b097-5e8311cd26a1",
+      "chapterId": "be04b63c-3a4f-41b5-82e2-1bcafaa4a88f",
+      "visitId": "0f673f75-4221-40ea-b107-12b074b3fe3d",
+      "occurredAt": "2026-11-16T14:11:43.292Z"
+    },
+    {
+      "id": "82cca04a-46dc-402a-bfb8-468f2b66b850",
+      "userId": "7ce6c0e5-5aae-4e83-b097-5e8311cd26a1",
+      "chapterId": "be04b63c-3a4f-41b5-82e2-1bcafaa4a88f",
+      "visitId": "9498f04c-8ea1-42e9-a948-45098761cf6b",
+      "occurredAt": "2026-11-16T14:13:36.638Z"
+    },
+    {
+      "id": "8ec0ee82-c768-43cf-92d7-219ab2e23c99",
+      "userId": "7ce6c0e5-5aae-4e83-b097-5e8311cd26a1",
+      "chapterId": "be04b63c-3a4f-41b5-82e2-1bcafaa4a88f",
+      "visitId": "9eb93527-9b48-4199-9fd4-33a8fbdfd9bf",
+      "occurredAt": "2026-11-16T14:14:38.482Z"
+    },
+    {
+      "id": "9c75f122-50f8-4cf9-9241-a4dad22f91d7",
+      "userId": "7ce6c0e5-5aae-4e83-b097-5e8311cd26a1",
+      "chapterId": "be04b63c-3a4f-41b5-82e2-1bcafaa4a88f",
+      "visitId": "eb9e4a92-acb6-4806-a13b-e465100641f5",
+      "occurredAt": "2026-11-16T14:15:40.164Z"
+    },
+    {
+      "id": "4140574b-950f-471c-ba8f-e6706b17dad8",
+      "userId": "7ce6c0e5-5aae-4e83-b097-5e8311cd26a1",
+      "chapterId": "be04b63c-3a4f-41b5-82e2-1bcafaa4a88f",
+      "visitId": "1c665294-6ea7-42cb-b9c6-42a6660878a7",
+      "occurredAt": "2026-11-16T14:17:13.295Z"
+    }
+  ],
+  "bookmarks": [
+    {
+      "userId": "21d7b781-77cf-48e6-9512-4e5694c3345d",
+      "workId": "73aefe91-e881-487c-9895-79e0ed635104",
+      "savedAt": "2026-11-16T13:53:27.129Z"
+    },
+    {
+      "userId": "7ce6c0e5-5aae-4e83-b097-5e8311cd26a1",
+      "workId": "c616ff1f-f1c8-42b7-aca0-e8331454266d",
+      "savedAt": "2026-11-16T13:58:58.713Z"
+    },
+    {
+      "userId": "7ce6c0e5-5aae-4e83-b097-5e8311cd26a1",
+      "workId": "7c9b4ee6-8dce-4a5e-834b-fcaef5bba682",
+      "savedAt": "2026-11-16T13:59:00.962Z"
+    },
+    {
+      "userId": "7ce6c0e5-5aae-4e83-b097-5e8311cd26a1",
+      "workId": "b31da968-38e8-48c5-94b3-c32728375ce3",
+      "savedAt": "2026-11-16T14:06:06.316Z"
+    }
+  ]
+}

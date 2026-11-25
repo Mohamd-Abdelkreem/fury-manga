@@ -11,6 +11,13 @@ engineering compliance separately. Verification results support their actual
 boundary; they do not establish module placement, coding-style conformity or
 complete review coverage. Record those observations against their owning guides.
 
+PLAN specifies the actual test boundary, starting state, input, observable
+result and expected unchanged state for applicable failures. TASKS ties those
+cases to exact discovered test files, dependencies and batch checks. IMPLEMENT
+verifies the current harness and selected brief before editing. Route design
+gaps to their planning owner. See the
+[implementation handoff](../workflow/implementation-handoff.md).
+
 ## Fury execution and acceptance
 
 Use actual manifest scripts in the `@fury` workspace. Root `pnpm test` and
@@ -37,6 +44,44 @@ checks. Preserve static copy/layout/styles/navigation/interaction presentation.
 A required new surface or visual correction remains an owner-decision gate; tests
 or snapshots cannot approve it. Requirement-quality checklist approval, task
 completion, backend acceptance, phase acceptance and release are different claims.
+
+## Configured discovery and focused checks
+
+| Package           | Unit or component discovery                                  | Integration discovery                                 |
+| ----------------- | ------------------------------------------------------------ | ----------------------------------------------------- |
+| `@fury/contracts` | `src/**/*.test.ts`                                           | No integration script                                 |
+| `@fury/database`  | `tests/**/*.test.ts`, excluding `tests/integration/**`       | `tests/integration/**/*.test.ts`                      |
+| `@fury/api`       | `src/**/*.test.ts`, excluding `src/**/*.integration.test.ts` | `src/**/*.integration.test.ts`                        |
+| `@fury/web`       | `src/**/*.test.ts` and `src/**/*.test.tsx` in jsdom          | Browser evidence uses a separate real browser session |
+
+Verify discovery whenever a package config changes. The settings live in the
+[contracts config](../../packages/contracts/vitest.config.ts),
+[database unit config](../../packages/database/vitest.config.ts),
+[database integration config](../../packages/database/vitest.integration.config.ts),
+[API unit config](../../apps/api/vitest.config.ts),
+[API integration config](../../apps/api/vitest.integration.config.ts) and
+[web config](../../apps/web/vitest.config.ts).
+
+The API and database integration harnesses start isolated PostgreSQL containers,
+set the test database URL, deploy real migrations and clean up the container.
+The configs run files serially. Competing-operation tests must still dispatch
+independent operations and assert the final state. Use the disposable runtime
+specified by the harness and report a blocked evidence gate if it is unavailable.
+See [API setup](../../apps/api/tests/integration/global-setup.ts) and
+[database setup](../../packages/database/tests/integration/global-setup.ts).
+
+Run focused checks from the repository root after normal dependency and applicable
+workspace build setup. These examples use verified package and test owners.
+
+```sh
+pnpm --filter @fury/contracts test src/auth/auth.schema.test.ts
+pnpm --filter @fury/web test src/features/account/components/account-feedback.test.tsx
+pnpm --filter @fury/api test:integration src/app.integration.test.ts
+```
+
+Direct package commands may need current workspace dependency output. Root test
+tasks build their upstream dependencies through Turbo. Check the executed test
+files and cases before recording a result. See [Turbo configuration](../../turbo.json).
 
 ## Choose evidence by behavior
 
@@ -155,6 +200,19 @@ For sensitive commands inspect MutationCache/QueryCache keys, variables, meta,
 data and errors using sentinel values. Assert duplicate calls cannot start a second
 request, reset cannot unlock pending work, and settlement permits the next allowed
 operation. Adapter tests verify final headers after all interceptors/defaults.
+
+For affected user-facing errors, exercise the existing Arabic feedback surface
+with the real component, hook and error mapping whenever those are the boundaries
+under test. A transport-boundary double may supply the contracted code/status and
+safe field paths, a network failure or an unrecognized result. Assert the visible
+Arabic message, applicable field association, usable recovery action, retained
+draft and absence of false success or sensitive details. A temporary read failure
+and an unconfirmed write need separate assertions. Exercise RTL/focus in a real
+browser when the claim depends on it. The account feedback tests already cover
+localized network errors through the actual hook/transport and password rejection
+or rate limiting with draft retention. See
+[F29](frontend-standard.md#f29--product-consistent-copy) and
+[account feedback tests](../../apps/web/src/features/account/components/account-feedback.test.tsx).
 
 ## Scope and execution discipline
 

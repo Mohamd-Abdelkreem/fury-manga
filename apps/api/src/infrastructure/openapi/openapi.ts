@@ -48,6 +48,18 @@ import {
   type LibraryHttpErrorCode,
   personalWorkStateSchema,
   publicWorkRatingDataSchema,
+  readerChapterParamsSchema,
+  readerDescriptorSchema,
+  readerOpenBodySchema,
+  readerOpenDataSchema,
+  readerPageParamsSchema,
+  readerPageQuerySchema,
+  readerProgressSchema,
+  readerResumeSchema,
+  readerSaveBodySchema,
+  readerSaveDataSchema,
+  readerWorkParamsSchema,
+  type ReaderHttpErrorCode,
   workRatingBodySchema,
   workRatingDataSchema,
   mediaAssetListDataSchema,
@@ -401,6 +413,119 @@ const libraryServiceUnavailable = libraryErrorResponse(
   "The personal library is temporarily unavailable",
   ["SERVICE_UNAVAILABLE"],
 );
+
+/**
+ * The reader family serves only the caller's own protected reading state. Every
+ * reader response is private and never stored, and it varies on the caller's
+ * credentials because the content and the state depend on them.
+ */
+const readerNoStoreHeader = {
+  "Cache-Control": {
+    description: "A reader response is private and never stored.",
+    schema: { type: "string" as const, const: "private, no-store" },
+  },
+};
+
+const privateReaderHeaders = {
+  ...readerNoStoreHeader,
+  Vary: {
+    description:
+      "The response depends on the caller's credentials. The shared CORS variation is preserved.",
+    schema: { type: "string" as const },
+  },
+};
+
+const privateReaderResponse = (
+  description: string,
+  data: z.ZodType,
+): {
+  description: string;
+  content: { "application/json": { schema: z.ZodType } };
+  headers: typeof privateReaderHeaders;
+} => ({
+  description,
+  content: { "application/json": { schema: successEnvelope(data) } },
+  headers: privateReaderHeaders,
+});
+
+/**
+ * The reader family owns the stable failure codes its operations can answer with.
+ * The shared HTTP vocabulary keeps its real source values, and the reader's own
+ * codes separate a semantic input failure from an authority, content or version
+ * conflict.
+ */
+const readerErrorResponse = (
+  description: string,
+  codes: readonly [ReaderHttpErrorCode, ...ReaderHttpErrorCode[]],
+) => ({
+  description,
+  content: {
+    "application/json": {
+      schema: errorEnvelopeSchema.safeExtend({ code: z.enum(codes) }),
+    },
+  },
+});
+
+const readerBadRequest = readerErrorResponse("Invalid reader request", [
+  "VALIDATION_ERROR",
+  "BAD_REQUEST",
+]);
+const readerUnauthorized = readerErrorResponse("Authentication required", [
+  "UNAUTHORIZED",
+]);
+const readerForbidden = readerErrorResponse("Request forbidden", ["FORBIDDEN"]);
+const readerNotFound = readerErrorResponse(
+  "The requested Chapter is not available",
+  ["NOT_FOUND"],
+);
+const readerConflict = readerErrorResponse("Reader state changed", [
+  "READING_PROGRESS_CONFLICT",
+  "READER_CONTENT_CHANGED",
+  "READER_COMMAND_CONFLICT",
+  "READER_VISIT_CONFLICT",
+]);
+const readerRateLimited = readerErrorResponse("Rate limit exceeded", [
+  "RATE_LIMIT_EXCEEDED",
+]);
+const readerServerError = readerErrorResponse("Unexpected server error", [
+  "INTERNAL_SERVER_ERROR",
+]);
+const readerUnavailable = readerErrorResponse(
+  "The reader content is temporarily unavailable",
+  ["READER_CONTENT_UNAVAILABLE", "SERVICE_UNAVAILABLE"],
+);
+
+/**
+ * A protected reader operation. Every reader operation reaches the same shared
+ * boundaries: a rejected unsafe request, the rate limit, an unavailable database
+ * and an unexpected failure.
+ */
+const readerPrivateErrors = {
+  "400": { ...readerBadRequest, headers: privateReaderHeaders },
+  "401": { ...readerUnauthorized, headers: privateReaderHeaders },
+  "403": { ...readerForbidden, headers: privateReaderHeaders },
+  "413": {
+    ...readerErrorResponse("Reader request body too large", [
+      "PAYLOAD_TOO_LARGE",
+    ]),
+    headers: privateReaderHeaders,
+  },
+  "429": { ...readerRateLimited, headers: privateReaderHeaders },
+  "500": { ...readerServerError, headers: privateReaderHeaders },
+  "503": { ...readerUnavailable, headers: privateReaderHeaders },
+};
+
+/** A protected reader operation that also resolves one published Chapter. */
+const readerEligibleErrors = {
+  ...readerPrivateErrors,
+  "404": { ...readerNotFound, headers: privateReaderHeaders },
+};
+
+/** A protected reader write that can lose a race against another writer. */
+const readerConflictingErrors = {
+  ...readerEligibleErrors,
+  "409": { ...readerConflict, headers: privateReaderHeaders },
+};
 
 /**
  * A personal operation on the caller's own library. Every personal operation reaches
@@ -1433,6 +1558,140 @@ export const buildOpenApiDocument = () => {
           },
         },
       },
+      "/reader/works/{workSlug}/chapters/{chapterNumber}": {
+        get: {
+          summary: "Read the protected descriptor of one published Chapter",
+          description:
+            "The canonical Chapter identity, the displayed Work and Chapter data, the current content token, the eligible neighbouring Chapters and the Chapter body. Illustrated Chapters carry their ordered active pages; text Chapters carry the canonical structured document with its server digests. No public Chapter-page URL and no private page URL is returned.",
+          security: [{ BearerAuth: [] }],
+          requestParams: {
+            path: readerChapterParamsSchema,
+            query: emptyObjectSchema,
+          },
+          responses: {
+            "200": privateReaderResponse(
+              "Reader descriptor",
+              readerDescriptorSchema,
+            ),
+            ...readerEligibleErrors,
+          },
+        },
+      },
+      "/reader/works/{workSlug}/chapters/{chapterNumber}/pages/{pageId}/content":
+        {
+          get: {
+            summary:
+              "Read the protected image bytes of one active Chapter page",
+            description:
+              "Requires the descriptor assetId query precondition. A changed active binding returns 409 READER_CONTENT_CHANGED without image bytes. Integrity-verified stored bytes of the matching page in the eligible Chapter. The stored animation and the stored bytes are returned unchanged, and the response is inline and never stored.",
+            security: [{ BearerAuth: [] }],
+            requestParams: {
+              path: readerPageParamsSchema,
+              query: readerPageQuerySchema,
+            },
+            responses: {
+              "200": {
+                description: "Private verified image bytes; private, no-store",
+                content: {
+                  "image/jpeg": {
+                    schema: z.string().meta({ format: "binary" }),
+                  },
+                  "image/png": {
+                    schema: z.string().meta({ format: "binary" }),
+                  },
+                  "image/webp": {
+                    schema: z.string().meta({ format: "binary" }),
+                  },
+                },
+                headers: privateReaderHeaders,
+              },
+              ...readerEligibleErrors,
+              "409": {
+                ...readerErrorResponse("Descriptor page binding changed", [
+                  "READER_CONTENT_CHANGED",
+                ]),
+                headers: privateReaderHeaders,
+              },
+            },
+          },
+        },
+      "/reader/works/{workSlug}/chapters/{chapterNumber}/progress": {
+        get: {
+          summary: "Read the caller's own acknowledged position in one Chapter",
+          description:
+            "The caller's own saved position with its version, acknowledged locator, percentage, completion and anchor status, or an explicit none. Reading creates no row. An inaccessible Chapter shares the same NOT_FOUND outcome.",
+          security: [{ BearerAuth: [] }],
+          requestParams: {
+            path: readerChapterParamsSchema,
+            query: emptyObjectSchema,
+          },
+          responses: {
+            "200": privateReaderResponse(
+              "Reader progress",
+              readerProgressSchema,
+            ),
+            ...readerEligibleErrors,
+          },
+        },
+        put: {
+          summary: "Save the caller's acknowledged position in one Chapter",
+          description:
+            "A compare-and-set against the authoritative version. The first committed change from a base wins, a stale competitor conflicts without writing, an exact retry of the latest accepted command returns its acknowledgement, and unchanged state writes nothing. The stored percentage is derived by the server from the reading edge.",
+          security: [{ BearerAuth: [], CsrfHeader: [] }],
+          requestParams: {
+            path: readerChapterParamsSchema,
+            query: emptyObjectSchema,
+          },
+          requestBody: jsonBody(readerSaveBodySchema),
+          responses: {
+            "200": privateReaderResponse(
+              "Reader progress saved",
+              readerSaveDataSchema,
+            ),
+            ...readerConflictingErrors,
+          },
+        },
+      },
+      "/reader/works/{workSlug}/chapters/{chapterNumber}/opens": {
+        post: {
+          summary: "Record one deliberate visit of an eligible Chapter",
+          description:
+            "One accepted visit per visit identity, with the server occurrence time of the first acceptance. A repeated dispatch, remount or retry returns the original occurrence, reusing one identity for another Chapter conflicts, and a denied entry records nothing.",
+          security: [{ BearerAuth: [], CsrfHeader: [] }],
+          requestParams: {
+            path: readerChapterParamsSchema,
+            query: emptyObjectSchema,
+          },
+          requestBody: jsonBody(readerOpenBodySchema),
+          responses: {
+            "200": privateReaderResponse(
+              "Reader visit already recorded",
+              readerOpenDataSchema,
+            ),
+            "201": privateReaderResponse(
+              "Reader visit recorded",
+              readerOpenDataSchema,
+            ),
+            ...readerConflictingErrors,
+          },
+        },
+      },
+      "/reader/works/{workSlug}/resume": {
+        get: {
+          summary: "Read the caller's derived resume result for one Work",
+          description:
+            "One derived result from the caller's own most recently accepted position across that Work's Chapters: none, the currently eligible selected Chapter with its destination, or retained history whose Chapter is no longer eligible. It never chooses another Chapter and it never creates a visit or a position.",
+          security: [{ BearerAuth: [] }],
+          requestParams: {
+            path: readerWorkParamsSchema,
+            query: emptyObjectSchema,
+          },
+          responses: {
+            "200": privateReaderResponse("Reader resume", readerResumeSchema),
+            ...readerEligibleErrors,
+          },
+        },
+      },
       "/health/live": {
         get: {
           summary: "Liveness check",
@@ -1465,7 +1724,11 @@ export const buildOpenApiDocument = () => {
     const isPublicContentPath =
       path.startsWith("/content/") && !path.startsWith("/content/admin/");
     const isLibraryPath = path.startsWith("/library/");
-    if ((!isPublicContentPath && !isLibraryPath) || item.get === undefined)
+    const isReaderPath = path.startsWith("/reader/");
+    if (
+      (!isPublicContentPath && !isLibraryPath && !isReaderPath) ||
+      item.get === undefined
+    )
       continue;
     const headResponses: Record<
       string,

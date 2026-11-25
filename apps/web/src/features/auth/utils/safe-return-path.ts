@@ -1,6 +1,24 @@
 import { DEFAULT_RETURN_PATH } from "../constants/auth.constants";
 
 const ALLOWED_ROOTS = ["/dashboard", "/settings"] as const;
+
+/**
+ * The local Chapter destination of the reader. The reader opens a Chapter of a Work
+ * at this path, so a sign-in that starts in the reader returns to the intended
+ * Chapter instead of another destination.
+ *
+ * The shape is exact. A Work detail, a missing segment, a deeper path and a
+ * different origin are not a Chapter destination, so they stay denied.
+ */
+const READER_CHAPTER_PATH =
+  /^\/story\/[a-z0-9]+(?:-[a-z0-9]+)*\/chapter\/\d+$/u;
+
+const isAllowedReturnPath = (pathname: string): boolean =>
+  READER_CHAPTER_PATH.test(pathname) ||
+  ALLOWED_ROOTS.some(
+    (root) => pathname === root || pathname.startsWith(`${root}/`),
+  );
+
 const CREDENTIAL_QUERY_KEYS = new Set([
   "token",
   "access_token",
@@ -29,12 +47,7 @@ export const sanitizeReturnPath = (
   try {
     const parsed = new URL(value, "https://fury.invalid");
     if (parsed.origin !== "https://fury.invalid") return null;
-    if (
-      !ALLOWED_ROOTS.some(
-        (root) =>
-          parsed.pathname === root || parsed.pathname.startsWith(`${root}/`),
-      )
-    ) {
+    if (!isAllowedReturnPath(parsed.pathname)) {
       return null;
     }
     for (const key of parsed.searchParams.keys()) {

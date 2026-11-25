@@ -1,5 +1,16 @@
 # Fury implementation status (P03 checkout, 2026-09-26)
 
+## Current reader overlay — 2026-11-06
+
+The protected reader of a Chapter is no longer a fixture. The reader API enforces
+the account authority, the Chapter eligibility and the private page bytes; the
+database keeps one per-account position per Chapter and one accepted visit per
+intentional entry; the web restores the acknowledged place, saves the coalesced
+position, completes a Chapter at the acknowledged threshold and shows the
+canonical resume in the library and on the dashboard. The advertising boundary
+of the reader is unchanged: the reader imports no advertising provider, opens no
+advertising slot and detects no ad blocker.
+
 ## Current media-foundation overlay — 2026-11-01
 
 The historical P03 inventory below remains dated. The owner has now approved all
@@ -11,9 +22,12 @@ progressive loading in the real persisted administrator Chapter preview. Existin
 public Work images and private candidate previews preserve normal animation and
 use temporary still presentation for reduced motion.
 
-The protected chapter route still uses `MOCK_PAGES`; API-enforced user reading,
-progress, resume and opens remain P07, with exact requirements in the existing
-[roadmap](../../PLAN.md#p07--protected-readers-progress-completion-and-resume).
+The protected chapter route now reads the protected reader API: the descriptor,
+the protected page bytes, the saved progress, the canonical resume and the
+deliberate visit. The saved position, the completion and the resume are the real
+account facts, with the measured behaviour in
+[P07 evidence](../../specs/007-protected-readers-progress/evidence.md). The
+resume control of the public Work detail is still an owner decision.
 Legacy closeout is COMPLETE and NEXT SPEC is READY after the current actual full
 verification and clean separate convergence. The dated numerical/artwork gate
 mentioned in older sections is superseded; use

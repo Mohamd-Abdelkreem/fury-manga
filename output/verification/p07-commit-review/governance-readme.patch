@@ -1,0 +1,18 @@
+--- a/README.md
++++ b/README.md
+@@ -24,6 +24,15 @@
+ Arabic/RTL and navigation, and does not authorize a redesign, a new page, route,
+ navigation destination, dialog or unrelated change, nor P07 or any later phase.
+ Apply that exact exception to general freeze wording below; all other gates remain.
++
++The P07 protected-reader exception in constitution VI (owner decision 2026-11-15)
++applies only to `specs/007-protected-readers-progress`: truthful Arabic reader
++feedback/recovery, intrinsic image geometry/display retry, bounded accessible
++existing Chapter selectors and canonical resume in the existing Work-detail,
++library and dashboard surfaces, within OD-001–OD-003. Preserve the existing design,
++Arabic/RTL and navigation; no new page, route, dialog, redesign or later feature.
++Apply that exact exception to general freeze wording below. Backend admission,
++scoped task execution, real verification and separate acceptance remain mandatory.
+ 
+ A Next.js 16, Express 5, PostgreSQL, and Prisma 7 foundation with a complete
+ email/password account lifecycle, P01 content records, private P02 media, and

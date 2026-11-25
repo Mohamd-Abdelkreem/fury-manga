@@ -1,3 +1,4 @@
+import type { ReaderResume } from "@fury/contracts";
 import type {
   BookmarkData,
   BookmarkRemovalData,
@@ -67,6 +68,7 @@ export const mapLibraryLatestChapter = (
  */
 export const mapLibraryEntries = (
   projection: LibraryEntryProjection,
+  resumes: ReadonlyMap<string, ReaderResume> = new Map(),
 ): LibraryEntry[] => {
   const { rows, works, latestChapters, chapters } = projection;
   const workById = new Map(works.map((work) => [work.id, work]));
@@ -92,6 +94,7 @@ export const mapLibraryEntries = (
         storyStatus: work?.storyStatus ?? null,
       },
       latestChapter,
+      resumes.get(row.workId) ?? null,
     );
   });
 };
@@ -105,12 +108,14 @@ export const mapLibraryEntries = (
 export const mapLibraryEntry = (
   row: LibraryWorkRow,
   latestChapter: LibraryLatestChapterRow | null,
+  resume: ReaderResume | null = null,
 ): LibraryEntry => {
   if (row.availability === "unavailable") {
     return {
       availability: "unavailable",
       workId: row.workId,
       savedAt: row.savedAt.toISOString(),
+      ...(resume === null ? {} : { resume }),
     };
   }
   if (
@@ -155,6 +160,7 @@ export const mapPersonalWorkState = (
   workId: string,
   availability: LibraryAvailability,
   relations: LibraryOwnedRelations,
+  resume: ReaderResume | null = null,
 ): PersonalWorkState => {
   if (availability === "unknown") {
     if (relations.savedAt !== null || relations.score !== null) {
@@ -162,7 +168,13 @@ export const mapPersonalWorkState = (
         "An unknown personal state cannot carry an owned relation.",
       );
     }
-    return { workId, availability: "unknown", bookmark: null, rating: null };
+    return {
+      workId,
+      availability: "unknown",
+      bookmark: null,
+      rating: null,
+      ...(resume === null ? {} : { resume }),
+    };
   }
   if (
     availability === "unavailable" &&
@@ -181,6 +193,7 @@ export const mapPersonalWorkState = (
         ? null
         : { savedAt: relations.savedAt.toISOString() },
     rating: relations.score === null ? null : { score: relations.score },
+    ...(resume === null ? {} : { resume }),
   };
 };
 

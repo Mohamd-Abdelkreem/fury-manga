@@ -25,34 +25,46 @@ Arabic/RTL and navigation, and does not authorize a redesign, a new page, route,
 navigation destination, dialog or unrelated change, nor P07 or any later phase.
 Apply that exact exception to general freeze wording below; all other gates remain.
 
+The P07 protected-reader exception in constitution VI (owner decision 2026-11-15)
+applies only to `specs/007-protected-readers-progress`: truthful Arabic reader
+feedback/recovery, intrinsic image geometry/display retry, bounded accessible
+existing Chapter selectors and canonical resume in the existing Work-detail,
+library and dashboard surfaces, within OD-001–OD-003. Preserve the existing design,
+Arabic/RTL and navigation; no new page, route, dialog, redesign or later feature.
+Apply that exact exception to general freeze wording below. Backend admission,
+scoped task execution, real verification and separate acceptance remain mandatory.
+
 These guides define how to write and review Fury code. Accepted product requirements
 in `PLAN.md` and the selected feature define what is built; the
 [constitution](../../.specify/memory/constitution.md) defines mandatory scope,
 frontend preservation and delivery gates. The current frontend is frozen. This
 baseline does not authorize redesign or new product scope.
 
-Read the [operating policy](../workflow/operating-policy.md),
-[command contract](../workflow/speckit-prompts.txt) and
-[English launchers](../workflow/prompts.md) for one selected phase/command. At phase
-start read every Markdown file directly in this engineering directory, then
-apply the relevant B/F rules and skill gates to each bounded batch and its review.
+Read the [operating policy](../workflow/operating-policy.md) for phase and command
+boundaries and the [handoff guide](../workflow/implementation-handoff.md) for
+operation designs, task briefs and readiness. The [command contract](../workflow/speckit-prompts.txt)
+and [English launchers](../workflow/prompts.md) route the selected command.
+At phase intake, read the full engineering guide set. For each later batch, revisit
+the affected owners and current source, then apply the relevant B/F rules and checks.
 
 ## One owner per topic
 
-| File                                                   | Owns                                                                                 |
-| ------------------------------------------------------ | ------------------------------------------------------------------------------------ |
-| [AGENTS.md](../../AGENTS.md)                           | Entry and relevant-reference routing                                                 |
-| README.md                                              | This ownership/read/adoption map                                                     |
-| [code-style.md](code-style.md)                         | Naming, imports, types, functions/classes and shared-code criteria                   |
-| [code-review.md](code-review.md)                       | Review scope, rule coverage, findings and separate requirements/engineering verdicts |
-| [backend-standard.md](backend-standard.md)             | Backend rule IDs and complete layer-by-layer module example                          |
-| [frontend-standard.md](frontend-standard.md)           | Frontend rule IDs, feature/form/cache/async examples                                 |
-| [api-contracts.md](api-contracts.md)                   | Shared request/output schemas, DTOs and HTTP boundaries                              |
-| [data-patterns.md](data-patterns.md)                   | Schema/constraints/query/transaction/migration details                               |
-| [testing.md](testing.md)                               | Evidence requirements, test examples, suite selection and cleanup                    |
-| [security.md](security.md)                             | Authority, credential/error/log/cache/media boundaries                               |
-| [design-system.md](../design/design-system.md)         | Preserving Fury's frozen visual and interaction system                               |
-| [operating-policy.md](../workflow/operating-policy.md) | Task brief, review authorization/phase application, decisions, stops and resume      |
+| File                                                               | Owns                                                                                 |
+| ------------------------------------------------------------------ | ------------------------------------------------------------------------------------ |
+| [AGENTS.md](../../AGENTS.md)                                       | Entry and relevant-reference routing                                                 |
+| README.md                                                          | This ownership/read/adoption map                                                     |
+| [code-style.md](code-style.md)                                     | Naming, imports, types, functions/classes and shared-code criteria                   |
+| [code-review.md](code-review.md)                                   | Review scope, rule coverage, findings and separate requirements/engineering verdicts |
+| [backend-standard.md](backend-standard.md)                         | Backend rule IDs and complete layer-by-layer module example                          |
+| [frontend-standard.md](frontend-standard.md)                       | Frontend rule IDs, feature/form/cache/async examples                                 |
+| [api-contracts.md](api-contracts.md)                               | Shared request/output schemas, DTOs and HTTP boundaries                              |
+| [data-patterns.md](data-patterns.md)                               | Schema/constraints/query/transaction/migration details                               |
+| [testing.md](testing.md)                                           | Evidence requirements, test examples, suite selection and cleanup                    |
+| [security.md](security.md)                                         | Authority, credential/error/log/cache/media boundaries                               |
+| [design-system.md](../design/design-system.md)                     | Preserving Fury's frozen visual and interaction system                               |
+| [operating-policy.md](../workflow/operating-policy.md)             | Task brief, review authorization/phase application, decisions, stops and resume      |
+| [implementation-handoff.md](../workflow/implementation-handoff.md) | Concrete operation blueprints, bounded task briefs and stage readiness               |
+| [integration-walkthrough.md](integration-walkthrough.md)           | Worked Fury path through storage, API, query state and existing UI                   |
 
 The table is a responsibility split, not a target number of files.
 Keep each rule's full explanation in its owner. The backend/frontend ID lists may
@@ -86,10 +98,9 @@ independent consumers justify sharing.
 
 ## Read according to the task
 
-For Spec Kit workflows, the project constitution requires reading every Markdown file
-in this directory before planning, task generation, implementation, or review. Use the
-table below to identify which rules apply to the accepted change after that intake.
-For work outside Spec Kit, use the table to select the guides to read.
+Use the table below to identify the relevant rules and source owners after Spec Kit
+phase intake, or to select the guides for ordinary maintenance. Briefs must link the
+specific sections and source paths needed by the implementation model.
 
 | Requested change          | Read deeply                                                               |
 | ------------------------- | ------------------------------------------------------------------------- |

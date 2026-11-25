@@ -1,3 +1,4 @@
+import type { ReaderResume } from "@fury/contracts";
 import type { LibraryListQuery } from "@fury/contracts";
 import type {
   ChapterContentType,
@@ -103,4 +104,16 @@ export type LibraryWorkIdentity = Readonly<{
 export type LibraryOwnerState = Readonly<{
   status: UserStatus;
   emailVerifiedAt: Date | null;
+}>;
+
+/**
+ * The narrow port the library surfaces use to obtain the canonical resume
+ * projection. The shared reader batch owns the derivation, so the list, the Work
+ * detail and the dashboard summary cannot disagree.
+ */
+export type LibraryResumeProvider = Readonly<{
+  listWorkResumes: (
+    userId: string,
+    workIds: readonly string[],
+  ) => Promise<ReadonlyMap<string, ReaderResume>>;
 }>;

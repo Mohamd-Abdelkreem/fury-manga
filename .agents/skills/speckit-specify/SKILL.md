@@ -17,50 +17,23 @@ You **MUST** consider the user input before proceeding (if not empty).
 
 ## Fury command contract (before hooks or scripts)
 
-The media-foundation exception in constitution VI (owner decision 2026-11-01)
-also applies to existing P02 media and its current P04 illustrated-preview/P05
-Work-image consumers: approved numerical limits, class-specific GIF/WebP animation,
-bounded progressive loading, necessary image hints/retry and reduced-motion display.
-Preserve design, authority/publication and stored animation; do not implement P07,
-progress/resume/opens or another feature. Apply all explicit exceptions to general
-freeze wording below. Reconciliation, backend acceptance and real verification remain.
+Read root `AGENTS.md`, `.specify/memory/constitution.md`,
+`docs/engineering/README.md`, `docs/workflow/operating-policy.md` and the
+matching section of `docs/workflow/speckit-prompts.txt`. Apply their intake,
+scope and write boundaries before generic steps or hooks. Report any hook
+outside the authorized boundary.
 
-The P05 functional exception in constitution VI (owner decision 2026-11-01)
-applies only to `specs/006-public-catalog-discovery-seo`: persisted public data,
-truthful states/minimal functional copy, deferred unsupported controls, technical
-SEO and necessary accessibility within the existing design. It does not authorize
-redesign, unrelated phases, new product destinations/dialogs or changes to protected
-surfaces. Apply that exact exception to general freeze wording below; all other
-gates remain.
+For a selected feature, use the exact `PLAN.md` phase and verify its mapping
+and applicable feature pointer. Preserve accepted artifacts and existing edits.
+Follow constitution VI and its recorded frontend exceptions for the selected
+scope, and complete backend acceptance before dependent frontend integration.
+Write technical artifacts in English and user-facing error copy in the active
+interface language. Follow `docs/workflow/implementation-handoff.md` for the
+artifacts and readiness checks due at this stage.
 
-The P06 personal-library exception in constitution VI (owner decision of 2026-11-02)
-applies only to `specs/008-bookmarks-ratings-library`: the minimum necessary
-existing frontend, control and copy changes for the persisted personal library,
-its ratings, the truthful library list and the dashboard summary, resolved within
-OD-001–OD-003. It preserves the existing visual identity, layout, styling,
-Arabic/RTL and navigation, and does not authorize a redesign, a new page, route,
-navigation destination, dialog or unrelated change, nor P07 or any later phase.
-Apply that exact exception to general freeze wording below; all other gates remain.
-
-Read `.specify/memory/constitution.md`, `AGENTS.md`,
-`docs/workflow/operating-policy.md` and `docs/workflow/speckit-prompts.txt`.
-Apply its OPERATING CONTRACT and only this skill's selected command section.
-The Fury contract restricts generic steps and hooks below; they cannot expand
-write scope, start another stage or authorize external actions. If a hook would
-cross those boundaries, report the blocked hook instead of executing it.
-
-Read the whole roadmap and all `docs/engineering/*.md` guides at phase start,
-then apply relevant B/F owners and matching skill reviews to each bounded batch.
-For implementation reviews, follow `docs/engineering/code-review.md` using the same
-guide/rule baseline as authoring. Record coverage and separate requirements/standards
-verdicts without expanding this command's permitted writes or execution.
-Preserve the current frontend completely under constitution VI: only authorized
-real-data/handler/access/query binding through existing surfaces, with unchanged
-presentation/static copy/routes/dialogs. Missing UI is an owner-decision gate.
-Complete/review/test the required backend group before dependent UI integration.
-No model/provider/profile split is required; delegate only if explicitly requested.
-Use English artifacts/reports, preserve user edits and accepted task identities,
-and stop after the selected command/scope. Suggestions are not continuation authority.
+Specify observable actors, inputs, accepted outcomes and failure/recovery
+behavior. For user-visible failures, record the existing authorized feedback
+surface, active-language copy and next action, or the owner decision needed.
 
 Bind the owner's PHASE_ID to the actual roadmap title. Before any creation/hook,
 locate an accepted spec for that phase and reuse it; do not duplicate/overwrite it
@@ -68,6 +41,10 @@ without explicit regeneration authority. New features use actual installed numbe
 Do not infer feature paths from phase/branch numbers. Record frozen surfaces,
 backend gate, missing-UI decisions, exclusions and real acceptance requirements.
 Only spec-owned artifacts and its built-in requirements-quality checklist may change.
+With an existing feature, report its current spec if no amendment is requested.
+For an authorized amendment, edit only affected sections and built-in checklist
+items in place. Preserve requirement IDs, accepted decisions and the feature pointer.
+Skip creation and branch hooks for both existing-feature paths.
 
 ## Pre-Execution Checks
 
@@ -81,7 +58,7 @@ Only spec-owned artifacts and its built-in requirements-quality checklist may ch
   - If the hook has no `condition` field, or it is null/empty, treat the hook as executable
   - If the hook defines a non-empty `condition`, skip the hook and leave condition evaluation to the HookExecutor implementation
 - When constructing slash commands from hook command names, replace dots (`.`) with hyphens (`-`). For example, `speckit.git.commit` → `/speckit-git-commit`.
-- For each executable hook, output the following based on its `optional` flag:
+- For each executable hook within the selected command and write scope, use its `optional` flag:
   - **Optional hook** (`optional: true`):
     ```
     ## Extension Hooks
@@ -103,7 +80,7 @@ Only spec-owned artifacts and its built-in requirements-quality checklist may ch
 
     Wait for the result of the hook command before proceeding to the Outline.
     ```
-    After emitting the block above you MUST actually invoke the hook and wait for it to finish before continuing. Run it the same way you would run the command yourself in this agent/session (the invocation may differ from the literal `{command}` id shown above, e.g. a skills-mode agent runs it as `/skill:speckit-...` or `$speckit-...`). Emitting the block alone does not run the hook.
+    For an authorized hook, invoke it after emitting the block above and wait for it to finish before continuing. Run it the same way you would run the command yourself in this agent/session (the invocation may differ from the literal `{command}` id shown above, e.g. a skills-mode agent runs it as `/skill:speckit-...` or `$speckit-...`). Emitting the block alone does not run the hook.
 - If no hooks are registered or `.specify/extensions.yml` does not exist, skip silently
 
 ## Outline
@@ -130,7 +107,7 @@ Given that feature description, do this:
 
    If the user explicitly provided `GIT_BRANCH_NAME`, pass it through to the hook so the branch script uses the exact value as the branch name (bypassing all prefix/suffix generation).
 
-3. **Create the spec feature directory**:
+3. **Create the spec feature directory for a new feature only**:
 
    Specs live under the default `specs/` directory unless the user explicitly provides `SPECIFY_FEATURE_DIRECTORY`.
 
@@ -145,8 +122,8 @@ Given that feature description, do this:
       - If `branch_numbering` was used (and `feature_numbering` was absent), emit a one-line warning: "⚠️ `branch_numbering` in init-options.json is deprecated. Rename to `feature_numbering`."
 
    **Create the directory and spec file**:
-   - `mkdir -p SPECIFY_FEATURE_DIRECTORY`
-   - Resolve the active `spec-template` through the Spec Kit preset/template resolution stack (equivalent to `specify preset resolve spec-template`)
+   - Confirm the selected path is unused and within the authorized feature area, then create the directory
+   - Run `.specify/scripts/bash/resolve-template.sh spec-template --json` and use `TEMPLATE_CONTENT`
    - Copy the resolved `spec-template` file to `SPECIFY_FEATURE_DIRECTORY/spec.md` as the starting point
    - Set `SPEC_FILE` to `SPECIFY_FEATURE_DIRECTORY/spec.md`
    - Persist the resolved path to `.specify/feature.json`:
@@ -161,7 +138,7 @@ Given that feature description, do this:
    **IMPORTANT**:
    - You must only create one feature per `/speckit-specify` invocation
    - The spec directory name and the git branch name are independent — they may be the same but that is the user's choice
-   - The spec directory and file are always created by this command, never by the hook
+   - This command owns new feature directory and spec creation
 
 4. Load the resolved active `spec-template` file to understand required sections.
 
@@ -172,19 +149,14 @@ Given that feature description, do this:
       If empty: ERROR "No feature description provided"
    2. Extract key concepts from description
       Identify: actors, actions, data, constraints
-   3. For unclear aspects:
-      - Make informed guesses based on context and industry standards
-      - Only mark with [NEEDS CLARIFICATION: specific question] if:
-        - The choice significantly impacts feature scope or user experience
-        - Multiple reasonable interpretations exist with different implications
-        - No reasonable default exists
-      - **LIMIT: Maximum 3 [NEEDS CLARIFICATION] markers total**
-      - Prioritize clarifications by impact: scope > security/privacy > user experience > technical details
+   3. Derive unspecified details from accepted requirements and verified repository
+      behavior. Record material unresolved decisions in the spec. Prioritize up to
+      three owner questions per turn and leave the rest visibly pending.
    4. Fill User Scenarios & Testing section
       If no clear user flow: ERROR "Cannot determine user scenarios"
    5. Generate Functional Requirements
       Each requirement must be testable
-      Use reasonable defaults for unspecified details (document assumptions in Assumptions section)
+      Record context-backed assumptions. Keep a pending decision explicit when it changes observable behavior, authority, privacy or accepted presentation.
    6. Define Success Criteria
       Create measurable, technology-agnostic outcomes
       Include both quantitative metrics (time, performance, volume) and qualitative measures (user satisfaction, task completion)
@@ -251,7 +223,7 @@ Given that feature description, do this:
 
    - **If [NEEDS CLARIFICATION] markers remain**:
      1. Extract all [NEEDS CLARIFICATION: ...] markers from the spec
-     2. **LIMIT CHECK**: If more than 3 markers exist, keep only the 3 most critical (by scope/security/UX impact) and make informed guesses for the rest
+     2. Present up to three highest-impact questions and retain the remaining material gaps in the spec
      3. For each clarification needed (max 3), present options to user in this format:
 
         ```markdown
@@ -300,7 +272,7 @@ Check if `.specify/extensions.yml` exists in the project root.
   - If the hook has no `condition` field, or it is null/empty, treat the hook as executable
   - If the hook defines a non-empty `condition`, skip the hook and leave condition evaluation to the HookExecutor implementation
 - When constructing slash commands from hook command names, replace dots (`.`) with hyphens (`-`). For example, `speckit.git.commit` → `/speckit-git-commit`.
-- For each executable hook, output the following based on its `optional` flag:
+- For each executable hook within the selected command and write scope, use its `optional` flag:
   - **Mandatory hook** (`optional: false`) — **You MUST emit `EXECUTE_COMMAND:` for each mandatory hook**:
     ```
     ## Extension Hooks
@@ -309,7 +281,7 @@ Check if `.specify/extensions.yml` exists in the project root.
     Executing: `/{command}`
     EXECUTE_COMMAND: {command}
     ```
-    After emitting the block above you MUST actually invoke the hook and wait for it to finish before continuing. Run it the same way you would run the command yourself in this agent/session (the invocation may differ from the literal `{command}` id shown above, e.g. a skills-mode agent runs it as `/skill:speckit-...` or `$speckit-...`). Emitting the block alone does not run the hook.
+    For an authorized hook, invoke it after emitting the block above and wait for it to finish before continuing. Run it the same way you would run the command yourself in this agent/session (the invocation may differ from the literal `{command}` id shown above, e.g. a skills-mode agent runs it as `/skill:speckit-...` or `$speckit-...`). Emitting the block alone does not run the hook.
   - **Optional hook** (`optional: true`):
     ```
     ## Extension Hooks
@@ -331,7 +303,7 @@ Report completion to the user with:
 - Checklist results summary
 - Readiness for the next phase (`/speckit-clarify` or `/speckit-plan`)
 
-**NOTE:** Branch creation is handled by the `before_specify` hook (git extension). Spec directory and file creation are always handled by this core command.
+**NOTE:** A branch hook runs only within explicit new-feature and branch authorization.
 
 ## Quick Guidelines
 
@@ -348,28 +320,12 @@ Report completion to the user with:
 
 ### For AI Generation
 
-When creating this spec from a user prompt:
-
-1. **Make informed guesses**: Use context, industry standards, and common patterns to fill gaps
-2. **Document assumptions**: Record reasonable defaults in the Assumptions section
-3. **Limit clarifications**: Maximum 3 [NEEDS CLARIFICATION] markers - use only for critical decisions that:
-   - Significantly impact feature scope or user experience
-   - Have multiple reasonable interpretations with different implications
-   - Lack any reasonable default
-4. **Prioritize clarifications**: scope > security/privacy > user experience > technical details
-5. **Think like a tester**: Every vague requirement should fail the "testable and unambiguous" checklist item
-6. **Common areas needing clarification** (only if no reasonable default exists):
-   - Feature scope and boundaries (include/exclude specific use cases)
-   - User types and permissions (if multiple conflicting interpretations possible)
-   - Security/compliance requirements (when legally/financially significant)
-
-**Examples of reasonable defaults** (don't ask about these):
-
-- Data retention: Industry-standard practices for the domain
-- Performance targets: Only owner-approved measurable requirements; do not invent standard capacity or latency guarantees
-- Error handling: User-friendly messages with appropriate fallbacks
-- Authentication method: Standard session-based or OAuth2 for web apps
-- Integration patterns: Use project-appropriate patterns (REST/GraphQL for web services, function calls for libraries, CLI args for tools, etc.)
+1. Derive product behavior from authorized inputs, existing decisions and current evidence.
+2. Record material gaps and prioritize the owner questions affecting scope, security,
+   privacy or user-visible behavior.
+3. Give each requirement observable inputs, outcomes and verification criteria. Use
+   accepted requirements for quantitative targets.
+4. Record a concrete recovery path and accepted interface copy for expected failures.
 
 ### Success Criteria Guidelines
 

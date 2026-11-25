@@ -65,6 +65,59 @@ describe("library entry projection", () => {
       coverPath: "/api/v1/content/works/example-work/cover",
       latestChapterNumber: 4,
       latestChapterTitle: "Latest Chapter",
+      resume: {
+        state: "none",
+        chapterNumber: null,
+        percentage: null,
+        anchorStatus: null,
+      },
+    });
+  });
+
+  it("keeps the canonical resume of an available entry", () => {
+    const view = projectLibraryEntry({
+      ...availableEntry,
+      resume: {
+        state: "available",
+        workSlug: "example-work",
+        destination: {
+          chapterId: "22222222-2222-4222-8222-222222222222",
+          chapterNumber: 3,
+          locator: {
+            kind: "illustrated",
+            pageId: "33333333-3333-4333-8333-333333333333",
+            assetId: "44444444-4444-4444-8444-444444444444",
+            offset: 0.25,
+          },
+        },
+        anchorStatus: "valid",
+        percentage: 25,
+        completedAt: null,
+        version: 2,
+      },
+    });
+    expect(view.resume).toEqual({
+      state: "available",
+      chapterNumber: 3,
+      percentage: 25,
+      anchorStatus: "valid",
+    });
+  });
+
+  it("keeps a retained history that is no longer eligible apart", () => {
+    const view = projectLibraryEntry({
+      ...availableEntry,
+      resume: {
+        state: "unavailable",
+        historyPresent: true,
+        completed: false,
+      },
+    });
+    expect(view.resume).toEqual({
+      state: "unavailable",
+      chapterNumber: null,
+      percentage: null,
+      anchorStatus: null,
     });
   });
 
@@ -81,6 +134,12 @@ describe("library entry projection", () => {
       coverPath: null,
       latestChapterNumber: null,
       latestChapterTitle: null,
+      resume: {
+        state: "none",
+        chapterNumber: null,
+        percentage: null,
+        anchorStatus: null,
+      },
     });
     expect(JSON.stringify(view)).not.toContain("Example Work");
   });

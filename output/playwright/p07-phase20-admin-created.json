@@ -1,0 +1,20 @@
+{
+  "adminBrowserCreatedAndPublished": [
+    {
+      "type": "manga",
+      "slug": "p07-ui-manga-5e948604",
+      "workId": "f4d8a5fe-5215-425f-aa71-1823e63ba7d4",
+      "chapterId": "3b033f37-5d1a-4ed9-af7a-74941d59102c",
+      "workStatus": "published",
+      "chapterPublished": true
+    },
+    {
+      "type": "novel",
+      "slug": "p07-ui-novel-6e2e995f",
+      "workId": "775e1598-38de-47eb-a367-9273f71be4c1",
+      "chapterId": "8aadc30c-ad9d-4272-9039-e87092a42c22",
+      "workStatus": "published",
+      "chapterPublished": true
+    }
+  ]
+}

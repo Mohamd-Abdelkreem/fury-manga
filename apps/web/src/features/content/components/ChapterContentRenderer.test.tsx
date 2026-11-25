@@ -150,16 +150,24 @@ describe("illustrated Chapter renderer with authenticated media transport", () =
       expect(pending).toHaveLength(1);
     });
     rerender({ scope: "chapter-b" });
-    await waitFor(() => {
-      expect(pending).toHaveLength(2);
-    });
+    expect(pending).toHaveLength(1);
     expect(pending[0]?.request.signal.aborted).toBe(true);
     await flushNetwork(() => {
       pending[0]?.finish();
     });
     expect(result.current.resources.get("asset-0")?.url).toBeUndefined();
+    await waitFor(() => {
+      expect(pending).toHaveLength(2);
+    });
     act(() => {
       client.setQueryData(AUTH_SESSION_QUERY_KEY, account("admin-two"));
+    });
+    await waitFor(() => {
+      expect(pending[1]?.request.signal.aborted).toBe(true);
+    });
+    expect(pending).toHaveLength(2);
+    await flushNetwork(() => {
+      pending[1]?.finish();
     });
     await waitFor(() => {
       expect(pending).toHaveLength(3);
@@ -284,6 +292,9 @@ describe("structured text Chapter renderer", () => {
     );
     expect(region.querySelector("ol")).toHaveTextContent("FirstSecond");
     expect(region.querySelector("ul")).toHaveTextContent("OneTwo");
+    expect(region.querySelector("blockquote")).toBeNull();
+    expect(region.querySelector("img")).toBeNull();
+    expect(region.querySelector("script")).toBeNull();
   });
 
   it("renders draft markup as text and does not activate an unsafe link", () => {

@@ -17,50 +17,23 @@ You **MUST** consider the user input before proceeding (if not empty).
 
 ## Fury command contract (before hooks or scripts)
 
-The media-foundation exception in constitution VI (owner decision 2026-11-01)
-also applies to existing P02 media and its current P04 illustrated-preview/P05
-Work-image consumers: approved numerical limits, class-specific GIF/WebP animation,
-bounded progressive loading, necessary image hints/retry and reduced-motion display.
-Preserve design, authority/publication and stored animation; do not implement P07,
-progress/resume/opens or another feature. Apply all explicit exceptions to general
-freeze wording below. Reconciliation, backend acceptance and real verification remain.
+Read root `AGENTS.md`, `.specify/memory/constitution.md`,
+`docs/engineering/README.md`, `docs/workflow/operating-policy.md` and the
+matching section of `docs/workflow/speckit-prompts.txt`. Apply their intake,
+scope and write boundaries before generic steps or hooks. Report any hook
+outside the authorized boundary.
 
-The P05 functional exception in constitution VI (owner decision 2026-11-01)
-applies only to `specs/006-public-catalog-discovery-seo`: persisted public data,
-truthful states/minimal functional copy, deferred unsupported controls, technical
-SEO and necessary accessibility within the existing design. It does not authorize
-redesign, unrelated phases, new product destinations/dialogs or changes to protected
-surfaces. Apply that exact exception to general freeze wording below; all other
-gates remain.
+For a selected feature, use the exact `PLAN.md` phase and verify its mapping
+and applicable feature pointer. Preserve accepted artifacts and existing edits.
+Follow constitution VI and its recorded frontend exceptions for the selected
+scope, and complete backend acceptance before dependent frontend integration.
+Write technical artifacts in English and user-facing error copy in the active
+interface language. Follow `docs/workflow/implementation-handoff.md` for the
+artifacts and readiness checks due at this stage.
 
-The P06 personal-library exception in constitution VI (owner decision of 2026-11-02)
-applies only to `specs/008-bookmarks-ratings-library`: the minimum necessary
-existing frontend, control and copy changes for the persisted personal library,
-its ratings, the truthful library list and the dashboard summary, resolved within
-OD-001–OD-003. It preserves the existing visual identity, layout, styling,
-Arabic/RTL and navigation, and does not authorize a redesign, a new page, route,
-navigation destination, dialog or unrelated change, nor P07 or any later phase.
-Apply that exact exception to general freeze wording below; all other gates remain.
-
-Read `.specify/memory/constitution.md`, `AGENTS.md`,
-`docs/workflow/operating-policy.md` and `docs/workflow/speckit-prompts.txt`.
-Apply its OPERATING CONTRACT and only this skill's selected command section.
-The Fury contract restricts generic steps and hooks below; they cannot expand
-write scope, start another stage or authorize external actions. If a hook would
-cross those boundaries, report the blocked hook instead of executing it.
-
-Read the whole roadmap and all `docs/engineering/*.md` guides at phase start,
-then apply relevant B/F owners and matching skill reviews to each bounded batch.
-For implementation reviews, follow `docs/engineering/code-review.md` using the same
-guide/rule baseline as authoring. Record coverage and separate requirements/standards
-verdicts without expanding this command's permitted writes or execution.
-Preserve the current frontend completely under constitution VI: only authorized
-real-data/handler/access/query binding through existing surfaces, with unchanged
-presentation/static copy/routes/dialogs. Missing UI is an owner-decision gate.
-Complete/review/test the required backend group before dependent UI integration.
-No model/provider/profile split is required; delegate only if explicitly requested.
-Use English artifacts/reports, preserve user edits and accepted task identities,
-and stop after the selected command/scope. Suggestions are not continuation authority.
+Include the existing traceable operation/requirement references and a bounded
+execution brief for each actionable appended task. If a material decision needs
+another stage, report it as a blocker and preserve the owning artifact.
 
 Verify the already selected pointer/spec/PHASE_ID without changing it or using a
 differing persisting override. The ONLY write is appending necessary traceable
@@ -82,7 +55,7 @@ placeholder constitution blocks the audit. A clean result changes no bytes.
   - If the hook has no `condition` field, or it is null/empty, treat the hook as executable
   - If the hook defines a non-empty `condition`, skip the hook and leave condition evaluation to the HookExecutor implementation
 - When constructing slash commands from hook command names, replace dots (`.`) with hyphens (`-`). For example, `speckit.git.commit` → `/speckit-git-commit`.
-- For each executable hook, output the following based on its `optional` flag:
+- For each executable hook within the selected command and write scope, use its `optional` flag:
   - **Optional hook** (`optional: true`):
 
     ```text
@@ -108,7 +81,7 @@ placeholder constitution blocks the audit. A clean result changes no bytes.
     Wait for the result of the hook command before proceeding to the Goal.
     ```
 
-    After emitting the block above you MUST actually invoke the hook and wait for it to finish before continuing. Run it the same way you would run the command yourself in this agent/session (the invocation may differ from the literal `{command}` id shown above, e.g. a skills-mode agent runs it as `/skill:speckit-...` or `$speckit-...`). Emitting the block alone does not run the hook.
+    For an authorized hook, invoke it after emitting the block above and wait for it to finish before continuing. Run it the same way you would run the command yourself in this agent/session (the invocation may differ from the literal `{command}` id shown above, e.g. a skills-mode agent runs it as `/skill:speckit-...` or `$speckit-...`). Emitting the block alone does not run the hook.
 
 - If no hooks are registered or `.specify/extensions.yml` does not exist, skip silently
 
@@ -287,13 +260,17 @@ Append to the **end** of `tasks.md`, per the append contract:
    Constitution-violation tasks MUST be emitted first and described as
    `CRITICAL`.
 
+   Add a bounded brief below each task line or link the exact accepted brief and
+   design. Report findings that need unresolved material decisions as blockers in
+   the response, with the owning stage and affected scope.
+
 4. Never reuse or renumber existing IDs. If a prior Convergence phase exists, add a new,
    separately-numbered one below it — do not touch the old one.
 
 **If there are no actionable findings** (`converged` outcome):
 
 - Do **not** modify `tasks.md` at all — no empty phase header.
-- Report: **"✅ Converged — the implementation satisfies the spec, plan, and tasks."**
+- Report a clean convergence only when the reviewed scope and required evidence support it. Identify material blockers or missing evidence when present.
 - Include the summary counts of what was checked.
 
 ### 8. Provide Next Actions (Handoff)
@@ -317,7 +294,7 @@ After producing the result, check if `.specify/extensions.yml` exists in the pro
 - Report the convergence outcome (`converged` or `tasks_appended`) in-session before listing
   any hooks, so users can decide whether to run optional follow-up commands.
 - When constructing slash commands from hook command names, replace dots (`.`) with hyphens (`-`). For example, `speckit.git.commit` → `/speckit-git-commit`.
-- For each executable hook, output the following based on its `optional` flag:
+- For each executable hook within the selected command and write scope, use its `optional` flag:
   - **Optional hook** (`optional: true`):
 
     ```text
@@ -341,6 +318,6 @@ After producing the result, check if `.specify/extensions.yml` exists in the pro
     EXECUTE_COMMAND: {command}
     ```
 
-    After emitting the block above you MUST actually invoke the hook and wait for it to finish before continuing. Run it the same way you would run the command yourself in this agent/session (the invocation may differ from the literal `{command}` id shown above, e.g. a skills-mode agent runs it as `/skill:speckit-...` or `$speckit-...`). Emitting the block alone does not run the hook.
+    For an authorized hook, invoke it after emitting the block above and wait for it to finish before continuing. Run it the same way you would run the command yourself in this agent/session (the invocation may differ from the literal `{command}` id shown above, e.g. a skills-mode agent runs it as `/skill:speckit-...` or `$speckit-...`). Emitting the block alone does not run the hook.
 
 - If no hooks are registered or `.specify/extensions.yml` does not exist, skip silently

@@ -1,21 +1,71 @@
-$speckit-specify PHASE_ID=P01. Read docs/workflow/speckit-prompts.txt. Apply OPERATING CONTRACT and execute SPECIFY only.
+# Fury Spec Kit launchers
 
-$speckit-clarify PHASE_ID=P10a. Read docs/workflow/speckit-prompts.txt. Apply OPERATING CONTRACT and execute CLARIFY only.
-and if there any question choose the recommend one for our system without complacting and over enginering
+Copy the requested command and replace `<phase>` with the selected Fury roadmap ID
+from [PLAN.md](../../PLAN.md). For IMPLEMENT also replace `<scope>` with approved
+task IDs, a named group, `NEXT_DEPENDENCY_SAFE_BATCH`, or `ALL_ACTIVE_PHASE_TASKS`.
+Read the [prompt pack](speckit-prompts.txt), [operating policy](operating-policy.md),
+and [implementation handoff](implementation-handoff.md) before executing.
 
-$speckit-plan PHASE_ID=P01. Read docs/workflow/speckit-prompts.txt. Apply OPERATING CONTRACT and execute PLAN only.
+## CONSTITUTION
 
-$speckit-checklist PHASE_ID=P01. Read docs/workflow/speckit-prompts.txt. Apply OPERATING CONTRACT and execute CHECKLIST only.
+```text
+$speckit-constitution
+Read docs/workflow/speckit-prompts.txt. Apply OPERATING CONTRACT and execute CONSTITUTION only for the approved governance change.
+```
 
-$speckit-tasks PHASE_ID=P01. Read docs/workflow/speckit-prompts.txt. Apply OPERATING CONTRACT and execute TASKS only.
+## SPECIFY
 
-$speckit-analyze PHASE_ID=P01. Read docs/workflow/speckit-prompts.txt. Apply OPERATING CONTRACT and execute ANALYZE only, strictly read-only.
+```text
+$speckit-specify PHASE_ID=<phase>
+Read docs/workflow/speckit-prompts.txt. Apply OPERATING CONTRACT and execute SPECIFY only.
+```
 
-$speckit-implement
-PHASE_ID=P10D.
-in English only
-TASK_SCOPE=Phase 1
-Read docs/workflow/speckit-prompts.txt.
-Apply OPERATING CONTRACT and execute the IMPLEMENT section only.
+## CLARIFY
 
-$speckit-converge PHASE_ID=P01. Read docs/workflow/speckit-prompts.txt. Apply OPERATING CONTRACT and execute CONVERGE only.
+```text
+$speckit-clarify PHASE_ID=<phase>
+Read docs/workflow/speckit-prompts.txt. Apply OPERATING CONTRACT and execute CLARIFY only.
+```
+
+## PLAN
+
+```text
+$speckit-plan PHASE_ID=<phase>
+Read docs/workflow/speckit-prompts.txt. Apply OPERATING CONTRACT and execute PLAN only.
+```
+
+## CHECKLIST
+
+```text
+$speckit-checklist PHASE_ID=<phase>
+Read docs/workflow/speckit-prompts.txt. Apply OPERATING CONTRACT and execute CHECKLIST only.
+```
+
+## TASKS
+
+```text
+$speckit-tasks PHASE_ID=<phase>
+Read docs/workflow/speckit-prompts.txt. Apply OPERATING CONTRACT and execute TASKS only.
+```
+
+## ANALYZE
+
+```text
+$speckit-analyze PHASE_ID=<phase>
+Read docs/workflow/speckit-prompts.txt. Apply OPERATING CONTRACT and execute ANALYZE only, strictly read-only.
+```
+
+## IMPLEMENT
+
+```text
+PHASE_ID=<phase>
+TASK_SCOPE=<scope>
+Read docs/workflow/speckit-prompts.txt. Apply OPERATING CONTRACT and execute the IMPLEMENT section only. Invoke $speckit-implement after its stated preflight.
+```
+
+## CONVERGE
+
+```text
+$speckit-converge PHASE_ID=<phase>
+Read docs/workflow/speckit-prompts.txt. Apply OPERATING CONTRACT and execute CONVERGE only.
+```

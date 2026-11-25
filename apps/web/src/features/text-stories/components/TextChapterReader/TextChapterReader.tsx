@@ -1,6 +1,13 @@
 "use client";
 
 import {
+  DEFAULT_READER_PREFERENCES,
+  READER_PREFERENCES_KEY,
+  readReaderPreferences,
+  type ReaderPreferences,
+} from "@/features/reader/model/reader.preferences";
+
+import {
   ArrowLeft,
   ArrowRight,
   BookOpen,
@@ -8,98 +15,103 @@ import {
   Plus,
   RotateCcw,
 } from "lucide-react";
-import type { Route } from "next";
 import Link from "next/link";
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, useCallback } from "react";
 
+import { ReaderChapterSelect } from "@/features/reader/components/ReaderChapterSelect";
+import { ReaderSaveFeedback } from "@/features/reader/components/ReaderSaveFeedback";
 import { FeatureState } from "@/components/ui/FeatureState/FeatureState";
-import type {
-  InlineText,
-  TextBlock,
-  TextChapter,
-  TextWork,
-} from "../../data/textStories";
+import { StructuredTextContent } from "@/features/content/components/StructuredTextContent";
+import type { ReaderProgress, StructuredTextDocument } from "@fury/contracts";
+import {
+  type TextReaderObservation,
+  useTextReaderPosition,
+} from "@/features/reader/hooks/use-text-reader-position";
+import { useReaderProgress } from "@/features/reader/hooks/use-reader-progress";
+import { useReaderVisit } from "@/features/reader/hooks/reader.hooks";
+import { textMovement } from "@/features/reader/model/reader-progress";
+import {
+  restoredScrollOffset,
+  type TextBlockDescriptor,
+} from "@/features/reader/model/reader-position";
 import { TextDiscussion } from "../TextDiscussion/TextDiscussion";
 import styles from "./TextChapterReader.module.css";
 
-export const READER_PREFERENCES_KEY = "fury:text-reader:v1";
-export const DEFAULT_READER_PREFERENCES = {
-  fontSize: 19,
-  lineHeight: 2,
-} as const;
+/**
+ * The scroll offset of the restored block and the offset the reader is at.
+ *
+ * The rule of the place is in the position model, and this is the browser part of
+ * it: the reader moves to the acknowledged relative place inside the block.
+ */
+const scrollToBlock = (
+  region: HTMLElement | null,
+  index: number,
+  offset: number,
+): number => {
+  const element = region?.children.item(index);
+  if (!(element instanceof HTMLElement)) return window.scrollY;
+  const box = element.getBoundingClientRect();
+  window.scrollTo({
+    top: restoredScrollOffset({
+      top: box.top + window.scrollY,
+      height: box.height,
+      offset,
+      viewportHeight: window.innerHeight,
+    }),
+    behavior: "instant",
+  });
+  return window.scrollY;
+};
 
-type ReaderPreferences = Readonly<{
-  fontSize: number;
-  lineHeight: number;
+/**
+ * The protected identity of the Chapter.
+ *
+ * It is the identity of the Chapter the reader asked for, so the navigation and
+ * the heading describe that Chapter and not another one.
+ */
+export type TextChapterIdentity = Readonly<{
+  workId: string;
+  workTitle: string;
+  authorName: string | null;
+  chapterNumber: number;
+  chapterTitle: string;
+  previousChapter: Readonly<{ chapterNumber: number; title: string }> | null;
+  nextChapter: Readonly<{ chapterNumber: number; title: string }> | null;
 }>;
 
-export const readReaderPreferences = (
-  value: string | null,
-): ReaderPreferences => {
-  if (value === null) return DEFAULT_READER_PREFERENCES;
-  try {
-    const parsed: unknown = JSON.parse(value);
-    if (
-      typeof parsed === "object" &&
-      parsed !== null &&
-      "fontSize" in parsed &&
-      "lineHeight" in parsed &&
-      typeof parsed.fontSize === "number" &&
-      typeof parsed.lineHeight === "number" &&
-      parsed.fontSize >= 16 &&
-      parsed.fontSize <= 26 &&
-      parsed.lineHeight >= 1.6 &&
-      parsed.lineHeight <= 2.4
-    ) {
-      return { fontSize: parsed.fontSize, lineHeight: parsed.lineHeight };
-    }
-  } catch {
-    return DEFAULT_READER_PREFERENCES;
-  }
-  return DEFAULT_READER_PREFERENCES;
-};
-
-export const hasReachedCompletionThreshold = (progress: number): boolean =>
-  progress >= 75;
-
-const renderInline = (item: InlineText, index: number): ReactNode => {
-  let content: ReactNode = item.text;
-  if (item.bold === true) content = <strong>{content}</strong>;
-  if (item.italic === true) content = <em>{content}</em>;
-  if (item.href !== undefined) {
-    content = <Link href={item.href as Route}>{content}</Link>;
-  }
-  return (
-    <span key={`${String(index)}-${item.text.slice(0, 8)}`}>{content}</span>
-  );
-};
-
-function RichTextBlock({ block }: Readonly<{ block: TextBlock }>) {
-  if (block.type === "heading") {
-    return block.level === 2 ? <h2>{block.text}</h2> : <h3>{block.text}</h3>;
-  }
-  if (block.type === "quote") return <blockquote>{block.text}</blockquote>;
-  if (block.type === "list") {
-    return (
-      <ul>
-        {block.items.map((item) => (
-          <li key={item}>{item}</li>
-        ))}
-      </ul>
-    );
-  }
-  return <p>{block.content.map(renderInline)}</p>;
-}
-
 type TextChapterReaderProps = Readonly<{
-  work: TextWork;
-  chapter: TextChapter;
+  identity: TextChapterIdentity;
+  /** The canonical document of the Chapter. */
+  textDocument: StructuredTextDocument;
+  /** The digests of the canonical blocks, as the server issued them. */
+  blocks: readonly TextBlockDescriptor[];
+  /** The state of the acknowledged position of this Chapter. */
+  anchor: "valid" | "changed" | "none";
+  fallbackPending?: boolean;
+  /** The canonical block the reader returns to, or null when it starts at the beginning. */
+  restoredBlockIndex: number | null;
+  /** The relative place inside the restored block. */
+  restoredOffset: number | null;
+  /** The digest of the canonical document. */
+  documentDigest: string;
+  /** The content token of the protected Chapter. */
+  contentToken: string | null;
+  /** The acknowledged progress of the Chapter, as the server reported it. */
+  acknowledged: ReaderProgress | null;
   viewState?: "loading" | "populated" | "error" | "unavailable";
 }>;
 
 export function TextChapterReader({
-  work,
-  chapter,
+  identity,
+  textDocument,
+  blocks,
+  anchor,
+  fallbackPending = false,
+  restoredBlockIndex,
+  restoredOffset,
+  documentDigest,
+  contentToken,
+  acknowledged,
   viewState = "populated",
 }: TextChapterReaderProps) {
   const [renderState, setRenderState] = useState(viewState);
@@ -107,16 +119,77 @@ export function TextChapterReader({
     DEFAULT_READER_PREFERENCES,
   );
   const [preferencesReady, setPreferencesReady] = useState(false);
-  const [progress, setProgress] = useState(0);
-  const chapterIndex = work.chapters.findIndex(
-    (item) => item.id === chapter.id,
+  const [region, setRegion] = useState<HTMLElement | null>(null);
+  const { previousChapter, nextChapter } = identity;
+  const [positioning, setPositioning] = useState(true);
+  const save = useReaderProgress({
+    workSlug: identity.workId,
+    chapterNumber: identity.chapterNumber,
+    contentToken,
+    acknowledged,
+  });
+  const { observe } = save;
+  const onObservation = useCallback(
+    (observation: TextReaderObservation) => {
+      if (renderState !== "populated" || !observation.qualifies) return;
+      const movement = textMovement(
+        documentDigest,
+        blocks,
+        observation.position,
+      );
+      if (movement !== null) observe(movement, observation.cause);
+    },
+    [renderState, documentDigest, blocks, observe],
   );
-  const previousChapter =
-    chapterIndex > 0 ? work.chapters[chapterIndex - 1] : undefined;
-  const nextChapter =
-    chapterIndex >= 0 && chapterIndex < work.chapters.length - 1
-      ? work.chapters[chapterIndex + 1]
-      : undefined;
+  const programmaticScroll = useRef<number | null>(null);
+  const preserveFeedbackPosition = useCallback((delta: number) => {
+    programmaticScroll.current = window.scrollY + delta;
+    window.scrollTo({ top: programmaticScroll.current, behavior: "instant" });
+  }, []);
+  const isProgrammaticScroll = useCallback(() => {
+    const target = programmaticScroll.current;
+    if (target === null) return false;
+    if (Math.abs(window.scrollY - target) <= 1) return true;
+    programmaticScroll.current = null;
+    return false;
+  }, []);
+  const { position, settled } = useTextReaderPosition({
+    blocks,
+    region,
+    anchor,
+    positioning,
+    onObservation,
+    isProgrammaticScroll,
+  });
+  const displayed = renderState === "populated" && position !== null;
+  useReaderVisit({
+    workSlug: identity.workId,
+    chapterNumber: identity.chapterNumber,
+    displayed,
+  });
+  const entryPositioned = useRef(false);
+  useEffect(() => {
+    if (entryPositioned.current || region === null || !settled) return;
+    const frame = window.requestAnimationFrame(() => {
+      programmaticScroll.current = scrollToBlock(
+        region,
+        restoredBlockIndex ?? 0,
+        restoredBlockIndex === null ? 0 : (restoredOffset ?? 0),
+      );
+      entryPositioned.current = true;
+      setPositioning(false);
+    });
+    return () => {
+      window.cancelAnimationFrame(frame);
+    };
+  }, [region, restoredBlockIndex, restoredOffset, settled]);
+  const progress = Math.round(position?.percentage ?? 0);
+  // The completion is a fact of the acknowledged progress, so it is claimed only
+  // after the server acknowledged it and it is retained until then.
+  const completed =
+    acknowledged !== null &&
+    acknowledged.state === "saved" &&
+    acknowledged.completedAt !== null;
 
   useEffect(() => {
     const timeout = window.setTimeout(() => {
@@ -139,24 +212,6 @@ export function TextChapterReader({
       JSON.stringify(preferences),
     );
   }, [preferences, preferencesReady]);
-
-  useEffect(() => {
-    const updateProgress = (): void => {
-      const root = document.documentElement;
-      const scrollable = Math.max(root.scrollHeight - window.innerHeight, 1);
-      setProgress(
-        Math.min(
-          100,
-          Math.max(0, Math.round((window.scrollY / scrollable) * 100)),
-        ),
-      );
-    };
-    updateProgress();
-    window.addEventListener("scroll", updateProgress, { passive: true });
-    return () => {
-      window.removeEventListener("scroll", updateProgress);
-    };
-  }, []);
 
   if (renderState === "loading") {
     return (
@@ -186,14 +241,14 @@ export function TextChapterReader({
     );
   }
 
-  if (renderState === "unavailable" || work.status === "archived") {
+  if (renderState === "unavailable") {
     return (
       <main className={styles["stateMain"]}>
         <FeatureState
           kind="unavailable"
           title="الفصل غير متاح حاليًا"
           message="يمكنك العودة إلى تفاصيل العمل ومراجعة حالته."
-          actionHref={`/story/${work.id}`}
+          actionHref={`/story/${identity.workId}`}
           actionLabel="العودة إلى العمل"
         />
       </main>
@@ -207,17 +262,19 @@ export function TextChapterReader({
         <span aria-hidden="true">/</span>
         <Link href="/stories">الأعمال النصية</Link>
         <span aria-hidden="true">/</span>
-        <Link href={`/story/${work.id}`}>{work.title}</Link>
+        <Link href={`/story/${identity.workId}`}>{identity.workTitle}</Link>
         <span aria-hidden="true">/</span>
-        <span aria-current="page">الفصل {chapter.number}</span>
+        <span aria-current="page">الفصل {identity.chapterNumber}</span>
       </nav>
 
       <header className={styles["header"]}>
-        <p className="eyebrow">{work.title}</p>
+        <p className="eyebrow">{identity.workTitle}</p>
         <h1>
-          الفصل {chapter.number}: {chapter.title}
+          الفصل {identity.chapterNumber}: {identity.chapterTitle}
         </h1>
-        <p>بقلم {work.author}</p>
+        {identity.authorName === null ? null : (
+          <p>بقلم {identity.authorName}</p>
+        )}
       </header>
 
       <div className={styles["progressWrap"]}>
@@ -225,7 +282,7 @@ export function TextChapterReader({
         <progress id="chapter-progress" max="100" value={progress}>
           {progress}%
         </progress>
-        <small>عند بلوغ 75% يظهر إكمال القراءة لهذه الجلسة.</small>
+        <small>عند بلوغ 75% يُحفظ إكمال القراءة في حسابك.</small>
       </div>
 
       <section className={styles["controls"]} aria-label="إعدادات قارئ النص">
@@ -288,65 +345,54 @@ export function TextChapterReader({
       </section>
 
       <section className={styles["chapterNav"]} aria-label="التنقل بين الفصول">
-        {previousChapter === undefined ? (
+        {previousChapter === null ? (
           <span aria-disabled="true">
             <ArrowRight aria-hidden="true" /> السابق
           </span>
         ) : (
-          <Link href={`/story/${work.id}/chapter/${previousChapter.id}`}>
-            <ArrowRight aria-hidden="true" /> السابق: {previousChapter.number}
+          <Link
+            href={`/story/${identity.workId}/chapter/${String(previousChapter.chapterNumber).padStart(2, "0")}`}
+          >
+            <ArrowRight aria-hidden="true" /> السابق:{" "}
+            {previousChapter.chapterNumber}
           </Link>
         )}
-        <label>
-          اختر الفصل
-          <select
-            value={chapter.id}
-            onChange={(event) => {
-              window.location.assign(
-                `/story/${work.id}/chapter/${event.target.value}`,
-              );
-            }}
-          >
-            {work.chapters.map((item) => (
-              <option value={item.id} key={item.id}>
-                الفصل {item.number}: {item.title}
-              </option>
-            ))}
-          </select>
-        </label>
-        {nextChapter === undefined ? (
+        <ReaderChapterSelect
+          workSlug={identity.workId}
+          chapterNumber={identity.chapterNumber}
+          native
+        />
+        {nextChapter === null ? (
           <span aria-disabled="true">
             التالي <ArrowLeft aria-hidden="true" />
           </span>
         ) : (
-          <Link href={`/story/${work.id}/chapter/${nextChapter.id}`}>
-            التالي: {nextChapter.number} <ArrowLeft aria-hidden="true" />
+          <Link
+            href={`/story/${identity.workId}/chapter/${String(nextChapter.chapterNumber).padStart(2, "0")}`}
+          >
+            التالي: {nextChapter.chapterNumber} <ArrowLeft aria-hidden="true" />
           </Link>
         )}
       </section>
 
-      {chapter.content.length === 0 ? (
+      {textDocument.blocks.length === 0 ? (
         <FeatureState
           kind="empty"
           title="هذا الفصل بلا محتوى"
           message="لا يوجد نص منشور داخل هذا الفصل حاليًا."
-          actionHref={`/story/${work.id}`}
+          actionHref={`/story/${identity.workId}`}
           actionLabel="العودة إلى العمل"
         />
       ) : (
         <article
           className={styles["article"]}
+          ref={setRegion}
           style={{
             fontSize: `${String(preferences.fontSize)}px`,
             lineHeight: preferences.lineHeight,
           }}
         >
-          {chapter.content.map((block, index) => (
-            <RichTextBlock
-              key={`${block.type}-${String(index)}`}
-              block={block}
-            />
-          ))}
+          <StructuredTextContent document={textDocument} />
           <div className={styles["endMarker"]}>
             <BookOpen aria-hidden="true" />
             نهاية الفصل
@@ -354,19 +400,30 @@ export function TextChapterReader({
         </article>
       )}
 
-      <p className={styles["completion"]} role="status">
-        {hasReachedCompletionThreshold(progress)
-          ? "بلغت 75% — اكتملت القراءة في هذه الجلسة فقط، ولم تُحفظ في الحساب."
-          : "عند بلوغ 75% سيظهر إكمال القراءة لهذه الجلسة فقط، دون حفظه في الحساب."}
-      </p>
+      <ReaderSaveFeedback
+        state={save.state}
+        onLayoutShift={preserveFeedbackPosition}
+        completed={completed}
+        changedAnchor={
+          fallbackPending ||
+          (acknowledged?.state === "saved" &&
+            acknowledged.anchorStatus === "changed")
+        }
+        className={styles["completion"]}
+        reconcile={save.reconcile}
+        retry={save.retry}
+      />
 
       <div className={styles["backLink"]}>
-        <Link className="button button--ghost" href={`/story/${work.id}`}>
+        <Link
+          className="button button--ghost"
+          href={`/story/${identity.workId}`}
+        >
           العودة إلى تفاصيل العمل
         </Link>
       </div>
 
-      <TextDiscussion comments={work.comments} heading="تعليقات الفصل" />
+      <TextDiscussion comments={[]} heading="تعليقات الفصل" />
     </main>
   );
 }

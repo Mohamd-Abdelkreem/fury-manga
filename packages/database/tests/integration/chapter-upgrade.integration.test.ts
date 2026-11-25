@@ -262,9 +262,10 @@ export default defineConfig({
           .update(await readFile(join(mediaRestore, `p04-${assetId}`)))
           .digest("hex"),
       ).toBe(mediaHash);
+      // All owned clients are closed; do not force-kill a connection still finishing termination.
       await stagedPool.end();
       stagedPool = undefined;
-      await adminPool.query(`DROP DATABASE "${databaseName}" WITH (FORCE)`);
+      await adminPool.query(`DROP DATABASE "${databaseName}"`);
       await adminPool.query(`CREATE DATABASE "${databaseName}"`);
       await execFileAsync("docker", [
         "exec",
@@ -603,9 +604,7 @@ export default defineConfig({
       );
     } finally {
       await stagedPool?.end();
-      await adminPool.query(
-        `DROP DATABASE IF EXISTS "${databaseName}" WITH (FORCE)`,
-      );
+      await adminPool.query(`DROP DATABASE IF EXISTS "${databaseName}"`);
       await adminPool.end();
       await execFileAsync("docker", [
         "exec",

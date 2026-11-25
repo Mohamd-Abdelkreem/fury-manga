@@ -16,7 +16,7 @@ const fixtureUserIds: string[] = [];
  */
 const truncateOwnedFixtures = async (): Promise<void> => {
   await pool.query(
-    "TRUNCATE media_reference_events, media_references, upload_attempts, media_assets, publication_events, chapter_pages, chapters, work_tags, work_categories, categories, bookmarks, work_ratings, works",
+    "TRUNCATE media_reference_events, media_references, upload_attempts, media_assets, publication_events, chapter_pages, chapters, work_tags, work_categories, categories, bookmarks, work_ratings, reading_progress, chapter_opens, works",
   );
 };
 

@@ -24,6 +24,7 @@ import {
 import {
   apiRouteIdentity,
   isPrivateLibraryRoute,
+  isReaderRoute,
 } from "./infrastructure/logger/request-sanitizer.js";
 import { MediaStorage } from "./infrastructure/media/media-storage.js";
 import {
@@ -40,6 +41,7 @@ type AppDependencies = Readonly<{
   logger: Logger;
   emailDelivery?: EmailDelivery;
   mediaConfig?: MediaConfig;
+  mediaStorage?: MediaStorage;
 }>;
 
 /**
@@ -73,8 +75,8 @@ export const createApp = ({
   logger,
   emailDelivery = createEmailDelivery(),
   mediaConfig = getMediaConfig(),
+  mediaStorage = new MediaStorage(mediaConfig),
 }: AppDependencies): Application => {
-  const mediaStorage = new MediaStorage(mediaConfig);
   const app = express();
 
   app.disable("x-powered-by");
@@ -89,6 +91,15 @@ export const createApp = ({
   // Global middleware
   app.use(requestId);
   app.use((request, response, next) => {
+    if (isReaderRoute(request.originalUrl)) {
+      // A protected reader response depends on the caller's credentials and the
+      // Chapter content. The header is set before parsing, the global limit and
+      // authentication, so a malformed body, a global 429 and an early 401 all
+      // carry it.
+      response.setHeader("Cache-Control", "private, no-store");
+      next();
+      return;
+    }
     if (apiRouteIdentity(request.originalUrl) !== undefined) {
       response.setHeader("Cache-Control", "no-store");
       // A personal response depends on the caller's credentials. The variation is

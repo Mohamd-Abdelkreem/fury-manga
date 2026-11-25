@@ -1,0 +1,21 @@
+P07 commit composition review
+
+Base: 413a50da1b423020da6fdc2e59da15f27dbb236c
+Branch: 008-bookmarks-ratings-library
+Scope: review and preparation only. No staging, commit, push, deployment, branch or pointer change.
+
+Recommended order
+1. Governance prerequisite: 46 whole files in governance-paths.txt plus the README authorization-only hunk in governance-readme.patch. This keeps earlier governance work separate and records the P07 presentation authority before the feature.
+2. P07 feature: 549 exact paths in p07-paths.txt (126 core files, 195 proof files and 228 currently ignored proof logs). These are the full feature changes since the P06 HEAD, including shared preview/transport/library integration, test cleanup, both migrations and acceptance records.
+
+Two preparation items
+- PROJECT_REFERENCE.md:493 incorrectly calls the live public catalogue non-authoritative. project-reference-correction.patch contains the proposed correction against the current worktree; it has NOT been applied.
+- The 228 logs in ignored-evidence-logs.txt total 831272 bytes. A normal add omits them because *.log is ignored. Include these exact paths explicitly rather than changing ignore rules or force-adding the whole output directory. No log is staged.
+
+Mixed-file handling
+README.md appears in both steps: its constitutional P07 exception goes with governance, while its implementation/status hunks go with the feature. All other reviewed paths are whole-file groups. Do not stage README wholesale in the governance commit.
+
+Validation
+The completed local implementation/convergence review is reused. This inventory is not another implementation or acceptance run. Patch application checks, file hashes, exact coverage, existing-index preservation and diff whitespace are verified separately. The narrow proof-text scan found none of the selected token/private-key patterns; synthetic test credentials and run IDs remain local acceptance fixture data.
+
+No source or accepted artifact was edited by this review. The review directory itself is excluded from the proposed commit paths. The feature commit remains conditional on the proposed documentation correction and explicit evidence inclusion. Commit execution requires separate owner authorization.

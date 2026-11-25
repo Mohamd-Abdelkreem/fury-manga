@@ -103,9 +103,22 @@ export function LibraryCard({ work, viewMode, onRemoved }: LibraryCardProps) {
           </h3>
           <p className={styles["chapterInfo"]}>
             <BookOpen aria-hidden="true" />
-            {work.latestChapterNumber === null
-              ? "لا يوجد فصل منشور"
-              : `الفصل ${String(work.latestChapterNumber)}`}
+            {work.resume.state === "available" &&
+            work.resume.chapterNumber !== null ? (
+              <Link
+                href={
+                  `/story/${work.slug ?? ""}/chapter/${String(work.resume.chapterNumber).padStart(2, "0")}` as Route
+                }
+              >
+                {`الفصل ${String(work.resume.chapterNumber)}`}
+              </Link>
+            ) : work.resume.state === "unavailable" ? (
+              "غير متاح حاليًا"
+            ) : work.latestChapterNumber === null ? (
+              "لا يوجد فصل منشور"
+            ) : (
+              `الفصل ${String(work.latestChapterNumber)}`
+            )}
           </p>
         </div>
 

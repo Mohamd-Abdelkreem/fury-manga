@@ -38,6 +38,36 @@ retain applicable CSRF protection. Rate limits use bounded policies and safe key
 verify actual store/process scope. Public anti-abuse forms may use honeypots only
 under an accepted neutral-response/no-write contract.
 
+## Prove each authority path
+
+In the PLAN blueprint, name the exact route and policy owners, current actors, resource
+predicates, expected denial status/code, existence-disclosure policy and observable
+data that must stay unchanged. List the actual middleware order, trusted credential
+source and cache isolation. TASKS names independent allowed, denied and cross-actor
+cases with the relevant HTTP stack and final-state assertions.
+
+Fury's [authentication middleware](../../apps/api/src/middlewares/auth.middleware.ts)
+loads the current active, verified account from the server. Use
+[role middleware](../../apps/api/src/middlewares/authorization.middleware.ts) where
+appropriate and keep target-level authorization at the service/write boundary.
+[Cookie configuration](../../apps/api/src/core/config/cookie.config.ts),
+[CSRF middleware](../../apps/api/src/middlewares/csrf.middleware.ts) and the
+[transport](../../apps/web/src/services/api/api-client.ts) own the existing protocol.
+The CSRF middleware compares the readable cookie with the request header. Treat
+that double-submit design and the configured origins as specific topology
+assumptions. Follow [CORS configuration](../../apps/api/src/core/config/cors.config.ts)
+and [proxy configuration](../../apps/api/src/core/config/app.config.ts) when changing
+deployment boundaries. An absent Origin header provides no proof of authority.
+
+For a genuinely public operation, verify the final request after client defaults and
+interceptors. The accepted library rating-summary call uses `furyPublicRead: true`
+through the central client. That path selects Axios's Fetch adapter with
+`credentials: "omit"`, removes authority headers and bypasses automatic refresh.
+Verify the actual browser request in the relevant topology, including the same-origin
+case. `withCredentials: false` alone does not establish same-origin cookie omission. The public endpoint has the same
+public contract regardless of ambient credentials. Use a separate accepted contract
+when an operation depends on session authority.
+
 ## Secrets and cryptography
 
 Passwords use the existing appropriate password-hash primitive; token hashing is
@@ -73,6 +103,15 @@ values, including sensitive path segments/fragments. Secrets must not leak throu
 server-component props, analytics, DOM fields, storage, build artifacts or telemetry.
 Legitimate password input/one-time presentation is transient and cleared according
 to the operation, not copied into persistent caches.
+
+For each denial or validation failure, agree on a safe transport outcome first and
+map it to the approved actionable Arabic feedback in the feature model. Follow
+[the localized error boundary](api-contracts.md#plan-the-localized-error-boundary)
+for unknown errors, stable known field paths, retry/reconciliation and draft safety.
+Use neutral copy consistent with the existence-disclosure policy. A visible error
+must never expose private resource existence, credential-bearing URLs or raw
+provider/transport messages. Review both the outgoing envelope and what reaches
+browser caches, rendered text and telemetry.
 
 ## Async access and browser credential flows
 

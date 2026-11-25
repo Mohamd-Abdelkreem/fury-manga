@@ -25,3 +25,38 @@ describe("safe return paths", () => {
     expect(resolvePostLoginPath("//attacker.example")).toBe("/dashboard");
   });
 });
+
+describe("reader chapter return paths", () => {
+  it.each([
+    "/story/example-work/chapter/03",
+    "/story/example-work/chapter/3",
+    "/story/another-work/chapter/12",
+  ])("allows the local chapter destination %s", (path) => {
+    expect(sanitizeReturnPath(path)).toBe(path);
+    expect(resolvePostLoginPath(path)).toBe(path);
+  });
+
+  it.each([
+    "/story/example-work",
+    "/story/example-work/chapter",
+    "/story/example-work/chapter/",
+    "/story/example-work/chapter/03/extra",
+    "/story/example-work/chapters/03",
+    "/story/Example-Work/chapter/03",
+    "/story/example_work/chapter/03",
+    "https://attacker.example/story/example-work/chapter/03",
+    "//attacker.example/story/example-work/chapter/03",
+    "/story/example-work/chapter/03?token=secret",
+    "/story/../attacker.example/chapter/03",
+    "/story/../../etc/passwd",
+  ])("rejects the mismatched destination %s", (path) => {
+    expect(sanitizeReturnPath(path)).toBeNull();
+    expect(resolvePostLoginPath(path)).toBe("/dashboard");
+  });
+
+  it("keeps a traversal out of the chapter destination", () => {
+    expect(sanitizeReturnPath("/story/../dashboard/chapter/03")).not.toBe(
+      "/story/../dashboard/chapter/03",
+    );
+  });
+});

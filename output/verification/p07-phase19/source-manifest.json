@@ -1,0 +1,326 @@
+{
+  "manifestSha256": "bf21b5dc94e55f344635a65b29cb964df69d982723ba4d6ea0e2dfe966912023",
+  "algorithm": "sorted repository path + NUL + bytes + NUL",
+  "files": [
+    {
+      "path": "apps/api/src/infrastructure/openapi/openapi.test.ts",
+      "sha256": "07c0c79bbb05571bd0d3f6f3b32a9bc95f550d53565a9dc02c8ded5f8c4af93a"
+    },
+    {
+      "path": "apps/api/src/infrastructure/openapi/openapi.ts",
+      "sha256": "665333a5f7cd5eef33d35c2130a19524da9d874370cbd989513d56d789519350"
+    },
+    {
+      "path": "apps/api/src/middlewares/rate-limit.middleware.ts",
+      "sha256": "cbe5df0b4e06f75b9dbf6a8619224030df38460c68cce9388069fa1ff4ce8093"
+    },
+    {
+      "path": "apps/api/src/modules/library/library-read.service.ts",
+      "sha256": "c23f0a1e06ba4d50e21333ed52d9d995ecd7c74f04c74359fca1bcdf2782b78b"
+    },
+    {
+      "path": "apps/api/src/modules/reader/chapter-opens.integration.test.ts",
+      "sha256": "0c09795d101db6d7a75ae25d22b0b133a35d6440eb5a59c3f15187c263ab0a40"
+    },
+    {
+      "path": "apps/api/src/modules/reader/chapter-opens.service.ts",
+      "sha256": "bf3a4cc49fa02f3f9ef866034d2a0faa346dde35a8b515b14a9b963607e048a4"
+    },
+    {
+      "path": "apps/api/src/modules/reader/dto/reader.dto.ts",
+      "sha256": "a5481466245827ab8a03a5148553a7b70239daa725d30da4b7f2de12b4fda35f"
+    },
+    {
+      "path": "apps/api/src/modules/reader/index.ts",
+      "sha256": "fe64ab8f5c94c277bcac88913996af176ff9a927a4a4595240091de06a71d63f"
+    },
+    {
+      "path": "apps/api/src/modules/reader/reader-content.integration.test.ts",
+      "sha256": "0fe5f274e9fb5c5999c2966f4728ca6c8449e75dfc429be6dfee008e503c8931"
+    },
+    {
+      "path": "apps/api/src/modules/reader/reader-content.service.ts",
+      "sha256": "dde693abe7415ca4062096d97fb1f39ff1b16edb59bca359e7e7b1bd8661ab5c"
+    },
+    {
+      "path": "apps/api/src/modules/reader/reader-media.integration.test.ts",
+      "sha256": "2de1149ce5b737ebc2b6eaffd0b32e6218d15ba6040f379bad9397985949ec24"
+    },
+    {
+      "path": "apps/api/src/modules/reader/reader.controller.ts",
+      "sha256": "c9dc46e55b75e908091615e53088f7ccc70592c2b109e9a86eb069f7c4da4602"
+    },
+    {
+      "path": "apps/api/src/modules/reader/reader.errors.ts",
+      "sha256": "aa6837225ab3e52d07e367e7a369b975f8a3304da45fcba6d0ffc8ac6a581755"
+    },
+    {
+      "path": "apps/api/src/modules/reader/reader.integration.test.ts",
+      "sha256": "8038e05dcd4f3a7d397acae0ed1433cf7e610310214b50cbcb600d40f14c74e5"
+    },
+    {
+      "path": "apps/api/src/modules/reader/reader.mapper.test.ts",
+      "sha256": "c522083e0ebf0a806400f878171464ba6ee12789f2c7d96151822f710c02b126"
+    },
+    {
+      "path": "apps/api/src/modules/reader/reader.mapper.ts",
+      "sha256": "eae2a49ba7aeef3e20f861e9804f12a386c2892b5726084ee42b38a3a65b7ccd"
+    },
+    {
+      "path": "apps/api/src/modules/reader/reader.queries.integration.test.ts",
+      "sha256": "096b02f0f8f99682514b45e1151d0b09898ec4578d60a25f0669e7cdd095a66e"
+    },
+    {
+      "path": "apps/api/src/modules/reader/reader.queries.ts",
+      "sha256": "24333a558c147c2bcdb0d805a952e9f0221e0195b8936db5e0692525d9611597"
+    },
+    {
+      "path": "apps/api/src/modules/reader/reader.routes.ts",
+      "sha256": "d39ef12a021c7d12e4b56e851dd0bde1ec3e0500fbf9475150017e98243ef822"
+    },
+    {
+      "path": "apps/api/src/modules/reader/reader.rules.test.ts",
+      "sha256": "935231567ddba14291c8f5f028510a31e647aac5524b77815f4353e67d244755"
+    },
+    {
+      "path": "apps/api/src/modules/reader/reader.rules.ts",
+      "sha256": "bcdfa115194fee3377cde0dbc4f0caa87cdec65c60be7a30b6ff436df0060b4f"
+    },
+    {
+      "path": "apps/api/src/modules/reader/reader.types.ts",
+      "sha256": "cfdbadf98b7f9491a72226e7d6e7c295b053905d311bb23ed48d2c86e36e4f0f"
+    },
+    {
+      "path": "apps/api/src/modules/reader/reading-progress.integration.test.ts",
+      "sha256": "ba1b8da826b66f047586088e7911b360cfc764957086c14861bb3c9ad0c2392c"
+    },
+    {
+      "path": "apps/api/src/modules/reader/reading-progress.service.ts",
+      "sha256": "2251470df47886a17dd78efd155138a041ee5efc59405e982091710e46fe5508"
+    },
+    {
+      "path": "apps/web/eslint.config.mjs",
+      "sha256": "774a38714d76c5bfddd056cdd7a0f33811cec050e69260390dfb1afcb196000d"
+    },
+    {
+      "path": "apps/web/src/app/story/[id]/chapter/[chapterId]/page.module.css",
+      "sha256": "f3a45e8908cb952fb0263a29d690a715a3277b488391c7b8b05548e6c86004e7"
+    },
+    {
+      "path": "apps/web/src/app/story/[id]/chapter/[chapterId]/page.test.tsx",
+      "sha256": "0c7900f5517b21f815ec4dcdd2b18882c492fd5ffccde66f799f2e0334cd92b8"
+    },
+    {
+      "path": "apps/web/src/app/story/[id]/chapter/[chapterId]/page.tsx",
+      "sha256": "d3ce49df5d046515c4c07e950374fca7b542fcd5f289ab251258c4bd27ff0b2e"
+    },
+    {
+      "path": "apps/web/src/features/content/components/ChapterContentRenderer.test.tsx",
+      "sha256": "14b766cc6e242d94f6fb4c192dd7e848e736bbfc1ce6d6db478b20a182ae8f6f"
+    },
+    {
+      "path": "apps/web/src/features/content/hooks/progressive-image-resources.test.ts",
+      "sha256": "f2540997f9120dac1890ce22977032fbd32927466f667cb5bb34323bdd9dcc9a"
+    },
+    {
+      "path": "apps/web/src/features/content/hooks/progressive-image-resources.ts",
+      "sha256": "009ca3ac79fe75ccc0f4561aab8bde16996610c4d3c17259bd64776b7899d54f"
+    },
+    {
+      "path": "apps/web/src/features/content/hooks/use-progressive-chapter-images.ts",
+      "sha256": "cf77a88a2abfa4f6e27a37eabfb6472e55790225c4f42e53ec07f17da9282b86"
+    },
+    {
+      "path": "apps/web/src/features/content/hooks/use-progressive-images.test.tsx",
+      "sha256": "4205bf6aa0cfec4e5ae8855cc0eff0b94554f8279fcbe3c586e61eb918492e17"
+    },
+    {
+      "path": "apps/web/src/features/content/hooks/use-progressive-images.ts",
+      "sha256": "acd094b4a6b51c8a255710e41ac0b9a7013a8030d43920c1877ecb6aaa5ad21c"
+    },
+    {
+      "path": "apps/web/src/features/reader/api/reader.api.test.ts",
+      "sha256": "7e416696d41d6ef4a1c67fd9a58c7d35fb2b8b8b4624896500e6f782c0156132"
+    },
+    {
+      "path": "apps/web/src/features/reader/api/reader.api.ts",
+      "sha256": "5fe562afa88cadaa51b4539221aac26e3e9f20fc03d09e0e92ec47839346ec17"
+    },
+    {
+      "path": "apps/web/src/features/reader/components/ChapterReaderScreen.tsx",
+      "sha256": "d7462df72e721d87092fa48f01f100003945506638db52dd8609de4e3de091c0"
+    },
+    {
+      "path": "apps/web/src/features/reader/components/IllustratedChapterReader.module.css",
+      "sha256": "305f111944e880eea885bb2c96ae5d32eda6c26f688ffc8567d2fa890972a00d"
+    },
+    {
+      "path": "apps/web/src/features/reader/components/IllustratedChapterReader.test.tsx",
+      "sha256": "15d48f0d7c1c10c563779effc817aaf81ca39ec005d91a13c1ca89759d0b33a5"
+    },
+    {
+      "path": "apps/web/src/features/reader/components/IllustratedChapterReader.tsx",
+      "sha256": "49fec387791e69f1cb2759998890cc9eea48cf42773000bfcf7c26d6fbbae18c"
+    },
+    {
+      "path": "apps/web/src/features/reader/components/ReaderChapterSelect.test.tsx",
+      "sha256": "7747d7a6551a132ca238107a48163f8e1365ac7530784b1221b40a738a4b9d13"
+    },
+    {
+      "path": "apps/web/src/features/reader/components/ReaderChapterSelect.tsx",
+      "sha256": "62cc98bfc3cf62ca636ba0fe2cbbfc538f9f2a61a595f30e3fd42f062c8079bf"
+    },
+    {
+      "path": "apps/web/src/features/reader/components/ReaderSaveFeedback.test.tsx",
+      "sha256": "cd67987ad0e80a94aacaa5e6ba2c1d6c9472f2d94a41cb8ce1717021ce05a1cd"
+    },
+    {
+      "path": "apps/web/src/features/reader/components/ReaderSaveFeedback.tsx",
+      "sha256": "a2c337326870c221aaabc89871329f0b96b762169a323674fc351b5de7a7fa9e"
+    },
+    {
+      "path": "apps/web/src/features/reader/components/ReaderSelect.tsx",
+      "sha256": "59c2299ba6a0069f0212b655cfb34e9d1664670324356e01fb74f9670dbdfb73"
+    },
+    {
+      "path": "apps/web/src/features/reader/components/WorkResume.test.tsx",
+      "sha256": "424f1de78380f33ae90813013618c89ca91152f9a14e3885082473275da0877d"
+    },
+    {
+      "path": "apps/web/src/features/reader/components/WorkResume.tsx",
+      "sha256": "cb118aefe5790e0f7998849816e5738bcee3cb1f535cb287bdf2628797f2d097"
+    },
+    {
+      "path": "apps/web/src/features/reader/hooks/reader.hooks.test.tsx",
+      "sha256": "3f60edfb51f17488f02bf2b7b0e2617c583fb267edccd76769433e20cf576879"
+    },
+    {
+      "path": "apps/web/src/features/reader/hooks/reader.hooks.ts",
+      "sha256": "165eda637cf14f1c8e5f480b91d7636d9a0e8d4e3eeb0009cb70ed45f0611089"
+    },
+    {
+      "path": "apps/web/src/features/reader/hooks/use-reader-images.test.tsx",
+      "sha256": "4743b4fb264fcfd3c55f6f13c491818c0fb24e439e5174ed4a5fb0fa4fcd4ad0"
+    },
+    {
+      "path": "apps/web/src/features/reader/hooks/use-reader-images.ts",
+      "sha256": "1ddb76ef7464ec9fbb0080ade67d68030750f6e1b2f2b0e74f6068e1bf429d2b"
+    },
+    {
+      "path": "apps/web/src/features/reader/hooks/use-reader-progress.test.tsx",
+      "sha256": "650e6e7e46c121e2ebb8f897757c703b1fc9ee8007ff36330cc551da8156645e"
+    },
+    {
+      "path": "apps/web/src/features/reader/hooks/use-reader-progress.ts",
+      "sha256": "9e1e8d6feb8f4fecf940251311273597027aa5c63825a78000f267ada2b3fd94"
+    },
+    {
+      "path": "apps/web/src/features/reader/hooks/use-text-reader-position.test.tsx",
+      "sha256": "17d494c1de3faad20e67a81a57355ccd4c2a5c7efb7165781a722d2fe3ee21d2"
+    },
+    {
+      "path": "apps/web/src/features/reader/hooks/use-text-reader-position.ts",
+      "sha256": "0668718af40c55601008087a43239d218988572f5aff6e8afed6983bf49270d4"
+    },
+    {
+      "path": "apps/web/src/features/reader/model/reader-access.test.ts",
+      "sha256": "cb83460a50371843d5f0d8aafbce4ec459d35f13f465e584b16589253285825e"
+    },
+    {
+      "path": "apps/web/src/features/reader/model/reader-access.ts",
+      "sha256": "f6249c600a6651c606094c82a10cda28de08755f62d3f43d8bdd04fbd3dedf49"
+    },
+    {
+      "path": "apps/web/src/features/reader/model/reader-position.test.ts",
+      "sha256": "ad5a0b0340aae22f733b56933acf1688d573a815dcd7ea53fc9c9a0c03f59723"
+    },
+    {
+      "path": "apps/web/src/features/reader/model/reader-position.ts",
+      "sha256": "f033e93daaeb026ff0d2bbbe2870ffeff7c4441c76e02d905c0b5644ac93f871"
+    },
+    {
+      "path": "apps/web/src/features/reader/model/reader-progress.test.ts",
+      "sha256": "a2f1190d311d97e2a725a78af57372144997aa88a6aa56d191106d741b682ef3"
+    },
+    {
+      "path": "apps/web/src/features/reader/model/reader-progress.ts",
+      "sha256": "92fd9181bb04ba4913df6026e8a8905f8f2e28d42fc7111962009de7fd2cf5bf"
+    },
+    {
+      "path": "apps/web/src/features/reader/model/reader.errors.ts",
+      "sha256": "ee232653e48316ce6e46b2071de8868dfe4f5feb0b7a7a4602eacc855aa8c345"
+    },
+    {
+      "path": "apps/web/src/features/reader/model/reader.keys.ts",
+      "sha256": "fc82b325c5641561867b8fedd1d98c234280b3c90f6bd7e779bf3f08250305b7"
+    },
+    {
+      "path": "apps/web/src/features/reader/model/reader.preferences.ts",
+      "sha256": "d0e362b36bc36aee5acfbd986640291a13b48ca1ca385e2076f6bbc4402148a0"
+    },
+    {
+      "path": "apps/web/src/features/reader/model/reader.presentation.test.ts",
+      "sha256": "5fe9a051b28212b881f69d7cc307f50ef92b4ed34e1d331ddbf614ad34bb5437"
+    },
+    {
+      "path": "apps/web/src/features/reader/model/reader.presentation.ts",
+      "sha256": "5b74e67a9dff9d425a92666c48a3fca271d988979d74ceca07d8a73c1412566e"
+    },
+    {
+      "path": "apps/web/src/features/story/components/ChapterList/ChapterList.test.tsx",
+      "sha256": "ac5cfec78dc98d47fdabbcb99af19e348f3eb454837700466f4596f6fd396686"
+    },
+    {
+      "path": "apps/web/src/features/story/components/ChapterList/ChapterList.tsx",
+      "sha256": "d74e75112e87c970c8e0e8ef7863a0c80d29c57e73b2da7aa71c10a7e9e6aefe"
+    },
+    {
+      "path": "apps/web/src/features/story/routing.test.tsx",
+      "sha256": "60c41181071e74a8431e848b92e5394cf6154de58824154f761f35af1aa41f8b"
+    },
+    {
+      "path": "apps/web/src/features/text-stories/components/TextChapterReader/TextChapterReader.test.tsx",
+      "sha256": "927a0d9003a06dafe8e63c6d0f2714f54cf13f3ad85b7eceec4c6e373860e9d0"
+    },
+    {
+      "path": "apps/web/src/features/text-stories/components/TextChapterReader/TextChapterReader.tsx",
+      "sha256": "272995e2d99e69b6ecc5747bd4e82fe394bd5c2b18bc5c011aa57855b95afc21"
+    },
+    {
+      "path": "packages/contracts/src/index.ts",
+      "sha256": "e277d2048f17bbcc88cb931402876b9e5d2c1765dac5aed781a3b6765d7254ef"
+    },
+    {
+      "path": "packages/contracts/src/reader/reader.schema.test.ts",
+      "sha256": "d98387e4938b4314e3d4e2c826975ac283ebf2bc3433f389d091494769e66714"
+    },
+    {
+      "path": "packages/contracts/src/reader/reader.schema.ts",
+      "sha256": "0dec9d7905355b04d099415a7727bb34011aa34f884d102c5288f44cc45b9fa9"
+    },
+    {
+      "path": "packages/database/prisma/migrations/20261104000000_protected_readers_progress/migration.sql",
+      "sha256": "ce780c8b1ec8e06a6dd8369afd3ed48b6ae71b0edeb01e84b5aa5c7ec9870b0a"
+    },
+    {
+      "path": "packages/database/prisma/migrations/20261115000000_reader_locator_checks/migration.sql",
+      "sha256": "a87feb193ad5fb17226870e7a334943f62e8c8a6af57aae43d80ba99b24b7b7f"
+    },
+    {
+      "path": "packages/database/prisma/schema.prisma",
+      "sha256": "442d0efd258191aaf5e980c1f6fe0b6572eb5c61c04da683700c825b60ceed8a"
+    },
+    {
+      "path": "packages/database/tests/integration/chapter-upgrade.integration.test.ts",
+      "sha256": "06457e30a92d0f1688871db7afa2d9b62281f56ca66e84954ba29694f46cb0b9"
+    },
+    {
+      "path": "packages/database/tests/integration/migration.integration.test.ts",
+      "sha256": "cb7fd9db4b1c688f9cf3cf224f97dd647d591a12b512ac30d1e67a66ae267117"
+    },
+    {
+      "path": "packages/database/tests/integration/reader-progress.integration.test.ts",
+      "sha256": "aac71370e248f55477d5f64050d6d0f66b2b6c4a618b9175cb24d00a483dd9d9"
+    }
+  ]
+}

@@ -140,6 +140,57 @@ describe("LibraryScreen bound to the persisted library", () => {
     expect(screen.getByText("الفصل 4")).toBeInTheDocument();
   });
 
+  it("points the card at the canonical Chapter of the saved resume", async () => {
+    signIn();
+    vi.spyOn(libraryApi, "listBookmarks").mockResolvedValue(
+      listResponse(
+        [
+          {
+            ...availableEntry,
+            resume: {
+              state: "available",
+              workSlug: "example-work",
+              destination: {
+                chapterId: "22222222-2222-4222-8222-222222222222",
+                chapterNumber: 3,
+                locator: {
+                  kind: "illustrated",
+                  pageId: "33333333-3333-4333-8333-333333333333",
+                  assetId: "44444444-4444-4444-8444-444444444444",
+                  offset: 0.25,
+                },
+              },
+              anchorStatus: "valid",
+              percentage: 25,
+              completedAt: null,
+              version: 2,
+            },
+          },
+        ],
+        {
+          bookmarkCount: 1,
+          availableIllustratedCount: 1,
+          availableTextCount: 0,
+          unavailableCount: 0,
+        },
+      ),
+    );
+
+    render(
+      <LibraryProvider>
+        <LibraryScreen />
+      </LibraryProvider>,
+    );
+
+    await waitFor(() => {
+      expect(screen.getByRole("link", { name: "الفصل 3" })).toBeInTheDocument();
+    });
+    expect(screen.getByRole("link", { name: "الفصل 3" })).toHaveAttribute(
+      "href",
+      "/story/example-work/chapter/03",
+    );
+  });
+
   it("shows a minimal unavailable entry without a title link or metadata", async () => {
     signIn();
     vi.spyOn(libraryApi, "listBookmarks").mockResolvedValue(

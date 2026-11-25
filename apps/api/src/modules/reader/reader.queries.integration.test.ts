@@ -1,0 +1,274 @@
+import { randomUUID } from "node:crypto";
+
+import { createDatabaseClient } from "@fury/database";
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
+
+import { prepareWorkForPublication } from "../../test-support/content-publication-fixture.test-helper.js";
+import {
+  ChapterManagementService,
+  PublicationManagementService,
+  WorkManagementService,
+} from "../content/index.js";
+import {
+  findReaderEligibleChapter,
+  findReaderEligibleWork,
+  findReaderNeighborChapter,
+  findReaderProgress,
+  findReaderVisit,
+  listReaderChapterPages,
+  listReaderProgressByAcceptedOrder,
+} from "./reader.queries.js";
+
+const databaseUrl = process.env["DATABASE_URL"];
+if (databaseUrl === undefined) {
+  throw new Error("The Testcontainers DATABASE_URL was not provided.");
+}
+
+const database = createDatabaseClient(databaseUrl);
+const works = new WorkManagementService(database);
+const chapters = new ChapterManagementService(database);
+const publications = new PublicationManagementService(database, {
+  currentTime: () => new Date(),
+  createIdentifier: randomUUID,
+});
+
+const fixtureUserIds: string[] = [];
+const fixtureActorIds: string[] = [];
+let chapterActorId: string;
+
+beforeAll(async () => {
+  chapterActorId = randomUUID();
+  fixtureUserIds.push(chapterActorId);
+  await database.user.create({
+    data: {
+      id: chapterActorId,
+      email: `reader-chapter-${chapterActorId}@example.test`,
+      fullName: "Reader Chapter Admin",
+      passwordHash: "test-hash",
+      role: "ADMIN",
+      status: "ACTIVE",
+      emailVerifiedAt: new Date(),
+    },
+  });
+});
+
+afterAll(async () => {
+  await truncateOwnedFixtures();
+  await database.user.deleteMany({
+    where: { id: { in: [...fixtureUserIds, ...fixtureActorIds] } },
+  });
+});
+
+const truncateOwnedFixtures = async (): Promise<void> => {
+  await database.$executeRawUnsafe(
+    "TRUNCATE media_reference_events, media_references, upload_attempts, media_assets, publication_events, chapter_pages, chapters, work_tags, work_categories, categories, bookmarks, work_ratings, reading_progress, chapter_opens, works",
+  );
+};
+
+const createPageAsset = async (): Promise<string> => {
+  const asset = await database.mediaAsset.create({
+    data: {
+      mediaClass: "CHAPTER_PAGE",
+      scope: "ADMIN",
+      uploadedByUserId: chapterActorId,
+      relativeKey: `reader-${randomUUID()}`,
+      contentType: "image/webp",
+      byteLength: 100,
+      width: 10,
+      height: 10,
+      sha256: "a".repeat(64),
+      status: "AVAILABLE",
+      availableAt: new Date(),
+    },
+  });
+  return asset.id;
+};
+
+const createReader = async (): Promise<string> => {
+  const id = randomUUID();
+  fixtureUserIds.push(id);
+  await database.user.create({
+    data: {
+      id,
+      email: `reader-${id}@example.test`,
+      fullName: "Reader",
+      passwordHash: "test-hash",
+      role: "USER",
+      status: "ACTIVE",
+      emailVerifiedAt: new Date(),
+    },
+  });
+  return id;
+};
+
+const createEligibleWork = async (): Promise<{ id: string; slug: string }> => {
+  const work = await works.createWork({
+    title: "Reader Work",
+    slug: `reader-${randomUUID()}`,
+    type: "manga",
+    storyStatus: "ongoing",
+  });
+  fixtureActorIds.push(await prepareWorkForPublication(database, work.id));
+  await publications.publishWork(work.id, {
+    expectedVersion: 0,
+    targetState: "published",
+  });
+  return { id: work.id, slug: work.slug };
+};
+
+const createPublishedChapter = async (
+  workId: string,
+  number: number,
+  assetId: string,
+): Promise<{ id: string }> => {
+  const chapter = await chapters.createChapter(
+    workId,
+    {
+      number,
+      title: `Reader Chapter ${String(number)}`,
+      pages: [{ assetId }],
+    },
+    chapterActorId,
+  );
+  await publications.publishChapter(workId, chapter.id, {
+    expectedVersion: 0,
+    targetState: "published",
+  });
+  return { id: chapter.id };
+};
+
+describe("Reader queries with PostgreSQL", () => {
+  beforeEach(async () => {
+    await truncateOwnedFixtures();
+  });
+
+  it("finds an eligible Work and its eligible Chapter", async () => {
+    const work = await createEligibleWork();
+    const chapter = await createPublishedChapter(
+      work.id,
+      1,
+      await createPageAsset(),
+    );
+
+    const eligibleWork = await findReaderEligibleWork(database, work.slug);
+    expect(eligibleWork?.id).toBe(work.id);
+
+    const eligibleChapter = await findReaderEligibleChapter(
+      database,
+      work.id,
+      1,
+    );
+    expect(eligibleChapter?.id).toBe(chapter.id);
+    expect(eligibleChapter?.textContent).toBeNull();
+  });
+
+  it("does not find a Work or a Chapter that is not published", async () => {
+    const work = await createEligibleWork();
+    await createPublishedChapter(work.id, 1, await createPageAsset());
+    await publications.publishWork(work.id, {
+      expectedVersion: 1,
+      targetState: "draft",
+    });
+
+    expect(await findReaderEligibleWork(database, work.slug)).toBeNull();
+    expect(await findReaderEligibleChapter(database, work.id, 1)).toBeNull();
+  });
+
+  it("reads the ordered active pages of an eligible Chapter", async () => {
+    const work = await createEligibleWork();
+    const chapter = await createPublishedChapter(
+      work.id,
+      1,
+      await createPageAsset(),
+    );
+
+    const pages = await listReaderChapterPages(database, chapter.id);
+    expect(pages).toHaveLength(1);
+    expect(pages[0]?.mediaReferences[0]?.asset.width).toBe(10);
+    expect(pages[0]?.mediaReferences[0]?.asset.byteLength).toBe(100);
+  });
+
+  it("reads the eligible neighbours and skips a Chapter that is not eligible", async () => {
+    const work = await createEligibleWork();
+    await createPublishedChapter(work.id, 1, await createPageAsset());
+    await createPublishedChapter(work.id, 2, await createPageAsset());
+    const third = await createPublishedChapter(
+      work.id,
+      3,
+      await createPageAsset(),
+    );
+    await publications.publishChapter(work.id, third.id, {
+      expectedVersion: 1,
+      targetState: "draft",
+    });
+
+    const next = await findReaderNeighborChapter(database, work.id, 1, "next");
+    expect(next).toEqual({ number: 2, title: "Reader Chapter 2" });
+
+    const previous = await findReaderNeighborChapter(
+      database,
+      work.id,
+      2,
+      "previous",
+    );
+    expect(previous).toEqual({ number: 1, title: "Reader Chapter 1" });
+
+    const afterTheGap = await findReaderNeighborChapter(
+      database,
+      work.id,
+      2,
+      "next",
+    );
+    expect(afterTheGap).toBeNull();
+  });
+
+  it("reads the reader's own position and visit facts", async () => {
+    const work = await createEligibleWork();
+    const chapter = await createPublishedChapter(
+      work.id,
+      1,
+      await createPageAsset(),
+    );
+    const readerId = await createReader();
+    const visitId = randomUUID();
+
+    await database.readingProgress.create({
+      data: {
+        userId: readerId,
+        chapterId: chapter.id,
+        version: 1,
+        locator: {
+          kind: "illustrated",
+          pageId: randomUUID(),
+          assetId: randomUUID(),
+          offset: 0.5,
+        },
+        percentage: 42.5,
+        lastCommandId: randomUUID(),
+        lastCommandHash: "a".repeat(64),
+      },
+    });
+    await database.chapterOpen.create({
+      data: { userId: readerId, chapterId: chapter.id, visitId },
+    });
+
+    const progress = await findReaderProgress(database, readerId, chapter.id);
+    expect(progress?.version).toBe(1);
+    expect(progress?.percentage).toBe(42.5);
+    expect(progress?.acceptedOrder).toBeGreaterThan(0n);
+
+    const positions = await listReaderProgressByAcceptedOrder(
+      database,
+      readerId,
+      10,
+    );
+    expect(positions).toHaveLength(1);
+    expect(positions[0]?.chapterId).toBe(chapter.id);
+
+    const visit = await findReaderVisit(database, readerId, visitId);
+    expect(visit?.chapterId).toBe(chapter.id);
+    expect(visit?.occurredAt).toBeInstanceOf(Date);
+
+    expect(await findReaderVisit(database, readerId, randomUUID())).toBeNull();
+  });
+});

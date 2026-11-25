@@ -1,0 +1,10 @@
+{
+  "buildId": "UEipCe0eeO21ffQr3hm2_",
+  "clientReferenceManifest": "apps/web/.next/server/app/story/[id]/chapter/[chapterId]/page_client-reference-manifest.js",
+  "manifestSha256": "28d3fe206ce5bfc2997e40996923ea3e4a3c6acf7ec3fcb8d08a471485949190",
+  "forbiddenModuleNames": [],
+  "sourceManifestSha256": "6d6ad212b1611b5b6a52d6bf8f7128b3dc375e2655115445ef00e341e364a995",
+  "serverApiUrl": "http://127.0.0.1:4000/api/v1",
+  "canonicalSiteOrigin": "https://localhost:3107",
+  "actualBrowserOrigin": "http://localhost:3107"
+}

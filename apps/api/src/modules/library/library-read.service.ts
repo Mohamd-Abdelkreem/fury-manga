@@ -38,10 +38,18 @@ import {
   readLibraryTotals,
   type LibraryOwnedEntryRow,
 } from "./library.queries.js";
-import type { LibraryDatabase, LibrarySelection } from "./library.types.js";
+import type { ReaderResume } from "@fury/contracts";
+import type {
+  LibraryDatabase,
+  LibraryResumeProvider,
+  LibrarySelection,
+} from "./library.types.js";
 
 export class LibraryReadService {
-  constructor(private readonly database: LibraryDatabase) {}
+  constructor(
+    private readonly database: LibraryDatabase,
+    private readonly resumeProvider?: LibraryResumeProvider,
+  ) {}
 
   async getWorkStateBySlug(
     userId: string,
@@ -62,7 +70,8 @@ export class LibraryReadService {
       },
       { isolationLevel: Prisma.TransactionIsolationLevel.RepeatableRead },
     );
-    return state;
+    const result = await this.attachResumeToState(state, userId);
+    return result;
   }
 
   async getWorkStateById(
@@ -91,7 +100,8 @@ export class LibraryReadService {
       },
       { isolationLevel: Prisma.TransactionIsolationLevel.RepeatableRead },
     );
-    return state;
+    const result = await this.attachResumeToState(state, userId);
+    return result;
   }
 
   /**
@@ -153,7 +163,14 @@ export class LibraryReadService {
       },
       { isolationLevel: Prisma.TransactionIsolationLevel.RepeatableRead },
     );
-    return data;
+    const resumes = await this.readResumes(
+      userId,
+      data.items.map((item) => item.workId),
+    );
+    const items = data.items.map((item) =>
+      this.attachResume(item, resumes.get(item.workId) ?? null),
+    );
+    return { ...data, items };
   }
 
   /**
@@ -178,7 +195,14 @@ export class LibraryReadService {
       },
       { isolationLevel: Prisma.TransactionIsolationLevel.RepeatableRead },
     );
-    return summary;
+    const resumes = await this.readResumes(
+      userId,
+      summary.savedWorks.map((item) => item.workId),
+    );
+    const savedWorks = summary.savedWorks.map((item) =>
+      this.attachResume(item, resumes.get(item.workId) ?? null),
+    );
+    return { ...summary, savedWorks };
   }
 
   // Helper methods
@@ -189,6 +213,43 @@ export class LibraryReadService {
     sort: "default",
     page: 1,
   };
+
+  /**
+   * The caller's own resume results for the given Works, taken from the shared
+   * reader batch so every consumer projects the same authoritative state.
+   */
+  private async readResumes(
+    userId: string,
+    workIds: readonly string[],
+  ): Promise<ReadonlyMap<string, ReaderResume>> {
+    if (this.resumeProvider === undefined || workIds.length === 0) {
+      return new Map();
+    }
+    const resumes = await this.resumeProvider.listWorkResumes(userId, workIds);
+    return resumes;
+  }
+
+  private attachResume(
+    item: LibraryEntry,
+    resume: ReaderResume | null,
+  ): LibraryEntry {
+    if (resume === null) return item;
+    return { ...item, resume };
+  }
+
+  /**
+   * The caller's own resume result for one Work, taken from the shared reader
+   * batch so the Work detail agrees with the list and the dashboard summary.
+   */
+  private async attachResumeToState(
+    state: PersonalWorkState,
+    userId: string,
+  ): Promise<PersonalWorkState> {
+    const resumes = await this.readResumes(userId, [state.workId]);
+    const resume = resumes.get(state.workId);
+    if (resume === undefined) return state;
+    return { ...state, resume };
+  }
 
   private async assertCurrentOwner(
     transaction: Prisma.TransactionClient,

@@ -1,0 +1,4822 @@
+{
+  "reviewedHead": "413a50da1b423020da6fdc2e59da15f27dbb236c",
+  "reviewedBranch": "008-bookmarks-ratings-library",
+  "spec": "specs/007-protected-readers-progress",
+  "purpose": "Commit composition preview only; no staging or commits authorized or performed.",
+  "indexPathsAtReview": [],
+  "recommendedOrder": [
+    {
+      "title": "chore(workflow): align engineering handoffs and authorize P07 reader integration",
+      "wholeFiles": [
+        ".agents/skills/speckit-analyze/SKILL.md",
+        ".agents/skills/speckit-checklist/SKILL.md",
+        ".agents/skills/speckit-clarify/SKILL.md",
+        ".agents/skills/speckit-constitution/SKILL.md",
+        ".agents/skills/speckit-converge/SKILL.md",
+        ".agents/skills/speckit-implement/SKILL.md",
+        ".agents/skills/speckit-plan/SKILL.md",
+        ".agents/skills/speckit-specify/SKILL.md",
+        ".agents/skills/speckit-tasks/SKILL.md",
+        ".agents/skills/speckit-taskstoissues/SKILL.md",
+        ".minimax/skills/speckit-analyze/SKILL.md",
+        ".minimax/skills/speckit-checklist/SKILL.md",
+        ".minimax/skills/speckit-clarify/SKILL.md",
+        ".minimax/skills/speckit-constitution/SKILL.md",
+        ".minimax/skills/speckit-converge/SKILL.md",
+        ".minimax/skills/speckit-implement/SKILL.md",
+        ".minimax/skills/speckit-plan/SKILL.md",
+        ".minimax/skills/speckit-specify/SKILL.md",
+        ".minimax/skills/speckit-tasks/SKILL.md",
+        ".minimax/skills/speckit-taskstoissues/SKILL.md",
+        ".specify/memory/constitution.md",
+        ".specify/templates/checklist-template.md",
+        ".specify/templates/overrides/checklist-template.md",
+        ".specify/templates/overrides/plan-template.md",
+        ".specify/templates/overrides/spec-template.md",
+        ".specify/templates/overrides/tasks-template.md",
+        ".specify/templates/plan-template.md",
+        ".specify/templates/spec-template.md",
+        ".specify/templates/tasks-template.md",
+        "AGENTS.md",
+        "docs/design/design-system.md",
+        "docs/engineering/README.md",
+        "docs/engineering/api-contracts.md",
+        "docs/engineering/backend-standard.md",
+        "docs/engineering/code-review.md",
+        "docs/engineering/code-style.md",
+        "docs/engineering/data-patterns.md",
+        "docs/engineering/frontend-standard.md",
+        "docs/engineering/integration-walkthrough.md",
+        "docs/engineering/security.md",
+        "docs/engineering/testing.md",
+        "docs/workflow/application-audit-prompt.md",
+        "docs/workflow/implementation-handoff.md",
+        "docs/workflow/operating-policy.md",
+        "docs/workflow/prompts.md",
+        "docs/workflow/speckit-prompts.txt"
+      ],
+      "additionalIndexHunk": "output/verification/p07-commit-review/governance-readme.patch",
+      "note": "Existing governance work, including the 2.5.0/2.6.0 constitution and exact P07 presentation exception. README requires only the authorization hunk here; other README changes belong to the next commit."
+    },
+    {
+      "title": "feat(reader): add protected reading, progress and canonical resume",
+      "wholeFiles": [
+        "PROJECT_REFERENCE.md",
+        "README.md",
+        "apps/api/src/app.ts",
+        "apps/api/src/content.integration.test.ts",
+        "apps/api/src/infrastructure/logger/request-sanitizer.ts",
+        "apps/api/src/infrastructure/openapi/openapi.test.ts",
+        "apps/api/src/infrastructure/openapi/openapi.ts",
+        "apps/api/src/library.integration.test.ts",
+        "apps/api/src/middlewares/forbid-request-body.middleware.ts",
+        "apps/api/src/middlewares/index.ts",
+        "apps/api/src/middlewares/rate-limit.middleware.ts",
+        "apps/api/src/modules/content/category-management.integration.test.ts",
+        "apps/api/src/modules/content/content-management.integration.test.ts",
+        "apps/api/src/modules/content/content.queries.ts",
+        "apps/api/src/modules/content/index.ts",
+        "apps/api/src/modules/content/public-content.integration.test.ts",
+        "apps/api/src/modules/content/publication-management.integration.test.ts",
+        "apps/api/src/modules/content/work-management.integration.test.ts",
+        "apps/api/src/modules/index.ts",
+        "apps/api/src/modules/library/library-read.integration.test.ts",
+        "apps/api/src/modules/library/library-read.service.ts",
+        "apps/api/src/modules/library/library.mapper.ts",
+        "apps/api/src/modules/library/library.routes.ts",
+        "apps/api/src/modules/library/library.service.integration.test.ts",
+        "apps/api/src/modules/library/library.types.ts",
+        "apps/api/src/modules/media/media.reconcile.integration.test.ts",
+        "apps/api/src/modules/media/media.service.integration.test.ts",
+        "apps/api/src/modules/reader/chapter-opens.integration.test.ts",
+        "apps/api/src/modules/reader/chapter-opens.service.ts",
+        "apps/api/src/modules/reader/dto/reader.dto.ts",
+        "apps/api/src/modules/reader/index.ts",
+        "apps/api/src/modules/reader/reader-content.integration.test.ts",
+        "apps/api/src/modules/reader/reader-content.service.ts",
+        "apps/api/src/modules/reader/reader-media.integration.test.ts",
+        "apps/api/src/modules/reader/reader.controller.ts",
+        "apps/api/src/modules/reader/reader.errors.ts",
+        "apps/api/src/modules/reader/reader.integration.test.ts",
+        "apps/api/src/modules/reader/reader.mapper.test.ts",
+        "apps/api/src/modules/reader/reader.mapper.ts",
+        "apps/api/src/modules/reader/reader.queries.integration.test.ts",
+        "apps/api/src/modules/reader/reader.queries.ts",
+        "apps/api/src/modules/reader/reader.routes.ts",
+        "apps/api/src/modules/reader/reader.rules.test.ts",
+        "apps/api/src/modules/reader/reader.rules.ts",
+        "apps/api/src/modules/reader/reader.types.ts",
+        "apps/api/src/modules/reader/reading-progress.integration.test.ts",
+        "apps/api/src/modules/reader/reading-progress.service.ts",
+        "apps/api/src/router.ts",
+        "apps/web/src/app/story/[id]/chapter/[chapterId]/page.module.css",
+        "apps/web/src/app/story/[id]/chapter/[chapterId]/page.test.tsx",
+        "apps/web/src/app/story/[id]/chapter/[chapterId]/page.tsx",
+        "apps/web/src/features/auth/utils/safe-return-path.test.ts",
+        "apps/web/src/features/auth/utils/safe-return-path.ts",
+        "apps/web/src/features/content/components/ChapterContentRenderer.test.tsx",
+        "apps/web/src/features/content/components/ChapterContentRenderer.tsx",
+        "apps/web/src/features/content/components/StructuredTextContent.tsx",
+        "apps/web/src/features/content/hooks/progressive-image-resources.test.ts",
+        "apps/web/src/features/content/hooks/progressive-image-resources.ts",
+        "apps/web/src/features/content/hooks/use-progressive-chapter-images.ts",
+        "apps/web/src/features/content/hooks/use-progressive-images.test.tsx",
+        "apps/web/src/features/content/hooks/use-progressive-images.ts",
+        "apps/web/src/features/library/components/LibraryScreen/LibraryCard.tsx",
+        "apps/web/src/features/library/components/LibraryScreen/LibraryScreen.test.tsx",
+        "apps/web/src/features/library/model/library.state.test.ts",
+        "apps/web/src/features/library/model/library.state.ts",
+        "apps/web/src/features/reader/api/reader.api.test.ts",
+        "apps/web/src/features/reader/api/reader.api.ts",
+        "apps/web/src/features/reader/components/ChapterReaderScreen.tsx",
+        "apps/web/src/features/reader/components/IllustratedChapterReader.module.css",
+        "apps/web/src/features/reader/components/IllustratedChapterReader.test.tsx",
+        "apps/web/src/features/reader/components/IllustratedChapterReader.tsx",
+        "apps/web/src/features/reader/components/ReaderChapterSelect.test.tsx",
+        "apps/web/src/features/reader/components/ReaderChapterSelect.tsx",
+        "apps/web/src/features/reader/components/ReaderSaveFeedback.test.tsx",
+        "apps/web/src/features/reader/components/ReaderSaveFeedback.tsx",
+        "apps/web/src/features/reader/components/ReaderSelect.tsx",
+        "apps/web/src/features/reader/components/WorkResume.test.tsx",
+        "apps/web/src/features/reader/components/WorkResume.tsx",
+        "apps/web/src/features/reader/hooks/reader.hooks.test.tsx",
+        "apps/web/src/features/reader/hooks/reader.hooks.ts",
+        "apps/web/src/features/reader/hooks/use-reader-images.test.tsx",
+        "apps/web/src/features/reader/hooks/use-reader-images.ts",
+        "apps/web/src/features/reader/hooks/use-reader-progress.test.tsx",
+        "apps/web/src/features/reader/hooks/use-reader-progress.ts",
+        "apps/web/src/features/reader/hooks/use-text-reader-position.test.tsx",
+        "apps/web/src/features/reader/hooks/use-text-reader-position.ts",
+        "apps/web/src/features/reader/model/reader-access.test.ts",
+        "apps/web/src/features/reader/model/reader-access.ts",
+        "apps/web/src/features/reader/model/reader-position.test.ts",
+        "apps/web/src/features/reader/model/reader-position.ts",
+        "apps/web/src/features/reader/model/reader-progress.test.ts",
+        "apps/web/src/features/reader/model/reader-progress.ts",
+        "apps/web/src/features/reader/model/reader.errors.ts",
+        "apps/web/src/features/reader/model/reader.keys.ts",
+        "apps/web/src/features/reader/model/reader.preferences.ts",
+        "apps/web/src/features/reader/model/reader.presentation.test.ts",
+        "apps/web/src/features/reader/model/reader.presentation.ts",
+        "apps/web/src/features/story/components/ChapterList/ChapterList.test.tsx",
+        "apps/web/src/features/story/components/ChapterList/ChapterList.tsx",
+        "apps/web/src/features/story/routing.test.tsx",
+        "apps/web/src/features/text-stories/components/TextChapterReader/TextChapterReader.test.tsx",
+        "apps/web/src/features/text-stories/components/TextChapterReader/TextChapterReader.tsx",
+        "apps/web/src/features/text-stories/components/TextWorkDetails/TextWorkDetails.test.tsx",
+        "apps/web/src/features/text-stories/data/textStories.ts",
+        "apps/web/src/features/workspace/components/DashboardOverview/DashboardOverview.tsx",
+        "apps/web/src/services/api/api-client.test.ts",
+        "apps/web/src/services/api/api-client.ts",
+        "docs/product/implementation-status.md",
+        "output/playwright/p07-admin-create.cjs",
+        "output/playwright/p07-admin-created.json",
+        "output/playwright/p07-after-detail-actions-narrow.png",
+        "output/playwright/p07-after-detail-narrow.png",
+        "output/playwright/p07-after-detail-wide.png",
+        "output/playwright/p07-after-reader-narrow.png",
+        "output/playwright/p07-after-reader-wide.png",
+        "output/playwright/p07-before-detail-narrow.png",
+        "output/playwright/p07-before-detail-wide.png",
+        "output/playwright/p07-before-reader-narrow.png",
+        "output/playwright/p07-before-reader-wide.png",
+        "output/playwright/p07-before.cjs",
+        "output/playwright/p07-constrained.cjs",
+        "output/playwright/p07-display-error.png",
+        "output/playwright/p07-final-visuals.cjs",
+        "output/playwright/p07-fixture-control.mjs",
+        "output/playwright/p07-fixture.json",
+        "output/playwright/p07-global-rate-limit.cjs",
+        "output/playwright/p07-journeys-a.cjs",
+        "output/playwright/p07-journeys-b.cjs",
+        "output/playwright/p07-journeys-c.cjs",
+        "output/playwright/p07-journeys-d.cjs",
+        "output/playwright/p07-journeys-e.cjs",
+        "output/playwright/p07-measure.cjs",
+        "output/playwright/p07-moving-frame-0.png",
+        "output/playwright/p07-moving-frame-1.png",
+        "output/playwright/p07-moving-frame-2.png",
+        "output/playwright/p07-moving-frame-3.png",
+        "output/playwright/p07-native-browser.json",
+        "output/playwright/p07-ordinary.cjs",
+        "output/playwright/p07-phase18-admin-create.cjs",
+        "output/playwright/p07-phase18-admin-created.json",
+        "output/playwright/p07-phase18-admin-preview.cjs",
+        "output/playwright/p07-phase18-after-detail-narrow.png",
+        "output/playwright/p07-phase18-after-detail-wide.png",
+        "output/playwright/p07-phase18-after-reader-narrow.png",
+        "output/playwright/p07-phase18-after-reader-wide.png",
+        "output/playwright/p07-phase18-browser.json",
+        "output/playwright/p07-phase18-byte-fixture.mjs",
+        "output/playwright/p07-phase18-constrained.cjs",
+        "output/playwright/p07-phase18-control.mjs",
+        "output/playwright/p07-phase18-display-error.png",
+        "output/playwright/p07-phase18-final-visuals.cjs",
+        "output/playwright/p07-phase18-fixture-control.mjs",
+        "output/playwright/p07-phase18-fixture.json",
+        "output/playwright/p07-phase18-global-rate-limit.cjs",
+        "output/playwright/p07-phase18-headless-browser.json",
+        "output/playwright/p07-phase18-journeys-a.cjs",
+        "output/playwright/p07-phase18-journeys-b.cjs",
+        "output/playwright/p07-phase18-journeys-b1.cjs",
+        "output/playwright/p07-phase18-journeys-b2.cjs",
+        "output/playwright/p07-phase18-journeys-c.cjs",
+        "output/playwright/p07-phase18-journeys-d.cjs",
+        "output/playwright/p07-phase18-journeys-e.cjs",
+        "output/playwright/p07-phase18-measure.cjs",
+        "output/playwright/p07-phase18-moving-frame-0.png",
+        "output/playwright/p07-phase18-moving-frame-1.png",
+        "output/playwright/p07-phase18-moving-frame-2.png",
+        "output/playwright/p07-phase18-moving-frame-3.png",
+        "output/playwright/p07-phase18-new-cases.cjs",
+        "output/playwright/p07-phase18-ordinary.cjs",
+        "output/playwright/p07-phase18-proof-server.mjs",
+        "output/playwright/p07-phase18-reader-import-graph.json",
+        "output/playwright/p07-phase18-single-still-0.png",
+        "output/playwright/p07-phase18-single-still-1.png",
+        "output/playwright/p07-phase18-single-still-2.png",
+        "output/playwright/p07-phase18-still-frame-0.png",
+        "output/playwright/p07-phase18-still-frame-1.png",
+        "output/playwright/p07-phase18-still-frame-2.png",
+        "output/playwright/p07-phase18-switch-reader-a.cjs",
+        "output/playwright/p07-phase18-switch-reader-b.cjs",
+        "output/playwright/p07-phase18-visits.cjs",
+        "output/playwright/p07-phase19-admin-create.cjs",
+        "output/playwright/p07-phase19-admin-created.json",
+        "output/playwright/p07-phase19-admin-preview.cjs",
+        "output/playwright/p07-phase19-after-detail-narrow.png",
+        "output/playwright/p07-phase19-after-detail-wide.png",
+        "output/playwright/p07-phase19-after-reader-narrow.png",
+        "output/playwright/p07-phase19-after-reader-wide.png",
+        "output/playwright/p07-phase19-binding.cjs",
+        "output/playwright/p07-phase19-byte-fixture.mjs",
+        "output/playwright/p07-phase19-constrained.cjs",
+        "output/playwright/p07-phase19-control.mjs",
+        "output/playwright/p07-phase19-display-error.png",
+        "output/playwright/p07-phase19-fallback.cjs",
+        "output/playwright/p07-phase19-final-visuals.cjs",
+        "output/playwright/p07-phase19-fixture-control.mjs",
+        "output/playwright/p07-phase19-fixture.json",
+        "output/playwright/p07-phase19-global-rate-limit.cjs",
+        "output/playwright/p07-phase19-journeys-a.cjs",
+        "output/playwright/p07-phase19-journeys-b1.cjs",
+        "output/playwright/p07-phase19-journeys-b2.cjs",
+        "output/playwright/p07-phase19-journeys-c.cjs",
+        "output/playwright/p07-phase19-journeys-d.cjs",
+        "output/playwright/p07-phase19-journeys-e.cjs",
+        "output/playwright/p07-phase19-measure.cjs",
+        "output/playwright/p07-phase19-moving-frame-0.png",
+        "output/playwright/p07-phase19-moving-frame-1.png",
+        "output/playwright/p07-phase19-moving-frame-2.png",
+        "output/playwright/p07-phase19-moving-frame-3.png",
+        "output/playwright/p07-phase19-new-cases.cjs",
+        "output/playwright/p07-phase19-ordinary.cjs",
+        "output/playwright/p07-phase19-prepare-restore.cjs",
+        "output/playwright/p07-phase19-proof-server.mjs",
+        "output/playwright/p07-phase19-reader-import-graph.json",
+        "output/playwright/p07-phase19-single-still-0.png",
+        "output/playwright/p07-phase19-single-still-1.png",
+        "output/playwright/p07-phase19-single-still-2.png",
+        "output/playwright/p07-phase19-still-frame-0.png",
+        "output/playwright/p07-phase19-still-frame-1.png",
+        "output/playwright/p07-phase19-still-frame-2.png",
+        "output/playwright/p07-phase19-switch-reader-a.cjs",
+        "output/playwright/p07-phase19-switch-reader-b.cjs",
+        "output/playwright/p07-phase19-visits.cjs",
+        "output/playwright/p07-phase20-admin-create.cjs",
+        "output/playwright/p07-phase20-admin-created.json",
+        "output/playwright/p07-phase20-admin-preview.cjs",
+        "output/playwright/p07-phase20-after-detail-narrow.png",
+        "output/playwright/p07-phase20-after-detail-wide.png",
+        "output/playwright/p07-phase20-after-reader-narrow.png",
+        "output/playwright/p07-phase20-after-reader-wide.png",
+        "output/playwright/p07-phase20-binding.cjs",
+        "output/playwright/p07-phase20-bootstrap.cjs",
+        "output/playwright/p07-phase20-byte-fixture.mjs",
+        "output/playwright/p07-phase20-constrained.cjs",
+        "output/playwright/p07-phase20-control.mjs",
+        "output/playwright/p07-phase20-display-error.png",
+        "output/playwright/p07-phase20-duplicate.cjs",
+        "output/playwright/p07-phase20-fallback.cjs",
+        "output/playwright/p07-phase20-final-visuals.cjs",
+        "output/playwright/p07-phase20-fixture-control.mjs",
+        "output/playwright/p07-phase20-fixture.json",
+        "output/playwright/p07-phase20-global-rate-limit.cjs",
+        "output/playwright/p07-phase20-inspect-reader.cjs",
+        "output/playwright/p07-phase20-journeys-a.cjs",
+        "output/playwright/p07-phase20-journeys-b1.cjs",
+        "output/playwright/p07-phase20-journeys-b2.cjs",
+        "output/playwright/p07-phase20-journeys-c.cjs",
+        "output/playwright/p07-phase20-journeys-d.cjs",
+        "output/playwright/p07-phase20-journeys-e.cjs",
+        "output/playwright/p07-phase20-login-reader.cjs",
+        "output/playwright/p07-phase20-measure.cjs",
+        "output/playwright/p07-phase20-moving-frame-0.png",
+        "output/playwright/p07-phase20-moving-frame-1.png",
+        "output/playwright/p07-phase20-moving-frame-2.png",
+        "output/playwright/p07-phase20-moving-frame-3.png",
+        "output/playwright/p07-phase20-new-cases.cjs",
+        "output/playwright/p07-phase20-ordinary.cjs",
+        "output/playwright/p07-phase20-pace.cjs",
+        "output/playwright/p07-phase20-prepare-restore.cjs",
+        "output/playwright/p07-phase20-proof-server.mjs",
+        "output/playwright/p07-phase20-reflow.cjs",
+        "output/playwright/p07-phase20-reflow.png",
+        "output/playwright/p07-phase20-run.py",
+        "output/playwright/p07-phase20-single-still-0.png",
+        "output/playwright/p07-phase20-single-still-1.png",
+        "output/playwright/p07-phase20-single-still-2.png",
+        "output/playwright/p07-phase20-still-frame-0.png",
+        "output/playwright/p07-phase20-still-frame-1.png",
+        "output/playwright/p07-phase20-still-frame-2.png",
+        "output/playwright/p07-phase20-switch-reader-a.cjs",
+        "output/playwright/p07-phase20-switch-reader-b.cjs",
+        "output/playwright/p07-phase20-visits.cjs",
+        "output/playwright/p07-proof-server.mjs",
+        "output/playwright/p07-reader-import-graph.json",
+        "output/playwright/p07-single-still-0.png",
+        "output/playwright/p07-single-still-1.png",
+        "output/playwright/p07-single-still-2.png",
+        "output/playwright/p07-still-frame-0.png",
+        "output/playwright/p07-still-frame-1.png",
+        "output/playwright/p07-still-frame-2.png",
+        "output/verification/p07-phase17/build-identity.json",
+        "output/verification/p07-phase17/doc-references.json",
+        "output/verification/p07-phase17/format.log",
+        "output/verification/p07-phase17/route-smoke.log",
+        "output/verification/p07-phase17/seed-5204.log",
+        "output/verification/p07-phase17/seed-5205.log",
+        "output/verification/p07-phase17/seed-5206.log",
+        "output/verification/p07-phase17/seed-5207.log",
+        "output/verification/p07-phase17/seed-5208.log",
+        "output/verification/p07-phase17/source-manifest.json",
+        "output/verification/p07-phase17/verify.log",
+        "output/verification/p07-phase18/admin-remount.log",
+        "output/verification/p07-phase18/browser-results.json",
+        "output/verification/p07-phase18/build-identity.json",
+        "output/verification/p07-phase18/final-persisted-state.json",
+        "output/verification/p07-phase18/format-check.log",
+        "output/verification/p07-phase18/journey-e-rate-limit-diagnostic.log",
+        "output/verification/p07-phase18/route-smoke.log",
+        "output/verification/p07-phase18/seed-6204.log",
+        "output/verification/p07-phase18/seed-6205.log",
+        "output/verification/p07-phase18/seed-6206.log",
+        "output/verification/p07-phase18/seed-6207.log",
+        "output/verification/p07-phase18/seed-6208.log",
+        "output/verification/p07-phase18/seed-6404.log",
+        "output/verification/p07-phase18/seed-6405.log",
+        "output/verification/p07-phase18/seed-6406.log",
+        "output/verification/p07-phase18/seed-6407.log",
+        "output/verification/p07-phase18/seed-6408.log",
+        "output/verification/p07-phase18/seed-7404.log",
+        "output/verification/p07-phase18/seed-7405.log",
+        "output/verification/p07-phase18/seed-7406.log",
+        "output/verification/p07-phase18/seed-7407.log",
+        "output/verification/p07-phase18/seed-7408.log",
+        "output/verification/p07-phase18/seed-8404.log",
+        "output/verification/p07-phase18/seed-8405.log",
+        "output/verification/p07-phase18/seed-8406.log",
+        "output/verification/p07-phase18/seed-8407.log",
+        "output/verification/p07-phase18/seed-8408.log",
+        "output/verification/p07-phase18/source-manifest.json",
+        "output/verification/p07-phase18/source-reservation-green.log",
+        "output/verification/p07-phase18/source-reservation-red.log",
+        "output/verification/p07-phase18/verify.log",
+        "output/verification/p07-phase19/admin-create-result.log",
+        "output/verification/p07-phase19/admin-preview-result.log",
+        "output/verification/p07-phase19/binding-result.log",
+        "output/verification/p07-phase19/browser-build-static-hashes.json",
+        "output/verification/p07-phase19/browser-console.log",
+        "output/verification/p07-phase19/browser-results.json",
+        "output/verification/p07-phase19/build-identity.json",
+        "output/verification/p07-phase19/completion-check.json",
+        "output/verification/p07-phase19/constrained-result.log",
+        "output/verification/p07-phase19/fallback-overlapping-harness-diagnostic.log",
+        "output/verification/p07-phase19/fallback-result.log",
+        "output/verification/p07-phase19/final-build-comparison.json",
+        "output/verification/p07-phase19/final-persisted-state.json",
+        "output/verification/p07-phase19/final-visuals-rate-limit-diagnostic.log",
+        "output/verification/p07-phase19/final-visuals-result.log",
+        "output/verification/p07-phase19/final-visuals-resume-precondition-diagnostic.log",
+        "output/verification/p07-phase19/global-rate-limit-result.log",
+        "output/verification/p07-phase19/journeys-a-result.log",
+        "output/verification/p07-phase19/journeys-b1-result.log",
+        "output/verification/p07-phase19/journeys-b2-result.log",
+        "output/verification/p07-phase19/journeys-c-result.log",
+        "output/verification/p07-phase19/journeys-d-result.log",
+        "output/verification/p07-phase19/journeys-e-result.log",
+        "output/verification/p07-phase19/new-cases-actor-precondition-diagnostic.log",
+        "output/verification/p07-phase19/new-cases-rate-limit-diagnostic.log",
+        "output/verification/p07-phase19/new-cases-rate-limit-state.log",
+        "output/verification/p07-phase19/new-cases-result.log",
+        "output/verification/p07-phase19/ordinary-result.log",
+        "output/verification/p07-phase19/p07-final-lint.log",
+        "output/verification/p07-phase19/p07-final-race.log",
+        "output/verification/p07-phase19/p07-final-types.log",
+        "output/verification/p07-phase19/p07-phase19-byte-fixture.log",
+        "output/verification/p07-phase19/p07-phase19-migrate.log",
+        "output/verification/p07-phase19/p07-phase19-routes-complete.log",
+        "output/verification/p07-phase19/p07-phase19-routes.log",
+        "output/verification/p07-phase19/p07-phase19-verify-complete.log",
+        "output/verification/p07-phase19/p07-phase19-verify-final.log",
+        "output/verification/p07-phase19/p07-phase19-verify.log",
+        "output/verification/p07-phase19/p07-route-cleanup.log",
+        "output/verification/p07-phase19/p07-t099-integration.log",
+        "output/verification/p07-phase19/p07-t099-red-before.log",
+        "output/verification/p07-phase19/p07-web-final-seed9404.log",
+        "output/verification/p07-phase19/p07-web-final-seed9405.log",
+        "output/verification/p07-phase19/p07-web-final-seed9406.log",
+        "output/verification/p07-phase19/p07-web-final-seed9407.log",
+        "output/verification/p07-phase19/p07-web-final-seed9408.log",
+        "output/verification/p07-phase19/p07-web-lint.log",
+        "output/verification/p07-phase19/p07-web-seed9404.log",
+        "output/verification/p07-phase19/p07-web-seed9405.log",
+        "output/verification/p07-phase19/p07-web-seed9406.log",
+        "output/verification/p07-phase19/p07-web-seed9407.log",
+        "output/verification/p07-phase19/p07-web-seed9408.log",
+        "output/verification/p07-phase19/p07-web-types.log",
+        "output/verification/p07-phase19/preservation.json",
+        "output/verification/p07-phase19/source-manifest.json",
+        "output/verification/p07-phase19/visits-result.log",
+        "output/verification/p07-phase20/admin-create-result.log",
+        "output/verification/p07-phase20/admin-preview-result.log",
+        "output/verification/p07-phase20/binding-result.log",
+        "output/verification/p07-phase20/bootstrap-result.attempt1.log",
+        "output/verification/p07-phase20/bootstrap-result.log",
+        "output/verification/p07-phase20/browser-build-2.log",
+        "output/verification/p07-phase20/browser-build-static-hashes.json",
+        "output/verification/p07-phase20/browser-build.log",
+        "output/verification/p07-phase20/browser-close.log",
+        "output/verification/p07-phase20/browser-current.log",
+        "output/verification/p07-phase20/browser-results.json",
+        "output/verification/p07-phase20/byte-fixture.log",
+        "output/verification/p07-phase20/cleanup.json",
+        "output/verification/p07-phase20/cleanup.log",
+        "output/verification/p07-phase20/cli-browser-close.log",
+        "output/verification/p07-phase20/closeout-format-check.log",
+        "output/verification/p07-phase20/closeout-format.log",
+        "output/verification/p07-phase20/completion-check.json",
+        "output/verification/p07-phase20/completion-format.log",
+        "output/verification/p07-phase20/constrained-result.log",
+        "output/verification/p07-phase20/control.log",
+        "output/verification/p07-phase20/corrections.log",
+        "output/verification/p07-phase20/duplicate-result.attempt1.log",
+        "output/verification/p07-phase20/duplicate-result.log",
+        "output/verification/p07-phase20/e-current.log",
+        "output/verification/p07-phase20/evidence-format.log",
+        "output/verification/p07-phase20/fallback-current.log",
+        "output/verification/p07-phase20/fallback-precondition.log",
+        "output/verification/p07-phase20/fallback-result.attempt1.log",
+        "output/verification/p07-phase20/fallback-result.attempt2.log",
+        "output/verification/p07-phase20/fallback-result.attempt3.log",
+        "output/verification/p07-phase20/fallback-result.log",
+        "output/verification/p07-phase20/final-build-comparison.json",
+        "output/verification/p07-phase20/final-docs-check.log",
+        "output/verification/p07-phase20/final-harness-format.log",
+        "output/verification/p07-phase20/final-lint.log",
+        "output/verification/p07-phase20/final-persisted-state.json",
+        "output/verification/p07-phase20/final-seed-10411.log",
+        "output/verification/p07-phase20/final-seed-10412.log",
+        "output/verification/p07-phase20/final-seed-10413.log",
+        "output/verification/p07-phase20/final-seed-10414.log",
+        "output/verification/p07-phase20/final-seed-10415.log",
+        "output/verification/p07-phase20/final-types.log",
+        "output/verification/p07-phase20/final-visuals-result.log",
+        "output/verification/p07-phase20/focused.log",
+        "output/verification/p07-phase20/format.log",
+        "output/verification/p07-phase20/global-rate-limit-result.log",
+        "output/verification/p07-phase20/harness-format.log",
+        "output/verification/p07-phase20/inspect-reader-result.log",
+        "output/verification/p07-phase20/journeys-a-result.attempt1.log",
+        "output/verification/p07-phase20/journeys-a-result.log",
+        "output/verification/p07-phase20/journeys-b1-result.log",
+        "output/verification/p07-phase20/journeys-b2-result.log",
+        "output/verification/p07-phase20/journeys-c-result.attempt1.log",
+        "output/verification/p07-phase20/journeys-c-result.log",
+        "output/verification/p07-phase20/journeys-d-result.log",
+        "output/verification/p07-phase20/journeys-e-result.attempt1.log",
+        "output/verification/p07-phase20/journeys-e-result.log",
+        "output/verification/p07-phase20/lint.log",
+        "output/verification/p07-phase20/login-reader-result.attempt1.log",
+        "output/verification/p07-phase20/login-reader-result.attempt2.log",
+        "output/verification/p07-phase20/login-reader-result.attempt3.log",
+        "output/verification/p07-phase20/login-reader-result.attempt4.log",
+        "output/verification/p07-phase20/login-reader-result.attempt5.log",
+        "output/verification/p07-phase20/login-reader-result.log",
+        "output/verification/p07-phase20/matrix-10.log",
+        "output/verification/p07-phase20/matrix-11.log",
+        "output/verification/p07-phase20/matrix-12.log",
+        "output/verification/p07-phase20/matrix-2.log",
+        "output/verification/p07-phase20/matrix-3.log",
+        "output/verification/p07-phase20/matrix-4.log",
+        "output/verification/p07-phase20/matrix-5.log",
+        "output/verification/p07-phase20/matrix-6.log",
+        "output/verification/p07-phase20/matrix-7.log",
+        "output/verification/p07-phase20/matrix-8.log",
+        "output/verification/p07-phase20/matrix-9.log",
+        "output/verification/p07-phase20/matrix-current.log",
+        "output/verification/p07-phase20/matrix.log",
+        "output/verification/p07-phase20/measure-result.attempt1.log",
+        "output/verification/p07-phase20/measure-result.log",
+        "output/verification/p07-phase20/migrate.log",
+        "output/verification/p07-phase20/migration-identities.log",
+        "output/verification/p07-phase20/native-attach.log",
+        "output/verification/p07-phase20/native-chrome-final.log",
+        "output/verification/p07-phase20/native-chrome.log",
+        "output/verification/p07-phase20/native-detach.log",
+        "output/verification/p07-phase20/native-final-attach.log",
+        "output/verification/p07-phase20/new-cases-result.log",
+        "output/verification/p07-phase20/ordinary-result.log",
+        "output/verification/p07-phase20/pace-result.attempt1.log",
+        "output/verification/p07-phase20/pace-result.attempt10.log",
+        "output/verification/p07-phase20/pace-result.attempt11.log",
+        "output/verification/p07-phase20/pace-result.attempt12.log",
+        "output/verification/p07-phase20/pace-result.attempt13.log",
+        "output/verification/p07-phase20/pace-result.attempt14.log",
+        "output/verification/p07-phase20/pace-result.attempt15.log",
+        "output/verification/p07-phase20/pace-result.attempt16.log",
+        "output/verification/p07-phase20/pace-result.attempt17.log",
+        "output/verification/p07-phase20/pace-result.attempt18.log",
+        "output/verification/p07-phase20/pace-result.attempt19.log",
+        "output/verification/p07-phase20/pace-result.attempt2.log",
+        "output/verification/p07-phase20/pace-result.attempt20.log",
+        "output/verification/p07-phase20/pace-result.attempt21.log",
+        "output/verification/p07-phase20/pace-result.attempt22.log",
+        "output/verification/p07-phase20/pace-result.attempt23.log",
+        "output/verification/p07-phase20/pace-result.attempt24.log",
+        "output/verification/p07-phase20/pace-result.attempt25.log",
+        "output/verification/p07-phase20/pace-result.attempt26.log",
+        "output/verification/p07-phase20/pace-result.attempt27.log",
+        "output/verification/p07-phase20/pace-result.attempt28.log",
+        "output/verification/p07-phase20/pace-result.attempt29.log",
+        "output/verification/p07-phase20/pace-result.attempt3.log",
+        "output/verification/p07-phase20/pace-result.attempt30.log",
+        "output/verification/p07-phase20/pace-result.attempt31.log",
+        "output/verification/p07-phase20/pace-result.attempt32.log",
+        "output/verification/p07-phase20/pace-result.attempt4.log",
+        "output/verification/p07-phase20/pace-result.attempt5.log",
+        "output/verification/p07-phase20/pace-result.attempt6.log",
+        "output/verification/p07-phase20/pace-result.attempt7.log",
+        "output/verification/p07-phase20/pace-result.attempt8.log",
+        "output/verification/p07-phase20/pace-result.attempt9.log",
+        "output/verification/p07-phase20/pace-result.log",
+        "output/verification/p07-phase20/pending-resize-format.log",
+        "output/verification/p07-phase20/pending-resize.log",
+        "output/verification/p07-phase20/persisted.log",
+        "output/verification/p07-phase20/prepare-restore-result.attempt1.log",
+        "output/verification/p07-phase20/prepare-restore-result.log",
+        "output/verification/p07-phase20/preservation.json",
+        "output/verification/p07-phase20/proof-server.log",
+        "output/verification/p07-phase20/protected-manifest.json",
+        "output/verification/p07-phase20/reflow-result.attempt1.log",
+        "output/verification/p07-phase20/reflow-result.attempt2.log",
+        "output/verification/p07-phase20/reflow-result.log",
+        "output/verification/p07-phase20/routes-final-build.log",
+        "output/verification/p07-phase20/routes-final.log",
+        "output/verification/p07-phase20/routes.log",
+        "output/verification/p07-phase20/seed-10401.log",
+        "output/verification/p07-phase20/seed-10402.log",
+        "output/verification/p07-phase20/seed-10403.log",
+        "output/verification/p07-phase20/seed-10404.log",
+        "output/verification/p07-phase20/seed-10405.log",
+        "output/verification/p07-phase20/source-manifest.json",
+        "output/verification/p07-phase20/types.log",
+        "output/verification/p07-phase20/verify-final-2.log",
+        "output/verification/p07-phase20/verify-final-3.log",
+        "output/verification/p07-phase20/verify-final-4.log",
+        "output/verification/p07-phase20/verify-final.log",
+        "output/verification/p07-phase20/verify.log",
+        "output/verification/p07-phase20/visits-result.attempt1.log",
+        "output/verification/p07-phase20/visits-result.attempt2.log",
+        "output/verification/p07-phase20/visits-result.log",
+        "output/verification/p07-phase20/web-final-build.log",
+        "output/verification/p07-phase20/web-final.log",
+        "output/verification/p07-phase20/web.log",
+        "packages/contracts/src/index.ts",
+        "packages/contracts/src/library/library.schema.ts",
+        "packages/contracts/src/reader/reader.schema.test.ts",
+        "packages/contracts/src/reader/reader.schema.ts",
+        "packages/database/prisma/migrations/20261104000000_protected_readers_progress/migration.sql",
+        "packages/database/prisma/migrations/20261115000000_reader_locator_checks/migration.sql",
+        "packages/database/prisma/schema.prisma",
+        "packages/database/tests/integration/chapter-upgrade.integration.test.ts",
+        "packages/database/tests/integration/content-domain.integration.test.ts",
+        "packages/database/tests/integration/library-domain.integration.test.ts",
+        "packages/database/tests/integration/migration.integration.test.ts",
+        "packages/database/tests/integration/reader-progress.integration.test.ts",
+        "packages/database/tests/schema-contract.test.ts",
+        "specs/007-protected-readers-progress/contracts/reader-api.md",
+        "specs/007-protected-readers-progress/evidence.md",
+        "specs/007-protected-readers-progress/plan.md",
+        "specs/007-protected-readers-progress/quickstart.md",
+        "specs/007-protected-readers-progress/tasks.md"
+      ],
+      "coreCount": 126,
+      "nonignoredProofCount": 195,
+      "ignoredProofLogCount": 228,
+      "note": "Apply the proposed PROJECT_REFERENCE correction first. Includes full P07 since HEAD, not only T104-T106. README here means its remaining worktree changes after the governance hunk."
+    }
+  ],
+  "uniqueCommitPaths": 595,
+  "requiredBeforeCommit": [
+    {
+      "file": "PROJECT_REFERENCE.md",
+      "line": 493,
+      "finding": "The new sentence calls the public catalogue non-authoritative, contradicting the live P05 catalogue and this file at lines 240-241.",
+      "proposal": "output/verification/p07-commit-review/project-reference-correction.patch",
+      "applied": false
+    },
+    {
+      "finding": "Git ignores the proof logs cited by evidence.md. Exact reviewed log paths need explicit inclusion if the evidence is to remain available from the commit.",
+      "paths": "output/verification/p07-commit-review/ignored-evidence-logs.txt",
+      "count": 228,
+      "bytes": 831272,
+      "staged": false
+    }
+  ],
+  "checks": {
+    "sourceAcceptance": "Existing matching Phase 20 manifest and completed CONVERGE; no application tests rerun for this inventory.",
+    "stagedPaths": [],
+    "diffWhitespace": "git diff --check passed",
+    "tokenPatternScan": "No private-key blocks, literal long bearer tokens, JWTs or common provider-secret prefixes found in candidate proof text. This is a narrow content check, not a general credential audit."
+  },
+  "preserved": [
+    "All existing worktree edits",
+    "P06 feature pointer",
+    "Current branch",
+    "Both reader SQL migrations",
+    "Historical proof files"
+  ],
+  "notIncluded": [
+    "output/verification/p07-commit-review/ (review-only artifacts)",
+    "Unchanged tracked files",
+    "Ignored dependency/build/environment/browser-profile output"
+  ],
+  "files": [
+    {
+      "path": ".agents/skills/speckit-analyze/SKILL.md",
+      "sha256": "132364c20a5f4dfd8a3df63c582c18be75e7e9b6556edaeacd942a622e7a47cb",
+      "bytes": 14192,
+      "group": "governance",
+      "ignored": false
+    },
+    {
+      "path": ".agents/skills/speckit-checklist/SKILL.md",
+      "sha256": "326e21b400b792f6e3cc182aa2d131aaea3b68dbd019f5a9e2ee1a899f23540f",
+      "bytes": 22680,
+      "group": "governance",
+      "ignored": false
+    },
+    {
+      "path": ".agents/skills/speckit-clarify/SKILL.md",
+      "sha256": "9d13084abe160a7f12f7b399e2838b0434512840407b5b11c8e3807f83fe06e0",
+      "bytes": 19949,
+      "group": "governance",
+      "ignored": false
+    },
+    {
+      "path": ".agents/skills/speckit-constitution/SKILL.md",
+      "sha256": "de3de70d675b986fa3c4a9e4f7fd2138f16c037f2076067144d884faf5123723",
+      "bytes": 11045,
+      "group": "governance",
+      "ignored": false
+    },
+    {
+      "path": ".agents/skills/speckit-converge/SKILL.md",
+      "sha256": "a0ee71b142085adf24d4af18cf9d91103f0aa322afac3e0ef0db4c83c1699f8a",
+      "bytes": 15734,
+      "group": "governance",
+      "ignored": false
+    },
+    {
+      "path": ".agents/skills/speckit-implement/SKILL.md",
+      "sha256": "adcd5f1fcc1a8c141aa670c78896b205f1bf7a36a25ddac532f80e81dbf05e6c",
+      "bytes": 9439,
+      "group": "governance",
+      "ignored": false
+    },
+    {
+      "path": ".agents/skills/speckit-plan/SKILL.md",
+      "sha256": "98a1d1b95385e238c9d00e3a53b5984b05ece5fd5cfac334eb00b3abcbabd77f",
+      "bytes": 7650,
+      "group": "governance",
+      "ignored": false
+    },
+    {
+      "path": ".agents/skills/speckit-specify/SKILL.md",
+      "sha256": "c0d4865608654455b642238ea3e7b4ad4ace547f918a5b4e93882b8f6148a056",
+      "bytes": 18705,
+      "group": "governance",
+      "ignored": false
+    },
+    {
+      "path": ".agents/skills/speckit-tasks/SKILL.md",
+      "sha256": "73781c4d3afb208604010b8d125584ab9bf6b78fb39c429606b64e9b1eedd729",
+      "bytes": 7973,
+      "group": "governance",
+      "ignored": false
+    },
+    {
+      "path": ".agents/skills/speckit-taskstoissues/SKILL.md",
+      "sha256": "f9608f175fb0b144fd1fa88ab0c234cebb0247b1fff2237183f3f0c58e4f2f60",
+      "bytes": 8347,
+      "group": "governance",
+      "ignored": false
+    },
+    {
+      "path": ".minimax/skills/speckit-analyze/SKILL.md",
+      "sha256": "132364c20a5f4dfd8a3df63c582c18be75e7e9b6556edaeacd942a622e7a47cb",
+      "bytes": 14192,
+      "group": "governance",
+      "ignored": false
+    },
+    {
+      "path": ".minimax/skills/speckit-checklist/SKILL.md",
+      "sha256": "326e21b400b792f6e3cc182aa2d131aaea3b68dbd019f5a9e2ee1a899f23540f",
+      "bytes": 22680,
+      "group": "governance",
+      "ignored": false
+    },
+    {
+      "path": ".minimax/skills/speckit-clarify/SKILL.md",
+      "sha256": "9d13084abe160a7f12f7b399e2838b0434512840407b5b11c8e3807f83fe06e0",
+      "bytes": 19949,
+      "group": "governance",
+      "ignored": false
+    },
+    {
+      "path": ".minimax/skills/speckit-constitution/SKILL.md",
+      "sha256": "de3de70d675b986fa3c4a9e4f7fd2138f16c037f2076067144d884faf5123723",
+      "bytes": 11045,
+      "group": "governance",
+      "ignored": false
+    },
+    {
+      "path": ".minimax/skills/speckit-converge/SKILL.md",
+      "sha256": "a0ee71b142085adf24d4af18cf9d91103f0aa322afac3e0ef0db4c83c1699f8a",
+      "bytes": 15734,
+      "group": "governance",
+      "ignored": false
+    },
+    {
+      "path": ".minimax/skills/speckit-implement/SKILL.md",
+      "sha256": "adcd5f1fcc1a8c141aa670c78896b205f1bf7a36a25ddac532f80e81dbf05e6c",
+      "bytes": 9439,
+      "group": "governance",
+      "ignored": false
+    },
+    {
+      "path": ".minimax/skills/speckit-plan/SKILL.md",
+      "sha256": "98a1d1b95385e238c9d00e3a53b5984b05ece5fd5cfac334eb00b3abcbabd77f",
+      "bytes": 7650,
+      "group": "governance",
+      "ignored": false
+    },
+    {
+      "path": ".minimax/skills/speckit-specify/SKILL.md",
+      "sha256": "c0d4865608654455b642238ea3e7b4ad4ace547f918a5b4e93882b8f6148a056",
+      "bytes": 18705,
+      "group": "governance",
+      "ignored": false
+    },
+    {
+      "path": ".minimax/skills/speckit-tasks/SKILL.md",
+      "sha256": "73781c4d3afb208604010b8d125584ab9bf6b78fb39c429606b64e9b1eedd729",
+      "bytes": 7973,
+      "group": "governance",
+      "ignored": false
+    },
+    {
+      "path": ".minimax/skills/speckit-taskstoissues/SKILL.md",
+      "sha256": "f9608f175fb0b144fd1fa88ab0c234cebb0247b1fff2237183f3f0c58e4f2f60",
+      "bytes": 8347,
+      "group": "governance",
+      "ignored": false
+    },
+    {
+      "path": ".specify/memory/constitution.md",
+      "sha256": "40b26c4ea7bd171e11b17804e03b7ffa7e6c10ca91aadd505bb8296d8e09dfe5",
+      "bytes": 53788,
+      "group": "governance",
+      "ignored": false
+    },
+    {
+      "path": ".specify/templates/checklist-template.md",
+      "sha256": "ca0426cf10f25c6db24425f37df755d129d54a985ab6a25aa535999b64f3be1b",
+      "bytes": 4525,
+      "group": "governance",
+      "ignored": false
+    },
+    {
+      "path": ".specify/templates/overrides/checklist-template.md",
+      "sha256": "43202d59b11f2e4f56a93e13c3f25aa94fed55901934a7e6315399d12f4054e2",
+      "bytes": 2789,
+      "group": "governance",
+      "ignored": false
+    },
+    {
+      "path": ".specify/templates/overrides/plan-template.md",
+      "sha256": "514dde01f2bf374e12521ec46d25b6b8f0852b7f69772d7faec714fc10e0a74a",
+      "bytes": 9332,
+      "group": "governance",
+      "ignored": false
+    },
+    {
+      "path": ".specify/templates/overrides/spec-template.md",
+      "sha256": "a72e7f44f4b03b74c20feffa77e6a7d82a956cae4f9873d8b781f074aabe01ec",
+      "bytes": 8963,
+      "group": "governance",
+      "ignored": false
+    },
+    {
+      "path": ".specify/templates/overrides/tasks-template.md",
+      "sha256": "e6d85a60b9049ddb8987c62fc9b75a287ec817266756b102c07245545d2fb786",
+      "bytes": 11711,
+      "group": "governance",
+      "ignored": false
+    },
+    {
+      "path": ".specify/templates/plan-template.md",
+      "sha256": "bbf58d5ddf0d59b471c9ab5eb688ea6de96e9426f823578bec43c40a1f3436e9",
+      "bytes": 9704,
+      "group": "governance",
+      "ignored": false
+    },
+    {
+      "path": ".specify/templates/spec-template.md",
+      "sha256": "96f4e269061e492533522a4535a9a178db463c6a518e03ffa4283300f02b759b",
+      "bytes": 10045,
+      "group": "governance",
+      "ignored": false
+    },
+    {
+      "path": ".specify/templates/tasks-template.md",
+      "sha256": "cbe3d961ed4e80840f2322d256c8520b60d6c21370925f6f23dda9851f53a557",
+      "bytes": 12683,
+      "group": "governance",
+      "ignored": false
+    },
+    {
+      "path": "AGENTS.md",
+      "sha256": "1f15a6c7ab11be6a6a1c1cdfeedac3fc8a7bfb685176e8ad059820d782d09abe",
+      "bytes": 8529,
+      "group": "governance",
+      "ignored": false
+    },
+    {
+      "path": "PROJECT_REFERENCE.md",
+      "sha256": "0ccb9abee889e8507d8ad8b763f37cbc382a4136c396d43f610afac72be962f2",
+      "bytes": 34833,
+      "group": "p07",
+      "ignored": false
+    },
+    {
+      "path": "README.md",
+      "sha256": "0db483e26a1d23875a48299c7fd00238ba8c5d458aba791f0b747858a6f12842",
+      "bytes": 32445,
+      "group": "p07",
+      "ignored": false
+    },
+    {
+      "path": "apps/api/src/app.ts",
+      "sha256": "12d62c6f6f3e5e62415f14cb5413c17fbd5e45bc6662eed541f7614f9a7af6b2",
+      "bytes": 4205,
+      "group": "p07",
+      "ignored": false
+    },
+    {
+      "path": "apps/api/src/content.integration.test.ts",
+      "sha256": "4bd14543e7e65bbd8fff8d876fd186dc0addc3f0c2cd8f6f6395f76b724b220b",
+      "bytes": 123803,
+      "group": "p07",
+      "ignored": false
+    },
+    {
+      "path": "apps/api/src/infrastructure/logger/request-sanitizer.ts",
+      "sha256": "358e6d7f0ecfe22a6a3c4796417d48135e69d1132763c9530b8bc075be20feac",
+      "bytes": 6947,
+      "group": "p07",
+      "ignored": false
+    },
+    {
+      "path": "apps/api/src/infrastructure/openapi/openapi.test.ts",
+      "sha256": "07c0c79bbb05571bd0d3f6f3b32a9bc95f550d53565a9dc02c8ded5f8c4af93a",
+      "bytes": 31879,
+      "group": "p07",
+      "ignored": false
+    },
+    {
+      "path": "apps/api/src/infrastructure/openapi/openapi.ts",
+      "sha256": "665333a5f7cd5eef33d35c2130a19524da9d874370cbd989513d56d789519350",
+      "bytes": 62917,
+      "group": "p07",
+      "ignored": false
+    },
+    {
+      "path": "apps/api/src/library.integration.test.ts",
+      "sha256": "ddc0c91de35e91854adbb7f3896811caefe27e4579f45c37c782fed913488385",
+      "bytes": 47515,
+      "group": "p07",
+      "ignored": false
+    },
+    {
+      "path": "apps/api/src/middlewares/forbid-request-body.middleware.ts",
+      "sha256": "f2a31f77b134faaaa4d558dd0452049854122d6b4e0234d73c0302a8e2456e93",
+      "bytes": 1415,
+      "group": "p07",
+      "ignored": false
+    },
+    {
+      "path": "apps/api/src/middlewares/index.ts",
+      "sha256": "c3bb76bb5153e3514818173528df7f1e94017f7d85e62d98e0647fa5ae28b23f",
+      "bytes": 919,
+      "group": "p07",
+      "ignored": false
+    },
+    {
+      "path": "apps/api/src/middlewares/rate-limit.middleware.ts",
+      "sha256": "cbe5df0b4e06f75b9dbf6a8619224030df38460c68cce9388069fa1ff4ce8093",
+      "bytes": 2643,
+      "group": "p07",
+      "ignored": false
+    },
+    {
+      "path": "apps/api/src/modules/content/category-management.integration.test.ts",
+      "sha256": "c63b8f3918495c0aa3aa52970e8b728095b3019e003fba0cf14555af39fa89f4",
+      "bytes": 12727,
+      "group": "p07",
+      "ignored": false
+    },
+    {
+      "path": "apps/api/src/modules/content/content-management.integration.test.ts",
+      "sha256": "1bd77c5d81ce881f3f26b6628082368c85b7401b574ec58961313f9628af9115",
+      "bytes": 37313,
+      "group": "p07",
+      "ignored": false
+    },
+    {
+      "path": "apps/api/src/modules/content/content.queries.ts",
+      "sha256": "b62dfeba7910d7846156bd4d69ef092df784f1696e25402a0def30147df8434a",
+      "bytes": 26987,
+      "group": "p07",
+      "ignored": false
+    },
+    {
+      "path": "apps/api/src/modules/content/index.ts",
+      "sha256": "e6d1fc3f4575a6f6658eefad7ba4a52f2d4d12a909ccbed1c985fa5a7ae49c16",
+      "bytes": 933,
+      "group": "p07",
+      "ignored": false
+    },
+    {
+      "path": "apps/api/src/modules/content/public-content.integration.test.ts",
+      "sha256": "df938a8a3bc41009489c1d3b432ea04fdca09a43b4445f96a9217704f11f823c",
+      "bytes": 51683,
+      "group": "p07",
+      "ignored": false
+    },
+    {
+      "path": "apps/api/src/modules/content/publication-management.integration.test.ts",
+      "sha256": "35d412237064ee70e06547c8731620c0acd45569814fbc8594c6c982c0c4c14f",
+      "bytes": 8396,
+      "group": "p07",
+      "ignored": false
+    },
+    {
+      "path": "apps/api/src/modules/content/work-management.integration.test.ts",
+      "sha256": "20a20ea2cc4af118230589bb444a6040c0a7150db7a2aeeab716ef710c1ca02f",
+      "bytes": 27492,
+      "group": "p07",
+      "ignored": false
+    },
+    {
+      "path": "apps/api/src/modules/index.ts",
+      "sha256": "9ed43cbaa3aee44613be97fd2ceaec8f16716b95b5422f0dcd9c4e18c1af7e3b",
+      "bytes": 880,
+      "group": "p07",
+      "ignored": false
+    },
+    {
+      "path": "apps/api/src/modules/library/library-read.integration.test.ts",
+      "sha256": "8337f537cd1a7cf60b959bc0d7ddcbebcfa47ea01ba8c96d0af23ef01d3f8733",
+      "bytes": 30747,
+      "group": "p07",
+      "ignored": false
+    },
+    {
+      "path": "apps/api/src/modules/library/library-read.service.ts",
+      "sha256": "c23f0a1e06ba4d50e21333ed52d9d995ecd7c74f04c74359fca1bcdf2782b78b",
+      "bytes": 9546,
+      "group": "p07",
+      "ignored": false
+    },
+    {
+      "path": "apps/api/src/modules/library/library.mapper.ts",
+      "sha256": "82716220e484481da3fc303d99f50cc6536ea6248cda39a1046f04e0434a49b2",
+      "bytes": 6712,
+      "group": "p07",
+      "ignored": false
+    },
+    {
+      "path": "apps/api/src/modules/library/library.routes.ts",
+      "sha256": "06df16768c97577c9100f23d4e4a4477f3f0ba80d603850c1718d20541787056",
+      "bytes": 2890,
+      "group": "p07",
+      "ignored": false
+    },
+    {
+      "path": "apps/api/src/modules/library/library.service.integration.test.ts",
+      "sha256": "f62c2f61b1250052cdb2873a34c3835fc76d3b7b7ff91c93ba797606588afa73",
+      "bytes": 33281,
+      "group": "p07",
+      "ignored": false
+    },
+    {
+      "path": "apps/api/src/modules/library/library.types.ts",
+      "sha256": "0d8d1ee869aee3ce565fafebd3fca421c76717b186c510c478990ec0c89770a7",
+      "bytes": 3142,
+      "group": "p07",
+      "ignored": false
+    },
+    {
+      "path": "apps/api/src/modules/media/media.reconcile.integration.test.ts",
+      "sha256": "1234ab38f91439342f179358900a6cd41e6d7207fb0c47949084b0d3fafe8960",
+      "bytes": 10568,
+      "group": "p07",
+      "ignored": false
+    },
+    {
+      "path": "apps/api/src/modules/media/media.service.integration.test.ts",
+      "sha256": "353a7e3c7c8a622b398e83f704d61a8ec57f929bb33ebfd8c527d72f72c66e44",
+      "bytes": 34653,
+      "group": "p07",
+      "ignored": false
+    },
+    {
+      "path": "apps/api/src/modules/reader/chapter-opens.integration.test.ts",
+      "sha256": "0c09795d101db6d7a75ae25d22b0b133a35d6440eb5a59c3f15187c263ab0a40",
+      "bytes": 19379,
+      "group": "p07",
+      "ignored": false
+    },
+    {
+      "path": "apps/api/src/modules/reader/chapter-opens.service.ts",
+      "sha256": "bf3a4cc49fa02f3f9ef866034d2a0faa346dde35a8b515b14a9b963607e048a4",
+      "bytes": 6092,
+      "group": "p07",
+      "ignored": false
+    },
+    {
+      "path": "apps/api/src/modules/reader/dto/reader.dto.ts",
+      "sha256": "a5481466245827ab8a03a5148553a7b70239daa725d30da4b7f2de12b4fda35f",
+      "bytes": 452,
+      "group": "p07",
+      "ignored": false
+    },
+    {
+      "path": "apps/api/src/modules/reader/index.ts",
+      "sha256": "fe64ab8f5c94c277bcac88913996af176ff9a927a4a4595240091de06a71d63f",
+      "bytes": 316,
+      "group": "p07",
+      "ignored": false
+    },
+    {
+      "path": "apps/api/src/modules/reader/reader-content.integration.test.ts",
+      "sha256": "0fe5f274e9fb5c5999c2966f4728ca6c8449e75dfc429be6dfee008e503c8931",
+      "bytes": 24499,
+      "group": "p07",
+      "ignored": false
+    },
+    {
+      "path": "apps/api/src/modules/reader/reader-content.service.ts",
+      "sha256": "dde693abe7415ca4062096d97fb1f39ff1b16edb59bca359e7e7b1bd8661ab5c",
+      "bytes": 7528,
+      "group": "p07",
+      "ignored": false
+    },
+    {
+      "path": "apps/api/src/modules/reader/reader-media.integration.test.ts",
+      "sha256": "8b021cc4ca65b596b6f4c29ff824cbf656fa75b15291bf1a85f9a939542bc784",
+      "bytes": 29996,
+      "group": "p07",
+      "ignored": false
+    },
+    {
+      "path": "apps/api/src/modules/reader/reader.controller.ts",
+      "sha256": "c9dc46e55b75e908091615e53088f7ccc70592c2b109e9a86eb069f7c4da4602",
+      "bytes": 5865,
+      "group": "p07",
+      "ignored": false
+    },
+    {
+      "path": "apps/api/src/modules/reader/reader.errors.ts",
+      "sha256": "aa6837225ab3e52d07e367e7a369b975f8a3304da45fcba6d0ffc8ac6a581755",
+      "bytes": 4966,
+      "group": "p07",
+      "ignored": false
+    },
+    {
+      "path": "apps/api/src/modules/reader/reader.integration.test.ts",
+      "sha256": "8038e05dcd4f3a7d397acae0ed1433cf7e610310214b50cbcb600d40f14c74e5",
+      "bytes": 32543,
+      "group": "p07",
+      "ignored": false
+    },
+    {
+      "path": "apps/api/src/modules/reader/reader.mapper.test.ts",
+      "sha256": "c522083e0ebf0a806400f878171464ba6ee12789f2c7d96151822f710c02b126",
+      "bytes": 11041,
+      "group": "p07",
+      "ignored": false
+    },
+    {
+      "path": "apps/api/src/modules/reader/reader.mapper.ts",
+      "sha256": "eae2a49ba7aeef3e20f861e9804f12a386c2892b5726084ee42b38a3a65b7ccd",
+      "bytes": 8441,
+      "group": "p07",
+      "ignored": false
+    },
+    {
+      "path": "apps/api/src/modules/reader/reader.queries.integration.test.ts",
+      "sha256": "096b02f0f8f99682514b45e1151d0b09898ec4578d60a25f0669e7cdd095a66e",
+      "bytes": 8031,
+      "group": "p07",
+      "ignored": false
+    },
+    {
+      "path": "apps/api/src/modules/reader/reader.queries.ts",
+      "sha256": "24333a558c147c2bcdb0d805a952e9f0221e0195b8936db5e0692525d9611597",
+      "bytes": 22365,
+      "group": "p07",
+      "ignored": false
+    },
+    {
+      "path": "apps/api/src/modules/reader/reader.routes.ts",
+      "sha256": "d39ef12a021c7d12e4b56e851dd0bde1ec3e0500fbf9475150017e98243ef822",
+      "bytes": 3117,
+      "group": "p07",
+      "ignored": false
+    },
+    {
+      "path": "apps/api/src/modules/reader/reader.rules.test.ts",
+      "sha256": "935231567ddba14291c8f5f028510a31e647aac5524b77815f4353e67d244755",
+      "bytes": 9752,
+      "group": "p07",
+      "ignored": false
+    },
+    {
+      "path": "apps/api/src/modules/reader/reader.rules.ts",
+      "sha256": "bcdfa115194fee3377cde0dbc4f0caa87cdec65c60be7a30b6ff436df0060b4f",
+      "bytes": 12609,
+      "group": "p07",
+      "ignored": false
+    },
+    {
+      "path": "apps/api/src/modules/reader/reader.types.ts",
+      "sha256": "cfdbadf98b7f9491a72226e7d6e7c295b053905d311bb23ed48d2c86e36e4f0f",
+      "bytes": 2187,
+      "group": "p07",
+      "ignored": false
+    },
+    {
+      "path": "apps/api/src/modules/reader/reading-progress.integration.test.ts",
+      "sha256": "ba1b8da826b66f047586088e7911b360cfc764957086c14861bb3c9ad0c2392c",
+      "bytes": 49206,
+      "group": "p07",
+      "ignored": false
+    },
+    {
+      "path": "apps/api/src/modules/reader/reading-progress.service.ts",
+      "sha256": "2251470df47886a17dd78efd155138a041ee5efc59405e982091710e46fe5508",
+      "bytes": 16204,
+      "group": "p07",
+      "ignored": false
+    },
+    {
+      "path": "apps/api/src/router.ts",
+      "sha256": "2889015623921a744476d5cff02768b6cbb938236cb723d728a510d3c7005102",
+      "bytes": 3725,
+      "group": "p07",
+      "ignored": false
+    },
+    {
+      "path": "apps/web/src/app/story/[id]/chapter/[chapterId]/page.module.css",
+      "sha256": "f3a45e8908cb952fb0263a29d690a715a3277b488391c7b8b05548e6c86004e7",
+      "bytes": 7129,
+      "group": "p07",
+      "ignored": false
+    },
+    {
+      "path": "apps/web/src/app/story/[id]/chapter/[chapterId]/page.test.tsx",
+      "sha256": "0c7900f5517b21f815ec4dcdd2b18882c492fd5ffccde66f799f2e0334cd92b8",
+      "bytes": 19746,
+      "group": "p07",
+      "ignored": false
+    },
+    {
+      "path": "apps/web/src/app/story/[id]/chapter/[chapterId]/page.tsx",
+      "sha256": "d3ce49df5d046515c4c07e950374fca7b542fcd5f289ab251258c4bd27ff0b2e",
+      "bytes": 172,
+      "group": "p07",
+      "ignored": false
+    },
+    {
+      "path": "apps/web/src/features/auth/utils/safe-return-path.test.ts",
+      "sha256": "643e9f70fae9a95fd3892d40021ad46d30725ae190b7daaaa8149412cfd627ff",
+      "bytes": 2065,
+      "group": "p07",
+      "ignored": false
+    },
+    {
+      "path": "apps/web/src/features/auth/utils/safe-return-path.ts",
+      "sha256": "2016408915972d3b5c310c278b7389284482938392bc24378ae6ba4a4fbe562a",
+      "bytes": 1962,
+      "group": "p07",
+      "ignored": false
+    },
+    {
+      "path": "apps/web/src/features/content/components/ChapterContentRenderer.test.tsx",
+      "sha256": "14b766cc6e242d94f6fb4c192dd7e848e736bbfc1ce6d6db478b20a182ae8f6f",
+      "bytes": 10444,
+      "group": "p07",
+      "ignored": false
+    },
+    {
+      "path": "apps/web/src/features/content/components/ChapterContentRenderer.tsx",
+      "sha256": "bcdc93bbd298b82038e6fe63df1e15c2a787abad0689539192df34bc7989eee4",
+      "bytes": 1162,
+      "group": "p07",
+      "ignored": false
+    },
+    {
+      "path": "apps/web/src/features/content/components/StructuredTextContent.tsx",
+      "sha256": "fe8f00cd651b55c1c5f89bee500b2aba38228b2e82c7b930e9c24e5d7f99a0ea",
+      "bytes": 2194,
+      "group": "p07",
+      "ignored": false
+    },
+    {
+      "path": "apps/web/src/features/content/hooks/progressive-image-resources.test.ts",
+      "sha256": "f2540997f9120dac1890ce22977032fbd32927466f667cb5bb34323bdd9dcc9a",
+      "bytes": 12572,
+      "group": "p07",
+      "ignored": false
+    },
+    {
+      "path": "apps/web/src/features/content/hooks/progressive-image-resources.ts",
+      "sha256": "009ca3ac79fe75ccc0f4561aab8bde16996610c4d3c17259bd64776b7899d54f",
+      "bytes": 12037,
+      "group": "p07",
+      "ignored": false
+    },
+    {
+      "path": "apps/web/src/features/content/hooks/use-progressive-chapter-images.ts",
+      "sha256": "cf77a88a2abfa4f6e27a37eabfb6472e55790225c4f42e53ec07f17da9282b86",
+      "bytes": 4073,
+      "group": "p07",
+      "ignored": false
+    },
+    {
+      "path": "apps/web/src/features/content/hooks/use-progressive-images.test.tsx",
+      "sha256": "4205bf6aa0cfec4e5ae8855cc0eff0b94554f8279fcbe3c586e61eb918492e17",
+      "bytes": 13650,
+      "group": "p07",
+      "ignored": false
+    },
+    {
+      "path": "apps/web/src/features/content/hooks/use-progressive-images.ts",
+      "sha256": "acd094b4a6b51c8a255710e41ac0b9a7013a8030d43920c1877ecb6aaa5ad21c",
+      "bytes": 6006,
+      "group": "p07",
+      "ignored": false
+    },
+    {
+      "path": "apps/web/src/features/library/components/LibraryScreen/LibraryCard.tsx",
+      "sha256": "2d22d19217d5d4e60ef39990fc439e53e2b40efcc7619f0c4e402abe8e8993a2",
+      "bytes": 6280,
+      "group": "p07",
+      "ignored": false
+    },
+    {
+      "path": "apps/web/src/features/library/components/LibraryScreen/LibraryScreen.test.tsx",
+      "sha256": "9ca52c1e3fd38e05e6b8b7a20089facf6039cd9a324f76165c52dfa763efb470",
+      "bytes": 36747,
+      "group": "p07",
+      "ignored": false
+    },
+    {
+      "path": "apps/web/src/features/library/model/library.state.test.ts",
+      "sha256": "78c234245db1a1888f20fb73e3e6fda5ffbc94e083b34e7612df21609290d9da",
+      "bytes": 6988,
+      "group": "p07",
+      "ignored": false
+    },
+    {
+      "path": "apps/web/src/features/library/model/library.state.ts",
+      "sha256": "72aa66454c83aa4eea270c852af9a4c3e1a6da81df287c3662b83f3612fb5fee",
+      "bytes": 9264,
+      "group": "p07",
+      "ignored": false
+    },
+    {
+      "path": "apps/web/src/features/reader/api/reader.api.test.ts",
+      "sha256": "7e416696d41d6ef4a1c67fd9a58c7d35fb2b8b8b4624896500e6f782c0156132",
+      "bytes": 19916,
+      "group": "p07",
+      "ignored": false
+    },
+    {
+      "path": "apps/web/src/features/reader/api/reader.api.ts",
+      "sha256": "5fe562afa88cadaa51b4539221aac26e3e9f20fc03d09e0e92ec47839346ec17",
+      "bytes": 9900,
+      "group": "p07",
+      "ignored": false
+    },
+    {
+      "path": "apps/web/src/features/reader/components/ChapterReaderScreen.tsx",
+      "sha256": "d7462df72e721d87092fa48f01f100003945506638db52dd8609de4e3de091c0",
+      "bytes": 16478,
+      "group": "p07",
+      "ignored": false
+    },
+    {
+      "path": "apps/web/src/features/reader/components/IllustratedChapterReader.module.css",
+      "sha256": "305f111944e880eea885bb2c96ae5d32eda6c26f688ffc8567d2fa890972a00d",
+      "bytes": 3766,
+      "group": "p07",
+      "ignored": false
+    },
+    {
+      "path": "apps/web/src/features/reader/components/IllustratedChapterReader.test.tsx",
+      "sha256": "1e83ef7264574ec5a573228578f9aaa398889601be88a5783d92c5850b4f7002",
+      "bytes": 24604,
+      "group": "p07",
+      "ignored": false
+    },
+    {
+      "path": "apps/web/src/features/reader/components/IllustratedChapterReader.tsx",
+      "sha256": "4d0b75406add102480acc1943031ca6939f336246b697fc9b81b12431c537e18",
+      "bytes": 19993,
+      "group": "p07",
+      "ignored": false
+    },
+    {
+      "path": "apps/web/src/features/reader/components/ReaderChapterSelect.test.tsx",
+      "sha256": "7747d7a6551a132ca238107a48163f8e1365ac7530784b1221b40a738a4b9d13",
+      "bytes": 4648,
+      "group": "p07",
+      "ignored": false
+    },
+    {
+      "path": "apps/web/src/features/reader/components/ReaderChapterSelect.tsx",
+      "sha256": "62cc98bfc3cf62ca636ba0fe2cbbfc538f9f2a61a595f30e3fd42f062c8079bf",
+      "bytes": 2535,
+      "group": "p07",
+      "ignored": false
+    },
+    {
+      "path": "apps/web/src/features/reader/components/ReaderSaveFeedback.test.tsx",
+      "sha256": "cd67987ad0e80a94aacaa5e6ba2c1d6c9472f2d94a41cb8ce1717021ce05a1cd",
+      "bytes": 7346,
+      "group": "p07",
+      "ignored": false
+    },
+    {
+      "path": "apps/web/src/features/reader/components/ReaderSaveFeedback.tsx",
+      "sha256": "a2c337326870c221aaabc89871329f0b96b762169a323674fc351b5de7a7fa9e",
+      "bytes": 3216,
+      "group": "p07",
+      "ignored": false
+    },
+    {
+      "path": "apps/web/src/features/reader/components/ReaderSelect.tsx",
+      "sha256": "59c2299ba6a0069f0212b655cfb34e9d1664670324356e01fb74f9670dbdfb73",
+      "bytes": 4769,
+      "group": "p07",
+      "ignored": false
+    },
+    {
+      "path": "apps/web/src/features/reader/components/WorkResume.test.tsx",
+      "sha256": "424f1de78380f33ae90813013618c89ca91152f9a14e3885082473275da0877d",
+      "bytes": 2904,
+      "group": "p07",
+      "ignored": false
+    },
+    {
+      "path": "apps/web/src/features/reader/components/WorkResume.tsx",
+      "sha256": "cb118aefe5790e0f7998849816e5738bcee3cb1f535cb287bdf2628797f2d097",
+      "bytes": 2046,
+      "group": "p07",
+      "ignored": false
+    },
+    {
+      "path": "apps/web/src/features/reader/hooks/reader.hooks.test.tsx",
+      "sha256": "3f60edfb51f17488f02bf2b7b0e2617c583fb267edccd76769433e20cf576879",
+      "bytes": 25984,
+      "group": "p07",
+      "ignored": false
+    },
+    {
+      "path": "apps/web/src/features/reader/hooks/reader.hooks.ts",
+      "sha256": "165eda637cf14f1c8e5f480b91d7636d9a0e8d4e3eeb0009cb70ed45f0611089",
+      "bytes": 17677,
+      "group": "p07",
+      "ignored": false
+    },
+    {
+      "path": "apps/web/src/features/reader/hooks/use-reader-images.test.tsx",
+      "sha256": "7276a36a6c950a3e87cd6c5c403e665afc7fa6f96a807ddaa558840c5d59f151",
+      "bytes": 17573,
+      "group": "p07",
+      "ignored": false
+    },
+    {
+      "path": "apps/web/src/features/reader/hooks/use-reader-images.ts",
+      "sha256": "a5268a80beda4673174f6dfd77224acf64554a8eb963b41f6acd04a4201a72a9",
+      "bytes": 7397,
+      "group": "p07",
+      "ignored": false
+    },
+    {
+      "path": "apps/web/src/features/reader/hooks/use-reader-progress.test.tsx",
+      "sha256": "650e6e7e46c121e2ebb8f897757c703b1fc9ee8007ff36330cc551da8156645e",
+      "bytes": 35350,
+      "group": "p07",
+      "ignored": false
+    },
+    {
+      "path": "apps/web/src/features/reader/hooks/use-reader-progress.ts",
+      "sha256": "9e1e8d6feb8f4fecf940251311273597027aa5c63825a78000f267ada2b3fd94",
+      "bytes": 16726,
+      "group": "p07",
+      "ignored": false
+    },
+    {
+      "path": "apps/web/src/features/reader/hooks/use-text-reader-position.test.tsx",
+      "sha256": "17d494c1de3faad20e67a81a57355ccd4c2a5c7efb7165781a722d2fe3ee21d2",
+      "bytes": 8292,
+      "group": "p07",
+      "ignored": false
+    },
+    {
+      "path": "apps/web/src/features/reader/hooks/use-text-reader-position.ts",
+      "sha256": "0668718af40c55601008087a43239d218988572f5aff6e8afed6983bf49270d4",
+      "bytes": 11164,
+      "group": "p07",
+      "ignored": false
+    },
+    {
+      "path": "apps/web/src/features/reader/model/reader-access.test.ts",
+      "sha256": "cb83460a50371843d5f0d8aafbce4ec459d35f13f465e584b16589253285825e",
+      "bytes": 11914,
+      "group": "p07",
+      "ignored": false
+    },
+    {
+      "path": "apps/web/src/features/reader/model/reader-access.ts",
+      "sha256": "f6249c600a6651c606094c82a10cda28de08755f62d3f43d8bdd04fbd3dedf49",
+      "bytes": 10624,
+      "group": "p07",
+      "ignored": false
+    },
+    {
+      "path": "apps/web/src/features/reader/model/reader-position.test.ts",
+      "sha256": "ad5a0b0340aae22f733b56933acf1688d573a815dcd7ea53fc9c9a0c03f59723",
+      "bytes": 11444,
+      "group": "p07",
+      "ignored": false
+    },
+    {
+      "path": "apps/web/src/features/reader/model/reader-position.ts",
+      "sha256": "f033e93daaeb026ff0d2bbbe2870ffeff7c4441c76e02d905c0b5644ac93f871",
+      "bytes": 12288,
+      "group": "p07",
+      "ignored": false
+    },
+    {
+      "path": "apps/web/src/features/reader/model/reader-progress.test.ts",
+      "sha256": "a2f1190d311d97e2a725a78af57372144997aa88a6aa56d191106d741b682ef3",
+      "bytes": 7901,
+      "group": "p07",
+      "ignored": false
+    },
+    {
+      "path": "apps/web/src/features/reader/model/reader-progress.ts",
+      "sha256": "92fd9181bb04ba4913df6026e8a8905f8f2e28d42fc7111962009de7fd2cf5bf",
+      "bytes": 7714,
+      "group": "p07",
+      "ignored": false
+    },
+    {
+      "path": "apps/web/src/features/reader/model/reader.errors.ts",
+      "sha256": "ee232653e48316ce6e46b2071de8868dfe4f5feb0b7a7a4602eacc855aa8c345",
+      "bytes": 3842,
+      "group": "p07",
+      "ignored": false
+    },
+    {
+      "path": "apps/web/src/features/reader/model/reader.keys.ts",
+      "sha256": "fc82b325c5641561867b8fedd1d98c234280b3c90f6bd7e779bf3f08250305b7",
+      "bytes": 3566,
+      "group": "p07",
+      "ignored": false
+    },
+    {
+      "path": "apps/web/src/features/reader/model/reader.preferences.ts",
+      "sha256": "d0e362b36bc36aee5acfbd986640291a13b48ca1ca385e2076f6bbc4402148a0",
+      "bytes": 977,
+      "group": "p07",
+      "ignored": false
+    },
+    {
+      "path": "apps/web/src/features/reader/model/reader.presentation.test.ts",
+      "sha256": "5fe9a051b28212b881f69d7cc307f50ef92b4ed34e1d331ddbf614ad34bb5437",
+      "bytes": 2095,
+      "group": "p07",
+      "ignored": false
+    },
+    {
+      "path": "apps/web/src/features/reader/model/reader.presentation.ts",
+      "sha256": "5b74e67a9dff9d425a92666c48a3fca271d988979d74ceca07d8a73c1412566e",
+      "bytes": 3188,
+      "group": "p07",
+      "ignored": false
+    },
+    {
+      "path": "apps/web/src/features/story/components/ChapterList/ChapterList.test.tsx",
+      "sha256": "ac5cfec78dc98d47fdabbcb99af19e348f3eb454837700466f4596f6fd396686",
+      "bytes": 1742,
+      "group": "p07",
+      "ignored": false
+    },
+    {
+      "path": "apps/web/src/features/story/components/ChapterList/ChapterList.tsx",
+      "sha256": "d74e75112e87c970c8e0e8ef7863a0c80d29c57e73b2da7aa71c10a7e9e6aefe",
+      "bytes": 8335,
+      "group": "p07",
+      "ignored": false
+    },
+    {
+      "path": "apps/web/src/features/story/routing.test.tsx",
+      "sha256": "f288f32f4917c9047203035c99d1f160c178044c57cc5845114b2dc6e7b8128e",
+      "bytes": 6977,
+      "group": "p07",
+      "ignored": false
+    },
+    {
+      "path": "apps/web/src/features/text-stories/components/TextChapterReader/TextChapterReader.test.tsx",
+      "sha256": "927a0d9003a06dafe8e63c6d0f2714f54cf13f3ad85b7eceec4c6e373860e9d0",
+      "bytes": 15122,
+      "group": "p07",
+      "ignored": false
+    },
+    {
+      "path": "apps/web/src/features/text-stories/components/TextChapterReader/TextChapterReader.tsx",
+      "sha256": "272995e2d99e69b6ecc5747bd4e82fe394bd5c2b18bc5c011aa57855b95afc21",
+      "bytes": 14226,
+      "group": "p07",
+      "ignored": false
+    },
+    {
+      "path": "apps/web/src/features/text-stories/components/TextWorkDetails/TextWorkDetails.test.tsx",
+      "sha256": "fd1520d8937f4c2870425f62ae973891a93bc5c605f2af1c67d4e9f16f3fe3b5",
+      "bytes": 7122,
+      "group": "p07",
+      "ignored": false
+    },
+    {
+      "path": "apps/web/src/features/text-stories/data/textStories.ts",
+      "sha256": "efb6834a7d7700bdbb53206753187697f1f3012af1fd422d9ca6cda2b139b471",
+      "bytes": 14785,
+      "group": "p07",
+      "ignored": false
+    },
+    {
+      "path": "apps/web/src/features/workspace/components/DashboardOverview/DashboardOverview.tsx",
+      "sha256": "5f6ef7525e04507449e59da3760f0529a949e00d04dc6b0625937edcd690cd4a",
+      "bytes": 12780,
+      "group": "p07",
+      "ignored": false
+    },
+    {
+      "path": "apps/web/src/services/api/api-client.test.ts",
+      "sha256": "64435a8756fe8619ea49d3295c81082cf859095bd7a0cda00008455ea5ea7d49",
+      "bytes": 21728,
+      "group": "p07",
+      "ignored": false
+    },
+    {
+      "path": "apps/web/src/services/api/api-client.ts",
+      "sha256": "6836b36f87c2aadadf952dae524d164582436d4a7d59823b27acbf1a95faa656",
+      "bytes": 10969,
+      "group": "p07",
+      "ignored": false
+    },
+    {
+      "path": "docs/design/design-system.md",
+      "sha256": "4884579deeae5fa10aadaf9c0eb790d440066050ec0c4f7c037e68d50ddd6673",
+      "bytes": 7481,
+      "group": "governance",
+      "ignored": false
+    },
+    {
+      "path": "docs/engineering/README.md",
+      "sha256": "24e4dbc11b776aba16fad8ddc504ba857bfbd4c4b208714da9b3665c3ccc37a8",
+      "bytes": 18138,
+      "group": "governance",
+      "ignored": false
+    },
+    {
+      "path": "docs/engineering/api-contracts.md",
+      "sha256": "b900287185c87b9be93d69a699f02744e935515d52d91b341eb946ad8edcc0d6",
+      "bytes": 12522,
+      "group": "governance",
+      "ignored": false
+    },
+    {
+      "path": "docs/engineering/backend-standard.md",
+      "sha256": "3161e88112488a3ff5fd714c4a3c72c906f4f59c71fe052b6504b0ccad04ebef",
+      "bytes": 38451,
+      "group": "governance",
+      "ignored": false
+    },
+    {
+      "path": "docs/engineering/code-review.md",
+      "sha256": "c1f1f969aa7fcd02466a3c04310f740b65e3d22e81c6e47557d39bebdaf9cb0d",
+      "bytes": 8370,
+      "group": "governance",
+      "ignored": false
+    },
+    {
+      "path": "docs/engineering/code-style.md",
+      "sha256": "a0d0aa81ba0c478eae8c6bbb724cb2c97157739f1516c6e1bfa9c7a4e81aa06c",
+      "bytes": 12832,
+      "group": "governance",
+      "ignored": false
+    },
+    {
+      "path": "docs/engineering/data-patterns.md",
+      "sha256": "d18c2bbdddded6bfc6c12b67dff82fa7ed9c741cdd5dcd4cefc1b0657a1b5d48",
+      "bytes": 11272,
+      "group": "governance",
+      "ignored": false
+    },
+    {
+      "path": "docs/engineering/frontend-standard.md",
+      "sha256": "bbcaa538581543ad0311ac43677dc7466e55141326d7dd4a55f2fa94a8571467",
+      "bytes": 51764,
+      "group": "governance",
+      "ignored": false
+    },
+    {
+      "path": "docs/engineering/integration-walkthrough.md",
+      "sha256": "5beffd42cbf38ad905178d49a1cb6063348cd93bb0d3bf78a6cd854a1cbb7515",
+      "bytes": 6955,
+      "group": "governance",
+      "ignored": false
+    },
+    {
+      "path": "docs/engineering/security.md",
+      "sha256": "df2b65056f8cc95ca47f0b1ab4e6737ed7b945223c40331deac33da2264c810e",
+      "bytes": 8970,
+      "group": "governance",
+      "ignored": false
+    },
+    {
+      "path": "docs/engineering/testing.md",
+      "sha256": "871d84af9db7f32ffc6dfbbcc3d7a060df7fc948b8c6c7b3dfd916217c106448",
+      "bytes": 13439,
+      "group": "governance",
+      "ignored": false
+    },
+    {
+      "path": "docs/product/implementation-status.md",
+      "sha256": "c838d4684cd7826eed6a569e6e8a1dcb23b42d2c66fd1e39fef6343bc935f440",
+      "bytes": 11766,
+      "group": "p07",
+      "ignored": false
+    },
+    {
+      "path": "docs/workflow/application-audit-prompt.md",
+      "sha256": "92d66a5aff9a709bb67fe0350332a3cd8907febfcd13a2ae45aab821fdae9669",
+      "bytes": 9346,
+      "group": "governance",
+      "ignored": false
+    },
+    {
+      "path": "docs/workflow/implementation-handoff.md",
+      "sha256": "0c83ded04786e345a0527c9cf7669a42c8212043df4a2bdf14731d8c2d118dec",
+      "bytes": 11708,
+      "group": "governance",
+      "ignored": false
+    },
+    {
+      "path": "docs/workflow/operating-policy.md",
+      "sha256": "1ce1f563d2852551ebb6f6abe07cd21caf3c7395f66165e855d93c17df20a63f",
+      "bytes": 16457,
+      "group": "governance",
+      "ignored": false
+    },
+    {
+      "path": "docs/workflow/prompts.md",
+      "sha256": "8f1e7f602b51eaf76835ad036d1e98f2695805ce64a1433e9a01d4a21e55d3f5",
+      "bytes": 1905,
+      "group": "governance",
+      "ignored": false
+    },
+    {
+      "path": "docs/workflow/speckit-prompts.txt",
+      "sha256": "ef23177256cdd23f5190528a828f994ebdec4ca2ab60afa72a782b379fd1b3c1",
+      "bytes": 28240,
+      "group": "governance",
+      "ignored": false
+    },
+    {
+      "path": "output/playwright/p07-admin-create.cjs",
+      "sha256": "09dda3497f489cc34af3989dfd50a7f1aebdbf285140db677f9d737fc799c39d",
+      "bytes": 4950,
+      "group": "p07",
+      "ignored": false
+    },
+    {
+      "path": "output/playwright/p07-admin-created.json",
+      "sha256": "70e4e168a21b06c4df210ccc26e65f5b2d9dc92524145dfa209503294e3e3210",
+      "bytes": 554,
+      "group": "p07",
+      "ignored": false
+    },
+    {
+      "path": "output/playwright/p07-after-detail-actions-narrow.png",
+      "sha256": "8d38f39afd65bca36e9a9ebb6a308bee8c68139324014f494af630a46a4cbea4",
+      "bytes": 44178,
+      "group": "p07",
+      "ignored": false
+    },
+    {
+      "path": "output/playwright/p07-after-detail-narrow.png",
+      "sha256": "52e67e871edd37a5fdbb22e426c03c65825c366d2b534b18280b5c0170f49a3e",
+      "bytes": 20568,
+      "group": "p07",
+      "ignored": false
+    },
+    {
+      "path": "output/playwright/p07-after-detail-wide.png",
+      "sha256": "a3b77fd06e8e9e59a4db059ab0c567c7bd021b1f804072625e0be1eb24866ae2",
+      "bytes": 74785,
+      "group": "p07",
+      "ignored": false
+    },
+    {
+      "path": "output/playwright/p07-after-reader-narrow.png",
+      "sha256": "daed07409cfe1c3766b8200326644647ad9d819a1a4404116af6ca2255d8054f",
+      "bytes": 782558,
+      "group": "p07",
+      "ignored": false
+    },
+    {
+      "path": "output/playwright/p07-after-reader-wide.png",
+      "sha256": "5d75f09dec992ce07be92aa712c2a36fe0923eb6c61ac278578dee902b641cdf",
+      "bytes": 1962967,
+      "group": "p07",
+      "ignored": false
+    },
+    {
+      "path": "output/playwright/p07-before-detail-narrow.png",
+      "sha256": "20b3e8bf488f9c59d8f6b764b0fc2292223cf3ed31311831b3b2899257dd7001",
+      "bytes": 19442,
+      "group": "p07",
+      "ignored": false
+    },
+    {
+      "path": "output/playwright/p07-before-detail-wide.png",
+      "sha256": "da70e7ad81e2a36667cd933352c5456874b3e3cfbfd3fe46c8add0e0c01a822f",
+      "bytes": 52666,
+      "group": "p07",
+      "ignored": false
+    },
+    {
+      "path": "output/playwright/p07-before-reader-narrow.png",
+      "sha256": "2bd51d1710d6c41b8c9a583ec8ea4c4ee1d26f6300bbc0e4b8053d27f82d57ac",
+      "bytes": 471142,
+      "group": "p07",
+      "ignored": false
+    },
+    {
+      "path": "output/playwright/p07-before-reader-wide.png",
+      "sha256": "fec18d044453f3e2436fade622462d4aaf896868f1a6b4756e744a82e373aaf0",
+      "bytes": 1429175,
+      "group": "p07",
+      "ignored": false
+    },
+    {
+      "path": "output/playwright/p07-before.cjs",
+      "sha256": "235ec1cd60d6790a7bbb24c6ba34b0909daa691c16ec9de8fa20be7d36e99195",
+      "bytes": 1075,
+      "group": "p07",
+      "ignored": false
+    },
+    {
+      "path": "output/playwright/p07-constrained.cjs",
+      "sha256": "a8623a46b4be7d56adb9f4a41928ea7221e84603940df08b1f9102d80e5f6f75",
+      "bytes": 4542,
+      "group": "p07",
+      "ignored": false
+    },
+    {
+      "path": "output/playwright/p07-display-error.png",
+      "sha256": "666fa210a8e156359985e8b951899e67a581c05580b5e12fce0c85477737b491",
+      "bytes": 97421,
+      "group": "p07",
+      "ignored": false
+    },
+    {
+      "path": "output/playwright/p07-final-visuals.cjs",
+      "sha256": "e9c94865a55b5460ce6ead9108f71314c6136146f6d5ae6c33b7c030f7babd73",
+      "bytes": 7083,
+      "group": "p07",
+      "ignored": false
+    },
+    {
+      "path": "output/playwright/p07-fixture-control.mjs",
+      "sha256": "7ea4f4ba3bb45fb3c3d1a8c2e24c73520abc61cee31a55dcccd47dc020ec9d5a",
+      "bytes": 2541,
+      "group": "p07",
+      "ignored": false
+    },
+    {
+      "path": "output/playwright/p07-fixture.json",
+      "sha256": "dcc6ba122d1560075666f4103bb5bec4742a3f5137a07ebd7d93ced921a67137",
+      "bytes": 9219,
+      "group": "p07",
+      "ignored": false
+    },
+    {
+      "path": "output/playwright/p07-global-rate-limit.cjs",
+      "sha256": "7af619b98fa3a9c761796dfe799cc7cc8bafbd1b222a5ff00a83137134a5dd63",
+      "bytes": 2267,
+      "group": "p07",
+      "ignored": false
+    },
+    {
+      "path": "output/playwright/p07-journeys-a.cjs",
+      "sha256": "caa240d6a96418dc8004d69990879297d7c759cf054e6656624f31ce6b71a889",
+      "bytes": 6766,
+      "group": "p07",
+      "ignored": false
+    },
+    {
+      "path": "output/playwright/p07-journeys-b.cjs",
+      "sha256": "614c8a022c0a11fb8766f1886cb3ee083859ec65b70f5e46b80e23c7267759fe",
+      "bytes": 9244,
+      "group": "p07",
+      "ignored": false
+    },
+    {
+      "path": "output/playwright/p07-journeys-c.cjs",
+      "sha256": "39a0906d0acb6791399369ecf8c49ecdf7faed66bac7ba4bb23d99bb03348cb2",
+      "bytes": 7293,
+      "group": "p07",
+      "ignored": false
+    },
+    {
+      "path": "output/playwright/p07-journeys-d.cjs",
+      "sha256": "f29dda29dedb7ce5efff32888f12b5012d4c0bf0160aa6182f46158bdde5d85a",
+      "bytes": 8622,
+      "group": "p07",
+      "ignored": false
+    },
+    {
+      "path": "output/playwright/p07-journeys-e.cjs",
+      "sha256": "34386b7f74b3dd378e9d0cdc49761456727bd46669a7853ade1d9a0a6b506b16",
+      "bytes": 10232,
+      "group": "p07",
+      "ignored": false
+    },
+    {
+      "path": "output/playwright/p07-measure.cjs",
+      "sha256": "0fe239b911e798a9fbc179621ca5a07faf13989a0123e706674521aa8571aedf",
+      "bytes": 5763,
+      "group": "p07",
+      "ignored": false
+    },
+    {
+      "path": "output/playwright/p07-moving-frame-0.png",
+      "sha256": "5a34a3439956c3cce9c9e76368207e5979d844b1f4ebdb7bb36ff32c8373144a",
+      "bytes": 1199,
+      "group": "p07",
+      "ignored": false
+    },
+    {
+      "path": "output/playwright/p07-moving-frame-1.png",
+      "sha256": "b172735bf3f11133acf03b5a4ae1247e529cfcee30cdec28c9b8115b2a4fd0fb",
+      "bytes": 1200,
+      "group": "p07",
+      "ignored": false
+    },
+    {
+      "path": "output/playwright/p07-moving-frame-2.png",
+      "sha256": "5415607fce8f19f0436653c0b440f7bc8e9d0cb4d463ee684be0615fa1710005",
+      "bytes": 1200,
+      "group": "p07",
+      "ignored": false
+    },
+    {
+      "path": "output/playwright/p07-moving-frame-3.png",
+      "sha256": "5a34a3439956c3cce9c9e76368207e5979d844b1f4ebdb7bb36ff32c8373144a",
+      "bytes": 1199,
+      "group": "p07",
+      "ignored": false
+    },
+    {
+      "path": "output/playwright/p07-native-browser.json",
+      "sha256": "d91cac1f17cf0722b55bdc5aff3f7dfe73d278f4653ee3862346e3020049a7d9",
+      "bytes": 97,
+      "group": "p07",
+      "ignored": false
+    },
+    {
+      "path": "output/playwright/p07-ordinary.cjs",
+      "sha256": "9b97001ba9ff12e8f0dd4ea1653e4d0308ad60dbf684e08360e6e5ce21681400",
+      "bytes": 5598,
+      "group": "p07",
+      "ignored": false
+    },
+    {
+      "path": "output/playwright/p07-phase18-admin-create.cjs",
+      "sha256": "09dda3497f489cc34af3989dfd50a7f1aebdbf285140db677f9d737fc799c39d",
+      "bytes": 4950,
+      "group": "p07",
+      "ignored": false
+    },
+    {
+      "path": "output/playwright/p07-phase18-admin-created.json",
+      "sha256": "5590b0fdfe229e85e4538ad2aed6733de7669df3dc437a6ae5666dc1f7929b10",
+      "bytes": 479,
+      "group": "p07",
+      "ignored": false
+    },
+    {
+      "path": "output/playwright/p07-phase18-admin-preview.cjs",
+      "sha256": "c314e4e585a9397914577413f9f024464fdd28494e64fab6e65b67abfb6d536c",
+      "bytes": 2011,
+      "group": "p07",
+      "ignored": false
+    },
+    {
+      "path": "output/playwright/p07-phase18-after-detail-narrow.png",
+      "sha256": "14523bb4c53a1dd2c05ede21a83039114bd1911c5101d5c46dcc72357106ad7b",
+      "bytes": 19466,
+      "group": "p07",
+      "ignored": false
+    },
+    {
+      "path": "output/playwright/p07-phase18-after-detail-wide.png",
+      "sha256": "24c49a83c9025e1b85db4f37ec5fc49cec3f4dceaf4cade881a4e345c95fd6c5",
+      "bytes": 71906,
+      "group": "p07",
+      "ignored": false
+    },
+    {
+      "path": "output/playwright/p07-phase18-after-reader-narrow.png",
+      "sha256": "86af4c881534ce7f60b4ad71b50740fd6ca108af189f84eb538aacb34c921082",
+      "bytes": 761766,
+      "group": "p07",
+      "ignored": false
+    },
+    {
+      "path": "output/playwright/p07-phase18-after-reader-wide.png",
+      "sha256": "c215e79640e6b8065ed1bdac24784f572e4aa6c753f0ff149013d5b4cbe744c2",
+      "bytes": 1966866,
+      "group": "p07",
+      "ignored": false
+    },
+    {
+      "path": "output/playwright/p07-phase18-browser.json",
+      "sha256": "37e3941ed83ad633178ab989f4e1a3e71dbe669c79b22ca02201105e1ed9c5ba",
+      "bytes": 120,
+      "group": "p07",
+      "ignored": false
+    },
+    {
+      "path": "output/playwright/p07-phase18-byte-fixture.mjs",
+      "sha256": "fa74ac5682b76f1aa329492adebecbe8c0ee4ae89a721b8ac50f586591926afb",
+      "bytes": 3759,
+      "group": "p07",
+      "ignored": false
+    },
+    {
+      "path": "output/playwright/p07-phase18-constrained.cjs",
+      "sha256": "7e37051d826d1ff874e71ae7d03ccd123503a5c174f165233843a5a23c5fb5f4",
+      "bytes": 4558,
+      "group": "p07",
+      "ignored": false
+    },
+    {
+      "path": "output/playwright/p07-phase18-control.mjs",
+      "sha256": "020175cad3fbdbf8d0b86e8209c1fde4475901857b098c2fb0263f41b8080b11",
+      "bytes": 2635,
+      "group": "p07",
+      "ignored": false
+    },
+    {
+      "path": "output/playwright/p07-phase18-display-error.png",
+      "sha256": "2e38b58c5f418fd8a0a74e4f5eb7ee303808d119dcf158a850e87b111bfb1e12",
+      "bytes": 97418,
+      "group": "p07",
+      "ignored": false
+    },
+    {
+      "path": "output/playwright/p07-phase18-final-visuals.cjs",
+      "sha256": "52a46be50594355b24c4ade52318ee514181b7d26a15fd5d307b59371e41c544",
+      "bytes": 7294,
+      "group": "p07",
+      "ignored": false
+    },
+    {
+      "path": "output/playwright/p07-phase18-fixture-control.mjs",
+      "sha256": "3c48b6f94d6c26140fb3d48d594b4e1161d92515513497d1623f61dbb1bbb169",
+      "bytes": 2562,
+      "group": "p07",
+      "ignored": false
+    },
+    {
+      "path": "output/playwright/p07-phase18-fixture.json",
+      "sha256": "0c1f349d5a8ee42fefc6d9f005963c7d4f5ecaf54a3ac88bf329e1fbfa363bd7",
+      "bytes": 9219,
+      "group": "p07",
+      "ignored": false
+    },
+    {
+      "path": "output/playwright/p07-phase18-global-rate-limit.cjs",
+      "sha256": "b4682902c38cfd618c4ae8d6a7d04b7967844204a43c9fa179f9ac9d3571bb14",
+      "bytes": 2308,
+      "group": "p07",
+      "ignored": false
+    },
+    {
+      "path": "output/playwright/p07-phase18-headless-browser.json",
+      "sha256": "1dbba10e370e288935b66303463b73929db3821f66fc100d4e65b4e76361280b",
+      "bytes": 120,
+      "group": "p07",
+      "ignored": false
+    },
+    {
+      "path": "output/playwright/p07-phase18-journeys-a.cjs",
+      "sha256": "c93e6b86512726aad6d3b5e7b62b4fd00c22f9cbe0b05a37ebc4e308daf74460",
+      "bytes": 6797,
+      "group": "p07",
+      "ignored": false
+    },
+    {
+      "path": "output/playwright/p07-phase18-journeys-b.cjs",
+      "sha256": "614c8a022c0a11fb8766f1886cb3ee083859ec65b70f5e46b80e23c7267759fe",
+      "bytes": 9244,
+      "group": "p07",
+      "ignored": false
+    },
+    {
+      "path": "output/playwright/p07-phase18-journeys-b1.cjs",
+      "sha256": "940af5c6c972d6f457385dec83b1dd66e3f3da996f46d5631d6280a7b250fbbd",
+      "bytes": 5887,
+      "group": "p07",
+      "ignored": false
+    },
+    {
+      "path": "output/playwright/p07-phase18-journeys-b2.cjs",
+      "sha256": "f37baca0259a2cd4c0500d16dde4f38a32660387f7606fd7afc2b5e6406ae3cb",
+      "bytes": 3654,
+      "group": "p07",
+      "ignored": false
+    },
+    {
+      "path": "output/playwright/p07-phase18-journeys-c.cjs",
+      "sha256": "39a0906d0acb6791399369ecf8c49ecdf7faed66bac7ba4bb23d99bb03348cb2",
+      "bytes": 7293,
+      "group": "p07",
+      "ignored": false
+    },
+    {
+      "path": "output/playwright/p07-phase18-journeys-d.cjs",
+      "sha256": "f29dda29dedb7ce5efff32888f12b5012d4c0bf0160aa6182f46158bdde5d85a",
+      "bytes": 8622,
+      "group": "p07",
+      "ignored": false
+    },
+    {
+      "path": "output/playwright/p07-phase18-journeys-e.cjs",
+      "sha256": "29c1c031ca72b056288081bb2ffb532f936b435a175eb26ec5317b83da31b738",
+      "bytes": 10756,
+      "group": "p07",
+      "ignored": false
+    },
+    {
+      "path": "output/playwright/p07-phase18-measure.cjs",
+      "sha256": "391014095f58b6a828bc7b32b50e5d660a568b1964c81b608aac41d38d95d2c2",
+      "bytes": 5987,
+      "group": "p07",
+      "ignored": false
+    },
+    {
+      "path": "output/playwright/p07-phase18-moving-frame-0.png",
+      "sha256": "0968f85a7918e2d0e9da9c1d2509496bf06ba85f1690463a6f96a4afadc1feb1",
+      "bytes": 893,
+      "group": "p07",
+      "ignored": false
+    },
+    {
+      "path": "output/playwright/p07-phase18-moving-frame-1.png",
+      "sha256": "0968f85a7918e2d0e9da9c1d2509496bf06ba85f1690463a6f96a4afadc1feb1",
+      "bytes": 893,
+      "group": "p07",
+      "ignored": false
+    },
+    {
+      "path": "output/playwright/p07-phase18-moving-frame-2.png",
+      "sha256": "a4c1107ab0fe5dbfb4760fd67ec020c9eae625976e2158be71b441ac9d47086c",
+      "bytes": 892,
+      "group": "p07",
+      "ignored": false
+    },
+    {
+      "path": "output/playwright/p07-phase18-moving-frame-3.png",
+      "sha256": "0968f85a7918e2d0e9da9c1d2509496bf06ba85f1690463a6f96a4afadc1feb1",
+      "bytes": 893,
+      "group": "p07",
+      "ignored": false
+    },
+    {
+      "path": "output/playwright/p07-phase18-new-cases.cjs",
+      "sha256": "5c26bc5606f89cdc52d8e39e00e1e0b478d982aa4ce0a0eb85291a12f539bde5",
+      "bytes": 8791,
+      "group": "p07",
+      "ignored": false
+    },
+    {
+      "path": "output/playwright/p07-phase18-ordinary.cjs",
+      "sha256": "3b0badd2636e19eef9c4b60cf4ba052c0927037374cc4165e9b07f39561174b7",
+      "bytes": 5614,
+      "group": "p07",
+      "ignored": false
+    },
+    {
+      "path": "output/playwright/p07-phase18-proof-server.mjs",
+      "sha256": "0f77702aec17ae3d58ff2685e75e9e6ae147bd98ede634e6ce74003645ecd3c5",
+      "bytes": 8922,
+      "group": "p07",
+      "ignored": false
+    },
+    {
+      "path": "output/playwright/p07-phase18-reader-import-graph.json",
+      "sha256": "869a1315fbb83787c5492f33b2887ac0ffb6be2e61ac86c9819cb4f713095769",
+      "bytes": 4606,
+      "group": "p07",
+      "ignored": false
+    },
+    {
+      "path": "output/playwright/p07-phase18-single-still-0.png",
+      "sha256": "76836132933a7168bc2a312d90f323755bb36aed3d5c765fa23ef5e325378542",
+      "bytes": 893,
+      "group": "p07",
+      "ignored": false
+    },
+    {
+      "path": "output/playwright/p07-phase18-single-still-1.png",
+      "sha256": "76836132933a7168bc2a312d90f323755bb36aed3d5c765fa23ef5e325378542",
+      "bytes": 893,
+      "group": "p07",
+      "ignored": false
+    },
+    {
+      "path": "output/playwright/p07-phase18-single-still-2.png",
+      "sha256": "76836132933a7168bc2a312d90f323755bb36aed3d5c765fa23ef5e325378542",
+      "bytes": 893,
+      "group": "p07",
+      "ignored": false
+    },
+    {
+      "path": "output/playwright/p07-phase18-still-frame-0.png",
+      "sha256": "21dc7a6ed5d2232e8bd60661bb371e1a49f77f8f386937ef706f89ca6977b8fe",
+      "bytes": 902,
+      "group": "p07",
+      "ignored": false
+    },
+    {
+      "path": "output/playwright/p07-phase18-still-frame-1.png",
+      "sha256": "21dc7a6ed5d2232e8bd60661bb371e1a49f77f8f386937ef706f89ca6977b8fe",
+      "bytes": 902,
+      "group": "p07",
+      "ignored": false
+    },
+    {
+      "path": "output/playwright/p07-phase18-still-frame-2.png",
+      "sha256": "21dc7a6ed5d2232e8bd60661bb371e1a49f77f8f386937ef706f89ca6977b8fe",
+      "bytes": 902,
+      "group": "p07",
+      "ignored": false
+    },
+    {
+      "path": "output/playwright/p07-phase18-switch-reader-a.cjs",
+      "sha256": "34b585fe4cde19b03f6244babeaf1dffc4c81ec35bd636248c0043c7c91eef57",
+      "bytes": 654,
+      "group": "p07",
+      "ignored": false
+    },
+    {
+      "path": "output/playwright/p07-phase18-switch-reader-b.cjs",
+      "sha256": "7fdf2e0cdde6d5050465ee08abc2d42fdaeaf1d9a7db60a33a10c0f74c94a782",
+      "bytes": 654,
+      "group": "p07",
+      "ignored": false
+    },
+    {
+      "path": "output/playwright/p07-phase18-visits.cjs",
+      "sha256": "43c9b4beab401b34cb5c0da473097f89e41898fd1ca42e15ceaf28dd1675a065",
+      "bytes": 3571,
+      "group": "p07",
+      "ignored": false
+    },
+    {
+      "path": "output/playwright/p07-phase19-admin-create.cjs",
+      "sha256": "09dda3497f489cc34af3989dfd50a7f1aebdbf285140db677f9d737fc799c39d",
+      "bytes": 4950,
+      "group": "p07",
+      "ignored": false
+    },
+    {
+      "path": "output/playwright/p07-phase19-admin-created.json",
+      "sha256": "5ba855228f834f76308d1a8f64a51f5c296178eda5e010824970083151a93586",
+      "bytes": 554,
+      "group": "p07",
+      "ignored": false
+    },
+    {
+      "path": "output/playwright/p07-phase19-admin-preview.cjs",
+      "sha256": "ddd42449481fe4f37e276cf20c86e7f6055f867b9f8297b15a98df2a116c2126",
+      "bytes": 2046,
+      "group": "p07",
+      "ignored": false
+    },
+    {
+      "path": "output/playwright/p07-phase19-after-detail-narrow.png",
+      "sha256": "14523bb4c53a1dd2c05ede21a83039114bd1911c5101d5c46dcc72357106ad7b",
+      "bytes": 19466,
+      "group": "p07",
+      "ignored": false
+    },
+    {
+      "path": "output/playwright/p07-phase19-after-detail-wide.png",
+      "sha256": "24c49a83c9025e1b85db4f37ec5fc49cec3f4dceaf4cade881a4e345c95fd6c5",
+      "bytes": 71906,
+      "group": "p07",
+      "ignored": false
+    },
+    {
+      "path": "output/playwright/p07-phase19-after-reader-narrow.png",
+      "sha256": "3d96bc4f7e8a19b951aa26bc0bcaab493d73589a7daef880de4d02ff7549ccf8",
+      "bytes": 778968,
+      "group": "p07",
+      "ignored": false
+    },
+    {
+      "path": "output/playwright/p07-phase19-after-reader-wide.png",
+      "sha256": "d578c4cadba9a6d8de55679e4f7c0419d29b12263324c8a4c2cf9362c3efb4da",
+      "bytes": 1969781,
+      "group": "p07",
+      "ignored": false
+    },
+    {
+      "path": "output/playwright/p07-phase19-binding.cjs",
+      "sha256": "65938420ad324b59222994e63580ad9f350e266dba80267d0a14d486ac9d74f8",
+      "bytes": 5548,
+      "group": "p07",
+      "ignored": false
+    },
+    {
+      "path": "output/playwright/p07-phase19-byte-fixture.mjs",
+      "sha256": "a97448ec5e97c793ce3a37c6968b349129e7b44cc69220cab503bf7dbb560143",
+      "bytes": 3759,
+      "group": "p07",
+      "ignored": false
+    },
+    {
+      "path": "output/playwright/p07-phase19-constrained.cjs",
+      "sha256": "3c094ca4eb09232a8202ef8683b73c03e6960bb1b0ed0225b9cc54fd632789ca",
+      "bytes": 4558,
+      "group": "p07",
+      "ignored": false
+    },
+    {
+      "path": "output/playwright/p07-phase19-control.mjs",
+      "sha256": "fed5ca3ef1044ee82e49bec28530f389e805eadb28551bb2176750277e27ddc3",
+      "bytes": 3346,
+      "group": "p07",
+      "ignored": false
+    },
+    {
+      "path": "output/playwright/p07-phase19-display-error.png",
+      "sha256": "2e38b58c5f418fd8a0a74e4f5eb7ee303808d119dcf158a850e87b111bfb1e12",
+      "bytes": 97418,
+      "group": "p07",
+      "ignored": false
+    },
+    {
+      "path": "output/playwright/p07-phase19-fallback.cjs",
+      "sha256": "22a1146d0285ba98bdd0162748b042af88b09e1c08a7c2ae506ae10f84a5544d",
+      "bytes": 5621,
+      "group": "p07",
+      "ignored": false
+    },
+    {
+      "path": "output/playwright/p07-phase19-final-visuals.cjs",
+      "sha256": "dd0d8d7c5e7471272657d11c6d6df220a12008816f20b3f08a87c4ae3cc20677",
+      "bytes": 7994,
+      "group": "p07",
+      "ignored": false
+    },
+    {
+      "path": "output/playwright/p07-phase19-fixture-control.mjs",
+      "sha256": "663b8515d1364b5370b0cbef33225e2aa391b7ea2e6a847d4dda9dc7b9790e6d",
+      "bytes": 2562,
+      "group": "p07",
+      "ignored": false
+    },
+    {
+      "path": "output/playwright/p07-phase19-fixture.json",
+      "sha256": "a430e7f240a9e4b490099e247c9e6c24cafc81d9cfc683a41217a915ec5e612f",
+      "bytes": 9219,
+      "group": "p07",
+      "ignored": false
+    },
+    {
+      "path": "output/playwright/p07-phase19-global-rate-limit.cjs",
+      "sha256": "34adf5af0f2088a6863090bc61ac85f3bc555fdf7c812e1af6ce73d04eee65cf",
+      "bytes": 2308,
+      "group": "p07",
+      "ignored": false
+    },
+    {
+      "path": "output/playwright/p07-phase19-journeys-a.cjs",
+      "sha256": "4f65c7995e61d80fe45cbf768df76888c3deca08a5c82b598b627b6e2d60815f",
+      "bytes": 6798,
+      "group": "p07",
+      "ignored": false
+    },
+    {
+      "path": "output/playwright/p07-phase19-journeys-b1.cjs",
+      "sha256": "525137857982c54218c466b6def1c8922636c6c9f11704a74c14598eccfda5d6",
+      "bytes": 5887,
+      "group": "p07",
+      "ignored": false
+    },
+    {
+      "path": "output/playwright/p07-phase19-journeys-b2.cjs",
+      "sha256": "a06a90b4edcb01e0d3dbdcaf6d8a44f52d2745e6996b415e8c03839a876e0b14",
+      "bytes": 3654,
+      "group": "p07",
+      "ignored": false
+    },
+    {
+      "path": "output/playwright/p07-phase19-journeys-c.cjs",
+      "sha256": "fde946262769f18fd3b2c4215fe1f61d5cccdc29ea63defbc31114ce5183f1f5",
+      "bytes": 7293,
+      "group": "p07",
+      "ignored": false
+    },
+    {
+      "path": "output/playwright/p07-phase19-journeys-d.cjs",
+      "sha256": "f56e95c709f3b31a0da69997223b1a893e40b30488d055a2c5bd6ec09f708956",
+      "bytes": 8623,
+      "group": "p07",
+      "ignored": false
+    },
+    {
+      "path": "output/playwright/p07-phase19-journeys-e.cjs",
+      "sha256": "3909306bec08a21af2fc456aa8cb553efe14bbfaf88c7f2efbf529f4eee64ab8",
+      "bytes": 10756,
+      "group": "p07",
+      "ignored": false
+    },
+    {
+      "path": "output/playwright/p07-phase19-measure.cjs",
+      "sha256": "391014095f58b6a828bc7b32b50e5d660a568b1964c81b608aac41d38d95d2c2",
+      "bytes": 5987,
+      "group": "p07",
+      "ignored": false
+    },
+    {
+      "path": "output/playwright/p07-phase19-moving-frame-0.png",
+      "sha256": "a4c1107ab0fe5dbfb4760fd67ec020c9eae625976e2158be71b441ac9d47086c",
+      "bytes": 892,
+      "group": "p07",
+      "ignored": false
+    },
+    {
+      "path": "output/playwright/p07-phase19-moving-frame-1.png",
+      "sha256": "0968f85a7918e2d0e9da9c1d2509496bf06ba85f1690463a6f96a4afadc1feb1",
+      "bytes": 893,
+      "group": "p07",
+      "ignored": false
+    },
+    {
+      "path": "output/playwright/p07-phase19-moving-frame-2.png",
+      "sha256": "76836132933a7168bc2a312d90f323755bb36aed3d5c765fa23ef5e325378542",
+      "bytes": 893,
+      "group": "p07",
+      "ignored": false
+    },
+    {
+      "path": "output/playwright/p07-phase19-moving-frame-3.png",
+      "sha256": "0968f85a7918e2d0e9da9c1d2509496bf06ba85f1690463a6f96a4afadc1feb1",
+      "bytes": 893,
+      "group": "p07",
+      "ignored": false
+    },
+    {
+      "path": "output/playwright/p07-phase19-new-cases.cjs",
+      "sha256": "660a2f009a73fbf455cb22be21402832aaa52755d10209d9b3ce29c7ffda5f3a",
+      "bytes": 9387,
+      "group": "p07",
+      "ignored": false
+    },
+    {
+      "path": "output/playwright/p07-phase19-ordinary.cjs",
+      "sha256": "8c4f0da33a2c50083e9f1de68612cbdef59b55242209509f79fead3416692f25",
+      "bytes": 5614,
+      "group": "p07",
+      "ignored": false
+    },
+    {
+      "path": "output/playwright/p07-phase19-prepare-restore.cjs",
+      "sha256": "cca3f322d7c0c97df0e501c6707ed001fd9dcf5e48132abb30afb87e19ca40c9",
+      "bytes": 1299,
+      "group": "p07",
+      "ignored": false
+    },
+    {
+      "path": "output/playwright/p07-phase19-proof-server.mjs",
+      "sha256": "80325629a4434379cfe4672c674bcce55737ee01f587c54d7d3409ad7061c2f8",
+      "bytes": 8922,
+      "group": "p07",
+      "ignored": false
+    },
+    {
+      "path": "output/playwright/p07-phase19-reader-import-graph.json",
+      "sha256": "bb8cf427dfe3e71ee50fe007fbbc05b7bb60a9c8325260252bc0f8bbb0dd4e19",
+      "bytes": 6369,
+      "group": "p07",
+      "ignored": false
+    },
+    {
+      "path": "output/playwright/p07-phase19-single-still-0.png",
+      "sha256": "76836132933a7168bc2a312d90f323755bb36aed3d5c765fa23ef5e325378542",
+      "bytes": 893,
+      "group": "p07",
+      "ignored": false
+    },
+    {
+      "path": "output/playwright/p07-phase19-single-still-1.png",
+      "sha256": "76836132933a7168bc2a312d90f323755bb36aed3d5c765fa23ef5e325378542",
+      "bytes": 893,
+      "group": "p07",
+      "ignored": false
+    },
+    {
+      "path": "output/playwright/p07-phase19-single-still-2.png",
+      "sha256": "76836132933a7168bc2a312d90f323755bb36aed3d5c765fa23ef5e325378542",
+      "bytes": 893,
+      "group": "p07",
+      "ignored": false
+    },
+    {
+      "path": "output/playwright/p07-phase19-still-frame-0.png",
+      "sha256": "21dc7a6ed5d2232e8bd60661bb371e1a49f77f8f386937ef706f89ca6977b8fe",
+      "bytes": 902,
+      "group": "p07",
+      "ignored": false
+    },
+    {
+      "path": "output/playwright/p07-phase19-still-frame-1.png",
+      "sha256": "21dc7a6ed5d2232e8bd60661bb371e1a49f77f8f386937ef706f89ca6977b8fe",
+      "bytes": 902,
+      "group": "p07",
+      "ignored": false
+    },
+    {
+      "path": "output/playwright/p07-phase19-still-frame-2.png",
+      "sha256": "21dc7a6ed5d2232e8bd60661bb371e1a49f77f8f386937ef706f89ca6977b8fe",
+      "bytes": 902,
+      "group": "p07",
+      "ignored": false
+    },
+    {
+      "path": "output/playwright/p07-phase19-switch-reader-a.cjs",
+      "sha256": "34b585fe4cde19b03f6244babeaf1dffc4c81ec35bd636248c0043c7c91eef57",
+      "bytes": 654,
+      "group": "p07",
+      "ignored": false
+    },
+    {
+      "path": "output/playwright/p07-phase19-switch-reader-b.cjs",
+      "sha256": "7fdf2e0cdde6d5050465ee08abc2d42fdaeaf1d9a7db60a33a10c0f74c94a782",
+      "bytes": 654,
+      "group": "p07",
+      "ignored": false
+    },
+    {
+      "path": "output/playwright/p07-phase19-visits.cjs",
+      "sha256": "58b11676e7196d6717d69bcdde67bdc81f9b103d705b2c840d861445b32f663e",
+      "bytes": 3571,
+      "group": "p07",
+      "ignored": false
+    },
+    {
+      "path": "output/playwright/p07-phase20-admin-create.cjs",
+      "sha256": "09dda3497f489cc34af3989dfd50a7f1aebdbf285140db677f9d737fc799c39d",
+      "bytes": 4950,
+      "group": "p07",
+      "ignored": false
+    },
+    {
+      "path": "output/playwright/p07-phase20-admin-created.json",
+      "sha256": "9589965c97c162a4117b36fc22f5b12d7e12e2a3d4d891943c5cd7b6d4dee146",
+      "bytes": 554,
+      "group": "p07",
+      "ignored": false
+    },
+    {
+      "path": "output/playwright/p07-phase20-admin-preview.cjs",
+      "sha256": "8098351acc32ea5c7f8346609e200437c2b64e01b9967dfffcf1a3e256382b63",
+      "bytes": 2046,
+      "group": "p07",
+      "ignored": false
+    },
+    {
+      "path": "output/playwright/p07-phase20-after-detail-narrow.png",
+      "sha256": "14523bb4c53a1dd2c05ede21a83039114bd1911c5101d5c46dcc72357106ad7b",
+      "bytes": 19466,
+      "group": "p07",
+      "ignored": false
+    },
+    {
+      "path": "output/playwright/p07-phase20-after-detail-wide.png",
+      "sha256": "1ab0483ec1064fefec404c0fd6cd50c5d0e1782a8a7c8acd7d35b1e219cb5176",
+      "bytes": 72055,
+      "group": "p07",
+      "ignored": false
+    },
+    {
+      "path": "output/playwright/p07-phase20-after-reader-narrow.png",
+      "sha256": "b4cbc8b4309b3f6e729ea260dc6ae85621a6e37657ab05936cebeb02373ee5dc",
+      "bytes": 762103,
+      "group": "p07",
+      "ignored": false
+    },
+    {
+      "path": "output/playwright/p07-phase20-after-reader-wide.png",
+      "sha256": "f40de6dea5c4233e366b8317d4fa6941f04a60392bd63d30cee951fa540444b2",
+      "bytes": 1968951,
+      "group": "p07",
+      "ignored": false
+    },
+    {
+      "path": "output/playwright/p07-phase20-binding.cjs",
+      "sha256": "6b728d01a1bc3aa2cc9db866e23365aba6ad22f13bb1054678596b7d80210a65",
+      "bytes": 5548,
+      "group": "p07",
+      "ignored": false
+    },
+    {
+      "path": "output/playwright/p07-phase20-bootstrap.cjs",
+      "sha256": "825bdd7206395000749a628f7ac14d975efc2d8db7d5abc2dd3c12e6a096f1ba",
+      "bytes": 581,
+      "group": "p07",
+      "ignored": false
+    },
+    {
+      "path": "output/playwright/p07-phase20-byte-fixture.mjs",
+      "sha256": "f0ce1527851616cdb48c4ec23729c5960c2abf68807c746cd6882fc2ff1cdbd8",
+      "bytes": 3759,
+      "group": "p07",
+      "ignored": false
+    },
+    {
+      "path": "output/playwright/p07-phase20-constrained.cjs",
+      "sha256": "7ef317288484713a105ceb09871830e0643b634baf35b223ae204c977dddcd58",
+      "bytes": 4558,
+      "group": "p07",
+      "ignored": false
+    },
+    {
+      "path": "output/playwright/p07-phase20-control.mjs",
+      "sha256": "42cc4715d7184666d588f265823c2d99b3b86fd21274060dba0ac0bbe727fd86",
+      "bytes": 4394,
+      "group": "p07",
+      "ignored": false
+    },
+    {
+      "path": "output/playwright/p07-phase20-display-error.png",
+      "sha256": "2e38b58c5f418fd8a0a74e4f5eb7ee303808d119dcf158a850e87b111bfb1e12",
+      "bytes": 97418,
+      "group": "p07",
+      "ignored": false
+    },
+    {
+      "path": "output/playwright/p07-phase20-duplicate.cjs",
+      "sha256": "a51a8f432765a28e657dc2d6a8891698bb56cc234619e51f881c3ecc159a92d8",
+      "bytes": 3199,
+      "group": "p07",
+      "ignored": false
+    },
+    {
+      "path": "output/playwright/p07-phase20-fallback.cjs",
+      "sha256": "79608b2ec51d68fe8c68be0b89287ddca03571d5dddea179441c51237cfd2f2b",
+      "bytes": 5792,
+      "group": "p07",
+      "ignored": false
+    },
+    {
+      "path": "output/playwright/p07-phase20-final-visuals.cjs",
+      "sha256": "88888cc7a69894a48e3139d2c141b81ccc2d406030d062f339f83acba9d927f0",
+      "bytes": 7994,
+      "group": "p07",
+      "ignored": false
+    },
+    {
+      "path": "output/playwright/p07-phase20-fixture-control.mjs",
+      "sha256": "47057771e5177b5da008c6e9b6ff0ba6fcfb92087c125a1054605a122b951b2b",
+      "bytes": 2562,
+      "group": "p07",
+      "ignored": false
+    },
+    {
+      "path": "output/playwright/p07-phase20-fixture.json",
+      "sha256": "054aa0402f5f2ad31e2957200f82031873429ac003a2a6de951ed2c13af04052",
+      "bytes": 9219,
+      "group": "p07",
+      "ignored": false
+    },
+    {
+      "path": "output/playwright/p07-phase20-global-rate-limit.cjs",
+      "sha256": "34adf5af0f2088a6863090bc61ac85f3bc555fdf7c812e1af6ce73d04eee65cf",
+      "bytes": 2308,
+      "group": "p07",
+      "ignored": false
+    },
+    {
+      "path": "output/playwright/p07-phase20-inspect-reader.cjs",
+      "sha256": "1ddacdbd218b654d63ffbda62905d278e6d973d70fb324e417a8d799e182c6ac",
+      "bytes": 583,
+      "group": "p07",
+      "ignored": false
+    },
+    {
+      "path": "output/playwright/p07-phase20-journeys-a.cjs",
+      "sha256": "3400434f05e1ad8c721ec2f8d7985a711513522f3a30ce99197f94dd33df038a",
+      "bytes": 6798,
+      "group": "p07",
+      "ignored": false
+    },
+    {
+      "path": "output/playwright/p07-phase20-journeys-b1.cjs",
+      "sha256": "525137857982c54218c466b6def1c8922636c6c9f11704a74c14598eccfda5d6",
+      "bytes": 5887,
+      "group": "p07",
+      "ignored": false
+    },
+    {
+      "path": "output/playwright/p07-phase20-journeys-b2.cjs",
+      "sha256": "a06a90b4edcb01e0d3dbdcaf6d8a44f52d2745e6996b415e8c03839a876e0b14",
+      "bytes": 3654,
+      "group": "p07",
+      "ignored": false
+    },
+    {
+      "path": "output/playwright/p07-phase20-journeys-c.cjs",
+      "sha256": "fde946262769f18fd3b2c4215fe1f61d5cccdc29ea63defbc31114ce5183f1f5",
+      "bytes": 7293,
+      "group": "p07",
+      "ignored": false
+    },
+    {
+      "path": "output/playwright/p07-phase20-journeys-d.cjs",
+      "sha256": "f56e95c709f3b31a0da69997223b1a893e40b30488d055a2c5bd6ec09f708956",
+      "bytes": 8623,
+      "group": "p07",
+      "ignored": false
+    },
+    {
+      "path": "output/playwright/p07-phase20-journeys-e.cjs",
+      "sha256": "37a6321a1300fbbe1aa5570302cdc0a0382c3cd5661cafc811b8a2d64393aedd",
+      "bytes": 10756,
+      "group": "p07",
+      "ignored": false
+    },
+    {
+      "path": "output/playwright/p07-phase20-login-reader.cjs",
+      "sha256": "ac8466d6e5504b1064cf8ce1710c553ff116b0d87a8ef0f30e9a32e9b33141a5",
+      "bytes": 729,
+      "group": "p07",
+      "ignored": false
+    },
+    {
+      "path": "output/playwright/p07-phase20-measure.cjs",
+      "sha256": "391014095f58b6a828bc7b32b50e5d660a568b1964c81b608aac41d38d95d2c2",
+      "bytes": 5987,
+      "group": "p07",
+      "ignored": false
+    },
+    {
+      "path": "output/playwright/p07-phase20-moving-frame-0.png",
+      "sha256": "a4c1107ab0fe5dbfb4760fd67ec020c9eae625976e2158be71b441ac9d47086c",
+      "bytes": 892,
+      "group": "p07",
+      "ignored": false
+    },
+    {
+      "path": "output/playwright/p07-phase20-moving-frame-1.png",
+      "sha256": "0968f85a7918e2d0e9da9c1d2509496bf06ba85f1690463a6f96a4afadc1feb1",
+      "bytes": 893,
+      "group": "p07",
+      "ignored": false
+    },
+    {
+      "path": "output/playwright/p07-phase20-moving-frame-2.png",
+      "sha256": "76836132933a7168bc2a312d90f323755bb36aed3d5c765fa23ef5e325378542",
+      "bytes": 893,
+      "group": "p07",
+      "ignored": false
+    },
+    {
+      "path": "output/playwright/p07-phase20-moving-frame-3.png",
+      "sha256": "a4c1107ab0fe5dbfb4760fd67ec020c9eae625976e2158be71b441ac9d47086c",
+      "bytes": 892,
+      "group": "p07",
+      "ignored": false
+    },
+    {
+      "path": "output/playwright/p07-phase20-new-cases.cjs",
+      "sha256": "660a2f009a73fbf455cb22be21402832aaa52755d10209d9b3ce29c7ffda5f3a",
+      "bytes": 9387,
+      "group": "p07",
+      "ignored": false
+    },
+    {
+      "path": "output/playwright/p07-phase20-ordinary.cjs",
+      "sha256": "dc8d96e4a540412d1f925afdfc5d997d6895b7b3ddfe0d35261e1aa3f2da7121",
+      "bytes": 5614,
+      "group": "p07",
+      "ignored": false
+    },
+    {
+      "path": "output/playwright/p07-phase20-pace.cjs",
+      "sha256": "afaae24c40d3b7dcc2d21f79215d0cf974f456c9de5f7c014b3932b31db48c85",
+      "bytes": 223,
+      "group": "p07",
+      "ignored": false
+    },
+    {
+      "path": "output/playwright/p07-phase20-prepare-restore.cjs",
+      "sha256": "8389fc97893a8ab9a64b9527890e6c7061dcdc67490bbc3518c17e2e4fa4f69e",
+      "bytes": 1649,
+      "group": "p07",
+      "ignored": false
+    },
+    {
+      "path": "output/playwright/p07-phase20-proof-server.mjs",
+      "sha256": "34a2d5508525cbd36aee708d6a43a838402affaad29e545224dbcb36bf239478",
+      "bytes": 8922,
+      "group": "p07",
+      "ignored": false
+    },
+    {
+      "path": "output/playwright/p07-phase20-reflow.cjs",
+      "sha256": "0afc6703e0729d3138012aa4e03e0c5998e2d3119d8050670f8edd4d6bef4174",
+      "bytes": 4204,
+      "group": "p07",
+      "ignored": false
+    },
+    {
+      "path": "output/playwright/p07-phase20-reflow.png",
+      "sha256": "e7025e73293efdb3e4456704998cf8661abc3ca3904fa9b4650d6b55b99a0ffc",
+      "bytes": 1894646,
+      "group": "p07",
+      "ignored": false
+    },
+    {
+      "path": "output/playwright/p07-phase20-run.py",
+      "sha256": "cf7d485a1efbf26fa34c47346bc828cdac7dd59d7d9f903e4ace7d6cf759dfd3",
+      "bytes": 2952,
+      "group": "p07",
+      "ignored": false
+    },
+    {
+      "path": "output/playwright/p07-phase20-single-still-0.png",
+      "sha256": "76836132933a7168bc2a312d90f323755bb36aed3d5c765fa23ef5e325378542",
+      "bytes": 893,
+      "group": "p07",
+      "ignored": false
+    },
+    {
+      "path": "output/playwright/p07-phase20-single-still-1.png",
+      "sha256": "76836132933a7168bc2a312d90f323755bb36aed3d5c765fa23ef5e325378542",
+      "bytes": 893,
+      "group": "p07",
+      "ignored": false
+    },
+    {
+      "path": "output/playwright/p07-phase20-single-still-2.png",
+      "sha256": "76836132933a7168bc2a312d90f323755bb36aed3d5c765fa23ef5e325378542",
+      "bytes": 893,
+      "group": "p07",
+      "ignored": false
+    },
+    {
+      "path": "output/playwright/p07-phase20-still-frame-0.png",
+      "sha256": "21dc7a6ed5d2232e8bd60661bb371e1a49f77f8f386937ef706f89ca6977b8fe",
+      "bytes": 902,
+      "group": "p07",
+      "ignored": false
+    },
+    {
+      "path": "output/playwright/p07-phase20-still-frame-1.png",
+      "sha256": "21dc7a6ed5d2232e8bd60661bb371e1a49f77f8f386937ef706f89ca6977b8fe",
+      "bytes": 902,
+      "group": "p07",
+      "ignored": false
+    },
+    {
+      "path": "output/playwright/p07-phase20-still-frame-2.png",
+      "sha256": "21dc7a6ed5d2232e8bd60661bb371e1a49f77f8f386937ef706f89ca6977b8fe",
+      "bytes": 902,
+      "group": "p07",
+      "ignored": false
+    },
+    {
+      "path": "output/playwright/p07-phase20-switch-reader-a.cjs",
+      "sha256": "34b585fe4cde19b03f6244babeaf1dffc4c81ec35bd636248c0043c7c91eef57",
+      "bytes": 654,
+      "group": "p07",
+      "ignored": false
+    },
+    {
+      "path": "output/playwright/p07-phase20-switch-reader-b.cjs",
+      "sha256": "7fdf2e0cdde6d5050465ee08abc2d42fdaeaf1d9a7db60a33a10c0f74c94a782",
+      "bytes": 654,
+      "group": "p07",
+      "ignored": false
+    },
+    {
+      "path": "output/playwright/p07-phase20-visits.cjs",
+      "sha256": "0ee93241563d60ae29ce5e50c2127ad0de21b22d114908a76ba15d78b642f2e4",
+      "bytes": 3571,
+      "group": "p07",
+      "ignored": false
+    },
+    {
+      "path": "output/playwright/p07-proof-server.mjs",
+      "sha256": "bf4b11a5f8ef945370c584ca93532da7aad256e4c0bafeca6656ff9c07d90b0c",
+      "bytes": 8914,
+      "group": "p07",
+      "ignored": false
+    },
+    {
+      "path": "output/playwright/p07-reader-import-graph.json",
+      "sha256": "445d399eea0e1e3c4eab248acd31249922ccff02a913ded9c298ca26fe87fcea",
+      "bytes": 408,
+      "group": "p07",
+      "ignored": false
+    },
+    {
+      "path": "output/playwright/p07-single-still-0.png",
+      "sha256": "5415607fce8f19f0436653c0b440f7bc8e9d0cb4d463ee684be0615fa1710005",
+      "bytes": 1200,
+      "group": "p07",
+      "ignored": false
+    },
+    {
+      "path": "output/playwright/p07-single-still-1.png",
+      "sha256": "5415607fce8f19f0436653c0b440f7bc8e9d0cb4d463ee684be0615fa1710005",
+      "bytes": 1200,
+      "group": "p07",
+      "ignored": false
+    },
+    {
+      "path": "output/playwright/p07-single-still-2.png",
+      "sha256": "5415607fce8f19f0436653c0b440f7bc8e9d0cb4d463ee684be0615fa1710005",
+      "bytes": 1200,
+      "group": "p07",
+      "ignored": false
+    },
+    {
+      "path": "output/playwright/p07-still-frame-0.png",
+      "sha256": "22601bca50027d7b92e3a50ebc461ec178005a96771ccac90cd70568e8f4713b",
+      "bytes": 1211,
+      "group": "p07",
+      "ignored": false
+    },
+    {
+      "path": "output/playwright/p07-still-frame-1.png",
+      "sha256": "22601bca50027d7b92e3a50ebc461ec178005a96771ccac90cd70568e8f4713b",
+      "bytes": 1211,
+      "group": "p07",
+      "ignored": false
+    },
+    {
+      "path": "output/playwright/p07-still-frame-2.png",
+      "sha256": "22601bca50027d7b92e3a50ebc461ec178005a96771ccac90cd70568e8f4713b",
+      "bytes": 1211,
+      "group": "p07",
+      "ignored": false
+    },
+    {
+      "path": "output/verification/p07-phase17/build-identity.json",
+      "sha256": "677260274778312313aa13fe0a29fe30a8ba93513a235bcb9bf08eba6d8e1cb4",
+      "bytes": 527,
+      "group": "p07",
+      "ignored": false
+    },
+    {
+      "path": "output/verification/p07-phase17/doc-references.json",
+      "sha256": "e8d219aec5f087f38c3b6d0b751424f14f5f27777c384cb14e161321e45517cf",
+      "bytes": 49,
+      "group": "p07",
+      "ignored": false
+    },
+    {
+      "path": "output/verification/p07-phase17/format.log",
+      "sha256": "b12fad163df36b1720b304ce00dadb2311baeb554d904e29d56f2c70ed18bc6e",
+      "bytes": 141,
+      "group": "p07",
+      "ignored": true
+    },
+    {
+      "path": "output/verification/p07-phase17/route-smoke.log",
+      "sha256": "7f6efa667ecba27231359ef2addcd517d10d858a0a9f0c6319a28506368517f9",
+      "bytes": 1048,
+      "group": "p07",
+      "ignored": true
+    },
+    {
+      "path": "output/verification/p07-phase17/seed-5204.log",
+      "sha256": "9797b19802c34d4d68110e48f742dbe9fd0fbde6f9a1d709c9a33ea84b2bb168",
+      "bytes": 323,
+      "group": "p07",
+      "ignored": true
+    },
+    {
+      "path": "output/verification/p07-phase17/seed-5205.log",
+      "sha256": "197644fe24255ef8232708451178653a5b0ced2651d5d7af791c048529f67e9e",
+      "bytes": 323,
+      "group": "p07",
+      "ignored": true
+    },
+    {
+      "path": "output/verification/p07-phase17/seed-5206.log",
+      "sha256": "e20d828e6cd6d17c85f1793c3b8079ed80c1472245abae83275e0a2f1b3024d3",
+      "bytes": 323,
+      "group": "p07",
+      "ignored": true
+    },
+    {
+      "path": "output/verification/p07-phase17/seed-5207.log",
+      "sha256": "681a9012c1aefaffd14541812da1a45324f25b7c477c3ca219adbe0373e6d920",
+      "bytes": 323,
+      "group": "p07",
+      "ignored": true
+    },
+    {
+      "path": "output/verification/p07-phase17/seed-5208.log",
+      "sha256": "a8a25ee3618ed388426b8c85856e9abb1c535c16d703bbd350f276fa17814b2c",
+      "bytes": 323,
+      "group": "p07",
+      "ignored": true
+    },
+    {
+      "path": "output/verification/p07-phase17/source-manifest.json",
+      "sha256": "c170e2d2bead413662f11d4ed958f9eda0503a6469c5abd9f2aaa84599032d55",
+      "bytes": 13041,
+      "group": "p07",
+      "ignored": false
+    },
+    {
+      "path": "output/verification/p07-phase17/verify.log",
+      "sha256": "0fd2df7fc6c52c98a4c7ed72b3250845b20889277e3b86a04e6a8bfafd92bd08",
+      "bytes": 34682,
+      "group": "p07",
+      "ignored": true
+    },
+    {
+      "path": "output/verification/p07-phase18/admin-remount.log",
+      "sha256": "a3f95c9d380eb5725a3f6435c3d67c7aff267ba52927e00c9100d5a37bce94e8",
+      "bytes": 380,
+      "group": "p07",
+      "ignored": true
+    },
+    {
+      "path": "output/verification/p07-phase18/browser-results.json",
+      "sha256": "293f1423040858e911de6b9cdfe4625c69a8f94d8b923ce4850a3a17728606e8",
+      "bytes": 43019,
+      "group": "p07",
+      "ignored": false
+    },
+    {
+      "path": "output/verification/p07-phase18/build-identity.json",
+      "sha256": "d032e479860af695a40387eab9a93a67b6845082a7fe47cb4f330e8e69d2c075",
+      "bytes": 505,
+      "group": "p07",
+      "ignored": false
+    },
+    {
+      "path": "output/verification/p07-phase18/final-persisted-state.json",
+      "sha256": "0930670f8074956cc03298c9d5e26a8a94d7ff11b4e6dbfde9f8fe1a28090ec5",
+      "bytes": 37539,
+      "group": "p07",
+      "ignored": false
+    },
+    {
+      "path": "output/verification/p07-phase18/format-check.log",
+      "sha256": "b12fad163df36b1720b304ce00dadb2311baeb554d904e29d56f2c70ed18bc6e",
+      "bytes": 141,
+      "group": "p07",
+      "ignored": true
+    },
+    {
+      "path": "output/verification/p07-phase18/journey-e-rate-limit-diagnostic.log",
+      "sha256": "75f87b0a3613fd30ae9b245e7ea7d8e86391e252fbc45ef4d2f440c4a4b3aef6",
+      "bytes": 147,
+      "group": "p07",
+      "ignored": true
+    },
+    {
+      "path": "output/verification/p07-phase18/route-smoke.log",
+      "sha256": "7f6efa667ecba27231359ef2addcd517d10d858a0a9f0c6319a28506368517f9",
+      "bytes": 1048,
+      "group": "p07",
+      "ignored": true
+    },
+    {
+      "path": "output/verification/p07-phase18/seed-6204.log",
+      "sha256": "b88174d182c656079067d5bbfeb25841d359ff207116a5f8123fd5552a1cc7d1",
+      "bytes": 562,
+      "group": "p07",
+      "ignored": true
+    },
+    {
+      "path": "output/verification/p07-phase18/seed-6205.log",
+      "sha256": "a5d3ba2bdac86e3798d996fec81abc534322d382cb987b901753de566aec8638",
+      "bytes": 562,
+      "group": "p07",
+      "ignored": true
+    },
+    {
+      "path": "output/verification/p07-phase18/seed-6206.log",
+      "sha256": "c5d4a3e63091079ba62c6dbde83e7fadc59c97f5eb86f9b91d77796bc3b21a56",
+      "bytes": 562,
+      "group": "p07",
+      "ignored": true
+    },
+    {
+      "path": "output/verification/p07-phase18/seed-6207.log",
+      "sha256": "d84b28a09e1850cad5e9febb1fa5675df241e4554b95ac54cf5f0358ad702958",
+      "bytes": 563,
+      "group": "p07",
+      "ignored": true
+    },
+    {
+      "path": "output/verification/p07-phase18/seed-6208.log",
+      "sha256": "12c6f6aafb04c8288d4b661ac40a88c326e50edce533c71d29c4161f9a17594f",
+      "bytes": 562,
+      "group": "p07",
+      "ignored": true
+    },
+    {
+      "path": "output/verification/p07-phase18/seed-6404.log",
+      "sha256": "9ab4766284e66c8d44295e47b898f0a7df02dbb479ef76f77cb7c2fbff920076",
+      "bytes": 626,
+      "group": "p07",
+      "ignored": true
+    },
+    {
+      "path": "output/verification/p07-phase18/seed-6405.log",
+      "sha256": "87a2f31f0a43e93369003206744f72e884b59da9c2063be5b3771a014d3e0e0f",
+      "bytes": 626,
+      "group": "p07",
+      "ignored": true
+    },
+    {
+      "path": "output/verification/p07-phase18/seed-6406.log",
+      "sha256": "61976e33cd746f0331e30af3ea847803dcc5fd43b49201a22173862979988180",
+      "bytes": 626,
+      "group": "p07",
+      "ignored": true
+    },
+    {
+      "path": "output/verification/p07-phase18/seed-6407.log",
+      "sha256": "8667edc712a7a8e77fcde8885822200cecfbd2ce3e1127e88dc478a53667da41",
+      "bytes": 627,
+      "group": "p07",
+      "ignored": true
+    },
+    {
+      "path": "output/verification/p07-phase18/seed-6408.log",
+      "sha256": "d7b2b4305466e4c4a73bf0b50fd8cf8bb6281e3f50f13733f63c8d9be50eee83",
+      "bytes": 626,
+      "group": "p07",
+      "ignored": true
+    },
+    {
+      "path": "output/verification/p07-phase18/seed-7404.log",
+      "sha256": "14534a15f16c1b2328086212606f0ba6984d8e3302a41c51128564531ca5a37b",
+      "bytes": 626,
+      "group": "p07",
+      "ignored": true
+    },
+    {
+      "path": "output/verification/p07-phase18/seed-7405.log",
+      "sha256": "8f2912fb63c65bff7793d19544f708b877a758e59c0b406aed9c62d3b99cb2e0",
+      "bytes": 626,
+      "group": "p07",
+      "ignored": true
+    },
+    {
+      "path": "output/verification/p07-phase18/seed-7406.log",
+      "sha256": "c4c18cae79e34d73f9097fede77c76894215124552b478f54b3daa23342db3c5",
+      "bytes": 626,
+      "group": "p07",
+      "ignored": true
+    },
+    {
+      "path": "output/verification/p07-phase18/seed-7407.log",
+      "sha256": "4135c79c04f53dfbe1c847305074be6b8e9bdbe56d97a099852f06df2d91dcd2",
+      "bytes": 626,
+      "group": "p07",
+      "ignored": true
+    },
+    {
+      "path": "output/verification/p07-phase18/seed-7408.log",
+      "sha256": "335de995d3fd6bee6b45e2704a73112faed998c78599603bdb2d261b7a429735",
+      "bytes": 626,
+      "group": "p07",
+      "ignored": true
+    },
+    {
+      "path": "output/verification/p07-phase18/seed-8404.log",
+      "sha256": "6adc4a0f1fe627fe2e8961dc78343a3ca787a31a6f59e56fab68d21f26cc91b5",
+      "bytes": 626,
+      "group": "p07",
+      "ignored": true
+    },
+    {
+      "path": "output/verification/p07-phase18/seed-8405.log",
+      "sha256": "b3b376479ff6708b2a28fdfcf2c8795efd943140b201e6356cd55be74e669e71",
+      "bytes": 626,
+      "group": "p07",
+      "ignored": true
+    },
+    {
+      "path": "output/verification/p07-phase18/seed-8406.log",
+      "sha256": "5335e96f972029dcd346edff2f3397bfae97515e4e86ff1462545c17bd91b066",
+      "bytes": 626,
+      "group": "p07",
+      "ignored": true
+    },
+    {
+      "path": "output/verification/p07-phase18/seed-8407.log",
+      "sha256": "6e06151975ea6539e42798e95e720f090e3b3bb5642d0cdc17c6b1a1904bb142",
+      "bytes": 626,
+      "group": "p07",
+      "ignored": true
+    },
+    {
+      "path": "output/verification/p07-phase18/seed-8408.log",
+      "sha256": "efe2a7972f8806424c9646d8f15992a4130df08148841c6c6d9e81d2bb6907a0",
+      "bytes": 626,
+      "group": "p07",
+      "ignored": true
+    },
+    {
+      "path": "output/verification/p07-phase18/source-manifest.json",
+      "sha256": "059a0329fb963d2097e40f45621a51d8dd14cf7767cbb07b4776803111c196a3",
+      "bytes": 13412,
+      "group": "p07",
+      "ignored": false
+    },
+    {
+      "path": "output/verification/p07-phase18/source-reservation-green.log",
+      "sha256": "2e3c24ac23e488545549bd5dae8ca6c9e78e5eb5c86641c672c3d8b33d2100f4",
+      "bytes": 384,
+      "group": "p07",
+      "ignored": true
+    },
+    {
+      "path": "output/verification/p07-phase18/source-reservation-red.log",
+      "sha256": "510ac4e26a0efaa3efc63e9419dcb0f5413fe2093460eaaecce3c90696c82e7c",
+      "bytes": 1749,
+      "group": "p07",
+      "ignored": true
+    },
+    {
+      "path": "output/verification/p07-phase18/verify.log",
+      "sha256": "6d69d522fd50c4026fe7cddc927506c9a5320476fed7cf28c61611cb9f8ab245",
+      "bytes": 34575,
+      "group": "p07",
+      "ignored": true
+    },
+    {
+      "path": "output/verification/p07-phase19/admin-create-result.log",
+      "sha256": "e15cbcec9144d6b5d348ef4f8f03fcd38528e83c578757a30c59c9dc7d247cb6",
+      "bytes": 5818,
+      "group": "p07",
+      "ignored": true
+    },
+    {
+      "path": "output/verification/p07-phase19/admin-preview-result.log",
+      "sha256": "396bc94ea4ac0fc6a2155bc5515b3737940035cf06061d9aa2b69c01f839e66c",
+      "bytes": 2603,
+      "group": "p07",
+      "ignored": true
+    },
+    {
+      "path": "output/verification/p07-phase19/binding-result.log",
+      "sha256": "22e8a934c2d2d2218fa5a9fd3eafa37f6899e5f3858e0d6b37ff51cef925f710",
+      "bytes": 6660,
+      "group": "p07",
+      "ignored": true
+    },
+    {
+      "path": "output/verification/p07-phase19/browser-build-static-hashes.json",
+      "sha256": "e136571010b56e66528c2f9f813b08d1e8ab92f7c42ee75d15ddc1eb3d2049b6",
+      "bytes": 13655,
+      "group": "p07",
+      "ignored": false
+    },
+    {
+      "path": "output/verification/p07-phase19/browser-console.log",
+      "sha256": "a86ea290556f1ca8c14898a5bfa190d5927e8fb64288e024fe45d2b0e3177fd5",
+      "bytes": 49219,
+      "group": "p07",
+      "ignored": true
+    },
+    {
+      "path": "output/verification/p07-phase19/browser-results.json",
+      "sha256": "ec56daa5d574ed98d92b7732c16093c9ee185cbd88f50092142210046a8fb3ea",
+      "bytes": 43347,
+      "group": "p07",
+      "ignored": false
+    },
+    {
+      "path": "output/verification/p07-phase19/build-identity.json",
+      "sha256": "b853b09e38f6ce6e7a02b88d01efb54d253d5185eef32dd80ecbe9ed760c9dd3",
+      "bytes": 1790,
+      "group": "p07",
+      "ignored": false
+    },
+    {
+      "path": "output/verification/p07-phase19/completion-check.json",
+      "sha256": "d6b5ea9dc890cc39641d955e55e110acd369de31bee027e8853328c0d5704078",
+      "bytes": 378,
+      "group": "p07",
+      "ignored": false
+    },
+    {
+      "path": "output/verification/p07-phase19/constrained-result.log",
+      "sha256": "3d942b953cb1c2a0ad79d7cd47f544478359a3fbe25908900c0688ee1aa824bd",
+      "bytes": 6631,
+      "group": "p07",
+      "ignored": true
+    },
+    {
+      "path": "output/verification/p07-phase19/fallback-overlapping-harness-diagnostic.log",
+      "sha256": "7e0315edb3a8df25e28ec81e3315280366a4116cd7b8e693236b4dc775a013f9",
+      "bytes": 172,
+      "group": "p07",
+      "ignored": true
+    },
+    {
+      "path": "output/verification/p07-phase19/fallback-result.log",
+      "sha256": "8bd31128ac7c8a7067d287eb2ec9db4a4202791b50647f92c221f93b4edab0e1",
+      "bytes": 6191,
+      "group": "p07",
+      "ignored": true
+    },
+    {
+      "path": "output/verification/p07-phase19/final-build-comparison.json",
+      "sha256": "8008986dde3ecfe149df225ec2c7fbac2d6818d5e37d9e86f6d405e9aa184172",
+      "bytes": 275,
+      "group": "p07",
+      "ignored": false
+    },
+    {
+      "path": "output/verification/p07-phase19/final-persisted-state.json",
+      "sha256": "6c3145cd07ed3d1422a8a37b1cf288192df04028f800468b99c7804e77cd4835",
+      "bytes": 19252,
+      "group": "p07",
+      "ignored": false
+    },
+    {
+      "path": "output/verification/p07-phase19/final-visuals-rate-limit-diagnostic.log",
+      "sha256": "0fbb635580ded3f09cd0c651846b9f53cbe24908274cc0c02f961fa6b2749d47",
+      "bytes": 1667,
+      "group": "p07",
+      "ignored": true
+    },
+    {
+      "path": "output/verification/p07-phase19/final-visuals-result.log",
+      "sha256": "d0971262bd43447451438f82aa17f515c4efb2b3b6f589f755e267a158f96a5b",
+      "bytes": 8485,
+      "group": "p07",
+      "ignored": true
+    },
+    {
+      "path": "output/verification/p07-phase19/final-visuals-resume-precondition-diagnostic.log",
+      "sha256": "bc366f40a38c099723cbe4a8e1bb2fe9cef463ddb860e95c628cd7db8e6aee68",
+      "bytes": 591,
+      "group": "p07",
+      "ignored": true
+    },
+    {
+      "path": "output/verification/p07-phase19/global-rate-limit-result.log",
+      "sha256": "4fd485a8841205da9c9d1fe00dc8f22d30a00930720e44f79ede42f3171fe39b",
+      "bytes": 2793,
+      "group": "p07",
+      "ignored": true
+    },
+    {
+      "path": "output/verification/p07-phase19/journeys-a-result.log",
+      "sha256": "4e65dd5206011fe3beab2a06ffaee9070a6356bcea7382f2607a916d815f783f",
+      "bytes": 7542,
+      "group": "p07",
+      "ignored": true
+    },
+    {
+      "path": "output/verification/p07-phase19/journeys-b1-result.log",
+      "sha256": "c3106a7e2467f2da25a7d6f04d56b0236425a836a33d78e82ce947bf63474e37",
+      "bytes": 6355,
+      "group": "p07",
+      "ignored": true
+    },
+    {
+      "path": "output/verification/p07-phase19/journeys-b2-result.log",
+      "sha256": "31597dacee31295f5a8fe0018cbc096c052beb1074a50507b2b6fca9e498d5c2",
+      "bytes": 4023,
+      "group": "p07",
+      "ignored": true
+    },
+    {
+      "path": "output/verification/p07-phase19/journeys-c-result.log",
+      "sha256": "16f4e34a73bd66c12f2b144f840f5a8d1c9da48a62682b5fe70188780c310c98",
+      "bytes": 7906,
+      "group": "p07",
+      "ignored": true
+    },
+    {
+      "path": "output/verification/p07-phase19/journeys-d-result.log",
+      "sha256": "b7c9defc3839b10d82f91645e9bc56ca3b00d409224d91b3d148a4b0d81650b0",
+      "bytes": 9188,
+      "group": "p07",
+      "ignored": true
+    },
+    {
+      "path": "output/verification/p07-phase19/journeys-e-result.log",
+      "sha256": "94c616ee9ba0e4f981cbe70c73829c96a607922fbc1974da1185f6de7b77de5d",
+      "bytes": 11713,
+      "group": "p07",
+      "ignored": true
+    },
+    {
+      "path": "output/verification/p07-phase19/new-cases-actor-precondition-diagnostic.log",
+      "sha256": "b4989eef932ccce807660d4c78e2e28f2eda228ad16c65439a032f908bdcec75",
+      "bytes": 58,
+      "group": "p07",
+      "ignored": true
+    },
+    {
+      "path": "output/verification/p07-phase19/new-cases-rate-limit-diagnostic.log",
+      "sha256": "b4989eef932ccce807660d4c78e2e28f2eda228ad16c65439a032f908bdcec75",
+      "bytes": 58,
+      "group": "p07",
+      "ignored": true
+    },
+    {
+      "path": "output/verification/p07-phase19/new-cases-rate-limit-state.log",
+      "sha256": "566bac02da433d186e1c63992eb11e59ef4edadfc74d6907e36b63b11013b41e",
+      "bytes": 1663,
+      "group": "p07",
+      "ignored": true
+    },
+    {
+      "path": "output/verification/p07-phase19/new-cases-result.log",
+      "sha256": "461336a09e714de85b2d6fb1241a5ded8484e2ca441724f7fb626978291c4f58",
+      "bytes": 10103,
+      "group": "p07",
+      "ignored": true
+    },
+    {
+      "path": "output/verification/p07-phase19/ordinary-result.log",
+      "sha256": "903b077c3176c76068709c53f9895f0091ae28b4f31940e87eeb057d44984be8",
+      "bytes": 20152,
+      "group": "p07",
+      "ignored": true
+    },
+    {
+      "path": "output/verification/p07-phase19/p07-final-lint.log",
+      "sha256": "1b5c9a8ac98c00aec455da4b25eef7abbf8472a03c8ad1d2c537f250262a3732",
+      "bytes": 528,
+      "group": "p07",
+      "ignored": true
+    },
+    {
+      "path": "output/verification/p07-phase19/p07-final-race.log",
+      "sha256": "4605ad98eaf9e4c1512edd4c4b69bf447306739bcdee5252a30cd1352b457094",
+      "bytes": 420,
+      "group": "p07",
+      "ignored": true
+    },
+    {
+      "path": "output/verification/p07-phase19/p07-final-types.log",
+      "sha256": "8366207267355d3e3d5bf3bf6e8c94c5f93f6078c34f08973fa2b38cdda6cc92",
+      "bytes": 15,
+      "group": "p07",
+      "ignored": true
+    },
+    {
+      "path": "output/verification/p07-phase19/p07-phase19-byte-fixture.log",
+      "sha256": "f44b4578086cecfc263ae6c2270fd580e50db70656017110d6cb1da3e6cf52ba",
+      "bytes": 528,
+      "group": "p07",
+      "ignored": true
+    },
+    {
+      "path": "output/verification/p07-phase19/p07-phase19-migrate.log",
+      "sha256": "ad14d2e25ed6209b364d6f1a638ba872f808db724673e5c66ef83e148a1e8e32",
+      "bytes": 2072,
+      "group": "p07",
+      "ignored": true
+    },
+    {
+      "path": "output/verification/p07-phase19/p07-phase19-routes-complete.log",
+      "sha256": "7f6efa667ecba27231359ef2addcd517d10d858a0a9f0c6319a28506368517f9",
+      "bytes": 1048,
+      "group": "p07",
+      "ignored": true
+    },
+    {
+      "path": "output/verification/p07-phase19/p07-phase19-routes.log",
+      "sha256": "7f6efa667ecba27231359ef2addcd517d10d858a0a9f0c6319a28506368517f9",
+      "bytes": 1048,
+      "group": "p07",
+      "ignored": true
+    },
+    {
+      "path": "output/verification/p07-phase19/p07-phase19-verify-complete.log",
+      "sha256": "4b78802b24fe4ebc8b1e83457e19779bffaac96150215036a7fd5cab360ca835",
+      "bytes": 34849,
+      "group": "p07",
+      "ignored": true
+    },
+    {
+      "path": "output/verification/p07-phase19/p07-phase19-verify-final.log",
+      "sha256": "c56eb838fd9fc13241e7fbb9206976875444a714567130ac4c21554919ac42d2",
+      "bytes": 35362,
+      "group": "p07",
+      "ignored": true
+    },
+    {
+      "path": "output/verification/p07-phase19/p07-phase19-verify.log",
+      "sha256": "bce9d780ce514da4a57abf90d23deb756641c2d5965917b1b6b69442485597d2",
+      "bytes": 38390,
+      "group": "p07",
+      "ignored": true
+    },
+    {
+      "path": "output/verification/p07-phase19/p07-route-cleanup.log",
+      "sha256": "b52e85d3f84d97d3ce6a73cc460860be050375da1c17cffaa3076861e015d0cb",
+      "bytes": 378,
+      "group": "p07",
+      "ignored": true
+    },
+    {
+      "path": "output/verification/p07-phase19/p07-t099-integration.log",
+      "sha256": "e5aadd7ed0cb0e8c788660ae3205d745e4dcea5b40f638df82862d54ad6c8608",
+      "bytes": 773,
+      "group": "p07",
+      "ignored": true
+    },
+    {
+      "path": "output/verification/p07-phase19/p07-t099-red-before.log",
+      "sha256": "3d838d622842ab7643343b06fbc81eb3979c022accc2a849c3c9ced5bc2e4496",
+      "bytes": 2395,
+      "group": "p07",
+      "ignored": true
+    },
+    {
+      "path": "output/verification/p07-phase19/p07-web-final-seed9404.log",
+      "sha256": "374da4248cbc72756248c49c02e90baafd21a074520f6759b73780c24df77db2",
+      "bytes": 562,
+      "group": "p07",
+      "ignored": true
+    },
+    {
+      "path": "output/verification/p07-phase19/p07-web-final-seed9405.log",
+      "sha256": "675b7b70b5c5e8619d251513cb2a65417f7b625e3f530331a8425d1c3813a2a2",
+      "bytes": 562,
+      "group": "p07",
+      "ignored": true
+    },
+    {
+      "path": "output/verification/p07-phase19/p07-web-final-seed9406.log",
+      "sha256": "e7bca3007d742fb4599bb6a1d19578bb579921f0041fc654787b580eede7d4e5",
+      "bytes": 562,
+      "group": "p07",
+      "ignored": true
+    },
+    {
+      "path": "output/verification/p07-phase19/p07-web-final-seed9407.log",
+      "sha256": "31ae9032a9137afa0c730b4aac3fcf98b083993d05b6b908b5828faab3257966",
+      "bytes": 562,
+      "group": "p07",
+      "ignored": true
+    },
+    {
+      "path": "output/verification/p07-phase19/p07-web-final-seed9408.log",
+      "sha256": "87a08b20f746cce448b34d8727c5e23b9a3ce9dcb6b78149a030c3edb4a8134d",
+      "bytes": 562,
+      "group": "p07",
+      "ignored": true
+    },
+    {
+      "path": "output/verification/p07-phase19/p07-web-lint.log",
+      "sha256": "1b5c9a8ac98c00aec455da4b25eef7abbf8472a03c8ad1d2c537f250262a3732",
+      "bytes": 528,
+      "group": "p07",
+      "ignored": true
+    },
+    {
+      "path": "output/verification/p07-phase19/p07-web-seed9404.log",
+      "sha256": "34f35d3a704f9ea82cbf683931027802a44af9e2411d1c8725e647acd5686570",
+      "bytes": 562,
+      "group": "p07",
+      "ignored": true
+    },
+    {
+      "path": "output/verification/p07-phase19/p07-web-seed9405.log",
+      "sha256": "cbfee436ae6857acb366b639c03a1514cbf82038d719a86b24599c78b6d07181",
+      "bytes": 562,
+      "group": "p07",
+      "ignored": true
+    },
+    {
+      "path": "output/verification/p07-phase19/p07-web-seed9406.log",
+      "sha256": "b1cc17af28af03ed34e529a45f47391446923c53fc4864a5af4401f0bfe961bb",
+      "bytes": 564,
+      "group": "p07",
+      "ignored": true
+    },
+    {
+      "path": "output/verification/p07-phase19/p07-web-seed9407.log",
+      "sha256": "c58b78877055e24f1b1c9c027350131974c443951e30181c2b07f9aa08abbaa3",
+      "bytes": 562,
+      "group": "p07",
+      "ignored": true
+    },
+    {
+      "path": "output/verification/p07-phase19/p07-web-seed9408.log",
+      "sha256": "6fece3c7479d861828374127d8a0538cd9189ce7240012d0c13d086efc9661d0",
+      "bytes": 562,
+      "group": "p07",
+      "ignored": true
+    },
+    {
+      "path": "output/verification/p07-phase19/p07-web-types.log",
+      "sha256": "8366207267355d3e3d5bf3bf6e8c94c5f93f6078c34f08973fa2b38cdda6cc92",
+      "bytes": 15,
+      "group": "p07",
+      "ignored": true
+    },
+    {
+      "path": "output/verification/p07-phase19/preservation.json",
+      "sha256": "82a137256c096d6d1b087c6aed1317f09ba3d64fbafead9fd529152a29ca28b0",
+      "bytes": 257,
+      "group": "p07",
+      "ignored": false
+    },
+    {
+      "path": "output/verification/p07-phase19/source-manifest.json",
+      "sha256": "c70acce96043c2d587084f8b39c96b9b5ea415a8b7a5d48f8c52498a07e1b98c",
+      "bytes": 13898,
+      "group": "p07",
+      "ignored": false
+    },
+    {
+      "path": "output/verification/p07-phase19/visits-result.log",
+      "sha256": "303b01841303a9e7a1433849eb45f4132a01af8c9bf06d152a922df60ee8fd6d",
+      "bytes": 4031,
+      "group": "p07",
+      "ignored": true
+    },
+    {
+      "path": "output/verification/p07-phase20/admin-create-result.log",
+      "sha256": "e3ee19d0bd3fe337968d810731bc360f6a00ca296bea510b356ed4d7b6924adb",
+      "bytes": 5820,
+      "group": "p07",
+      "ignored": true
+    },
+    {
+      "path": "output/verification/p07-phase20/admin-preview-result.log",
+      "sha256": "0c0d5b0039e518fbebba326a1f06e626921c3d8371d31be13a063908cf198391",
+      "bytes": 2605,
+      "group": "p07",
+      "ignored": true
+    },
+    {
+      "path": "output/verification/p07-phase20/binding-result.log",
+      "sha256": "6102560a5a9489f3815873b27fbb5d516dd84cf8577ecd3b9d1ab697c756992b",
+      "bytes": 6658,
+      "group": "p07",
+      "ignored": true
+    },
+    {
+      "path": "output/verification/p07-phase20/bootstrap-result.attempt1.log",
+      "sha256": "1e5a61a8c2bccb6481465df2e71d57a5dc0199245b6347000e8f628d2a9c5f1b",
+      "bytes": 850,
+      "group": "p07",
+      "ignored": true
+    },
+    {
+      "path": "output/verification/p07-phase20/bootstrap-result.log",
+      "sha256": "976f97c9bb52a7ef83e94dbe35379fe30eb450de8717ac41480dd2f8fc838c3d",
+      "bytes": 850,
+      "group": "p07",
+      "ignored": true
+    },
+    {
+      "path": "output/verification/p07-phase20/browser-build-2.log",
+      "sha256": "66a23eaa351dd8404e0635b3590c1758074be373546adfad608291767deedcbc",
+      "bytes": 1627,
+      "group": "p07",
+      "ignored": true
+    },
+    {
+      "path": "output/verification/p07-phase20/browser-build-static-hashes.json",
+      "sha256": "fbeae55418d5e275e0afaac3739accd3c872cf432b6c0cc34ddfd082c0223a3c",
+      "bytes": 19397,
+      "group": "p07",
+      "ignored": false
+    },
+    {
+      "path": "output/verification/p07-phase20/browser-build.log",
+      "sha256": "000398e1277996aefc06c611946d4a5aa42c4223bea31c7f78f825bd3f4fc064",
+      "bytes": 951,
+      "group": "p07",
+      "ignored": true
+    },
+    {
+      "path": "output/verification/p07-phase20/browser-close.log",
+      "sha256": "9c747675030e50c28344db261be4cf912e773fe22c3f4bbdf2ef3158e0375e56",
+      "bytes": 30,
+      "group": "p07",
+      "ignored": true
+    },
+    {
+      "path": "output/verification/p07-phase20/browser-current.log",
+      "sha256": "2e44b1b1454106ca11ccc3ad0bab312feed4a4240950f9c68551aaa5fa10b6a8",
+      "bytes": 12382,
+      "group": "p07",
+      "ignored": true
+    },
+    {
+      "path": "output/verification/p07-phase20/browser-results.json",
+      "sha256": "231c3e939735f9bd7730336f5468449c5c75c9b1d8b1264bf24dd02755c511ae",
+      "bytes": 40127,
+      "group": "p07",
+      "ignored": false
+    },
+    {
+      "path": "output/verification/p07-phase20/byte-fixture.log",
+      "sha256": "6238342aec3d962249984d32a34564c8a87c11ccc186343a6d75d0432ea1d8d8",
+      "bytes": 528,
+      "group": "p07",
+      "ignored": true
+    },
+    {
+      "path": "output/verification/p07-phase20/cleanup.json",
+      "sha256": "bbc655d9d7969b90be36756709d844ddff98684322b950e3dfe6aadde79910f4",
+      "bytes": 207,
+      "group": "p07",
+      "ignored": false
+    },
+    {
+      "path": "output/verification/p07-phase20/cleanup.log",
+      "sha256": "11b8d56e16ae3c640537efb61c371e42540e6dfe39635ecc6483aa630a181963",
+      "bytes": 46,
+      "group": "p07",
+      "ignored": true
+    },
+    {
+      "path": "output/verification/p07-phase20/cli-browser-close.log",
+      "sha256": "9c747675030e50c28344db261be4cf912e773fe22c3f4bbdf2ef3158e0375e56",
+      "bytes": 30,
+      "group": "p07",
+      "ignored": true
+    },
+    {
+      "path": "output/verification/p07-phase20/closeout-format-check.log",
+      "sha256": "b12fad163df36b1720b304ce00dadb2311baeb554d904e29d56f2c70ed18bc6e",
+      "bytes": 141,
+      "group": "p07",
+      "ignored": true
+    },
+    {
+      "path": "output/verification/p07-phase20/closeout-format.log",
+      "sha256": "0f89d1d64287648ebcad6597a69e9c21aee79519ef27b530ac90c5ba6150fec4",
+      "bytes": 2760,
+      "group": "p07",
+      "ignored": true
+    },
+    {
+      "path": "output/verification/p07-phase20/completion-check.json",
+      "sha256": "bd36e059dd49f8a1fb93ddb603a8fdfca2d174830b2988a6f225ae30f35fef53",
+      "bytes": 474,
+      "group": "p07",
+      "ignored": false
+    },
+    {
+      "path": "output/verification/p07-phase20/completion-format.log",
+      "sha256": "8e0e4e16c75a0b57fbd1db0c14072d9ab33b6034711bb7eafc6b46131c23574d",
+      "bytes": 58,
+      "group": "p07",
+      "ignored": true
+    },
+    {
+      "path": "output/verification/p07-phase20/constrained-result.log",
+      "sha256": "19c00a92e7de151dc39ca14fb1f11f336d35cb977e19f7f047d2e27d68df6868",
+      "bytes": 6545,
+      "group": "p07",
+      "ignored": true
+    },
+    {
+      "path": "output/verification/p07-phase20/control.log",
+      "sha256": "3011adae2fe753284ec70c1b5d21c23de2992e603033c863526c32a6c4d8d1ca",
+      "bytes": 290,
+      "group": "p07",
+      "ignored": true
+    },
+    {
+      "path": "output/verification/p07-phase20/corrections.log",
+      "sha256": "e95ce4027c1038b43c7893bd71711cf9f740c519b9ac9ac82665d701c5428470",
+      "bytes": 441,
+      "group": "p07",
+      "ignored": true
+    },
+    {
+      "path": "output/verification/p07-phase20/duplicate-result.attempt1.log",
+      "sha256": "264ec987911eb1dacdb36c1e3630e1c1717ca77a3898fc9a164b7b50a601f6e0",
+      "bytes": 3995,
+      "group": "p07",
+      "ignored": true
+    },
+    {
+      "path": "output/verification/p07-phase20/duplicate-result.log",
+      "sha256": "f0ec6b420b67cdeeb7686e499feb484dd203564bbde3a0be0c33ffcb0b33c131",
+      "bytes": 4813,
+      "group": "p07",
+      "ignored": true
+    },
+    {
+      "path": "output/verification/p07-phase20/e-current.log",
+      "sha256": "0004ff70f68001114fd74db58bd192752cbc793c8ac1a717b6b440d1fe1f1448",
+      "bytes": 10661,
+      "group": "p07",
+      "ignored": true
+    },
+    {
+      "path": "output/verification/p07-phase20/evidence-format.log",
+      "sha256": "bc0e988b3ca7b692ac8237e5ed847744bf186eaf3b03472fa87306647ed893f2",
+      "bytes": 55,
+      "group": "p07",
+      "ignored": true
+    },
+    {
+      "path": "output/verification/p07-phase20/fallback-current.log",
+      "sha256": "617f4e43e2ed38b86d63f6bacf06644cb891f5cd72e4b8b35e6e0bcd622a28ca",
+      "bytes": 8906,
+      "group": "p07",
+      "ignored": true
+    },
+    {
+      "path": "output/verification/p07-phase20/fallback-precondition.log",
+      "sha256": "b6975cc625cca5301561b375c2a9abfb891690583a8f63bd2b05702fe8059973",
+      "bytes": 57,
+      "group": "p07",
+      "ignored": true
+    },
+    {
+      "path": "output/verification/p07-phase20/fallback-result.attempt1.log",
+      "sha256": "cef5a927989dee33b962af024589763a7b40de4a5bb915baf9f3322635ff7b32",
+      "bytes": 92,
+      "group": "p07",
+      "ignored": true
+    },
+    {
+      "path": "output/verification/p07-phase20/fallback-result.attempt2.log",
+      "sha256": "be7bbe1ad4bcf5c4cef00989c3fc7dddb97a4f3da383da38e204c570531a2cc0",
+      "bytes": 171,
+      "group": "p07",
+      "ignored": true
+    },
+    {
+      "path": "output/verification/p07-phase20/fallback-result.attempt3.log",
+      "sha256": "b8ab1059d4b5952c4d69bd6c31a50658610e4418c210c88d72574ae867fcdc77",
+      "bytes": 75,
+      "group": "p07",
+      "ignored": true
+    },
+    {
+      "path": "output/verification/p07-phase20/fallback-result.log",
+      "sha256": "dc61b59b875e9b3f33ab33a8a67ead39b9e9b3e76b39ce99912ac33afb01b8d9",
+      "bytes": 6441,
+      "group": "p07",
+      "ignored": true
+    },
+    {
+      "path": "output/verification/p07-phase20/final-build-comparison.json",
+      "sha256": "4542858b29fe0a9424ee427e7d29411126b9b2d7463cebb3999689112ed1bf5b",
+      "bytes": 479,
+      "group": "p07",
+      "ignored": false
+    },
+    {
+      "path": "output/verification/p07-phase20/final-docs-check.log",
+      "sha256": "17aa973d3f004560237d9a95171210b0671deff23d61628eecf7322ff5938f20",
+      "bytes": 66,
+      "group": "p07",
+      "ignored": true
+    },
+    {
+      "path": "output/verification/p07-phase20/final-harness-format.log",
+      "sha256": "3f79ca60dcae2373cd7b802706f8c4bf5c9ee5ef0583f0a23df9dc228576cdd0",
+      "bytes": 2112,
+      "group": "p07",
+      "ignored": true
+    },
+    {
+      "path": "output/verification/p07-phase20/final-lint.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0,
+      "group": "p07",
+      "ignored": true
+    },
+    {
+      "path": "output/verification/p07-phase20/final-persisted-state.json",
+      "sha256": "131f7571c21b06cfbaaedc1fa1e8c9bdb8755820cfb3497aa80b8e47364c989d",
+      "bytes": 22662,
+      "group": "p07",
+      "ignored": false
+    },
+    {
+      "path": "output/verification/p07-phase20/final-seed-10411.log",
+      "sha256": "81f5ac033756e95a900f43a94f86d132d14c0eea27e4f3ba67875c24c15cf438",
+      "bytes": 520,
+      "group": "p07",
+      "ignored": true
+    },
+    {
+      "path": "output/verification/p07-phase20/final-seed-10412.log",
+      "sha256": "dfff3506735ddbd56573a2ab2890f35bc326375a6f424a42cb4ddb2cba3b56bd",
+      "bytes": 520,
+      "group": "p07",
+      "ignored": true
+    },
+    {
+      "path": "output/verification/p07-phase20/final-seed-10413.log",
+      "sha256": "315499b26031f20ad2ba9407894e07b4a3179cfc185a9b8f5f1baf43670c29b2",
+      "bytes": 520,
+      "group": "p07",
+      "ignored": true
+    },
+    {
+      "path": "output/verification/p07-phase20/final-seed-10414.log",
+      "sha256": "3638b30b54ccdd738b5ebde10f5e029b4d70678f253987c726cd92e40aea5774",
+      "bytes": 520,
+      "group": "p07",
+      "ignored": true
+    },
+    {
+      "path": "output/verification/p07-phase20/final-seed-10415.log",
+      "sha256": "718801c6f18668349b0fb9f823c1fba402d911dfce3cc1030f4fd27b5ba49e43",
+      "bytes": 520,
+      "group": "p07",
+      "ignored": true
+    },
+    {
+      "path": "output/verification/p07-phase20/final-types.log",
+      "sha256": "8366207267355d3e3d5bf3bf6e8c94c5f93f6078c34f08973fa2b38cdda6cc92",
+      "bytes": 15,
+      "group": "p07",
+      "ignored": true
+    },
+    {
+      "path": "output/verification/p07-phase20/final-visuals-result.log",
+      "sha256": "8cb888f2c825c1ec7baa5dc7697ac5db408506758a61aff90d4cd8ddb76c1c3b",
+      "bytes": 8381,
+      "group": "p07",
+      "ignored": true
+    },
+    {
+      "path": "output/verification/p07-phase20/focused.log",
+      "sha256": "4a4cb75fc7537b39b87efdb330959c489d2cf0c6c958eabb301549801a55fe82",
+      "bytes": 486,
+      "group": "p07",
+      "ignored": true
+    },
+    {
+      "path": "output/verification/p07-phase20/format.log",
+      "sha256": "17aa973d3f004560237d9a95171210b0671deff23d61628eecf7322ff5938f20",
+      "bytes": 66,
+      "group": "p07",
+      "ignored": true
+    },
+    {
+      "path": "output/verification/p07-phase20/global-rate-limit-result.log",
+      "sha256": "6f90d9ec1c94c113f6e336ec9a155c5e64b995102b4d5d58b57e33ed9258d7b3",
+      "bytes": 2791,
+      "group": "p07",
+      "ignored": true
+    },
+    {
+      "path": "output/verification/p07-phase20/harness-format.log",
+      "sha256": "ab9d21c2a36a36e7f54cc47a13d0f1fd8d61c23970282caf6bff6573c651618a",
+      "bytes": 1368,
+      "group": "p07",
+      "ignored": true
+    },
+    {
+      "path": "output/verification/p07-phase20/inspect-reader-result.log",
+      "sha256": "55c32bd668349493261e91c8812228a932c59d972ae46cd43bbd28028c8008c1",
+      "bytes": 3117,
+      "group": "p07",
+      "ignored": true
+    },
+    {
+      "path": "output/verification/p07-phase20/journeys-a-result.attempt1.log",
+      "sha256": "603f2c13eb752bb7345ac95fc8382df1ff4a659d58efafd8a1b9659c49d4d768",
+      "bytes": 169,
+      "group": "p07",
+      "ignored": true
+    },
+    {
+      "path": "output/verification/p07-phase20/journeys-a-result.log",
+      "sha256": "20090c4bfd14aa9c066eda33044d33c72a6962ab7c453328dfee2eb7f487eef4",
+      "bytes": 7447,
+      "group": "p07",
+      "ignored": true
+    },
+    {
+      "path": "output/verification/p07-phase20/journeys-b1-result.log",
+      "sha256": "a71b13f1e319f01909cf8a1247baa00e3603f12b5fee3d60ba5c39f64398a479",
+      "bytes": 6355,
+      "group": "p07",
+      "ignored": true
+    },
+    {
+      "path": "output/verification/p07-phase20/journeys-b2-result.log",
+      "sha256": "7f3538867e23c5923c7368e44f25a3c735680fa1c9082fa7a30862f398c245ac",
+      "bytes": 4019,
+      "group": "p07",
+      "ignored": true
+    },
+    {
+      "path": "output/verification/p07-phase20/journeys-c-result.attempt1.log",
+      "sha256": "8ba81e89fd74563c1a9058ba0bb56c8ece64897e4d54a06173faf91adc28132f",
+      "bytes": 57,
+      "group": "p07",
+      "ignored": true
+    },
+    {
+      "path": "output/verification/p07-phase20/journeys-c-result.log",
+      "sha256": "d055e42b89a63398c0458e58dce10535accc4f5468bd2b00a03de2b7181eff08",
+      "bytes": 7904,
+      "group": "p07",
+      "ignored": true
+    },
+    {
+      "path": "output/verification/p07-phase20/journeys-d-result.log",
+      "sha256": "fc4f60e0e2b1f412fca20a1a4741d2cdbf9599b0f81c0db31a0288871423c307",
+      "bytes": 9187,
+      "group": "p07",
+      "ignored": true
+    },
+    {
+      "path": "output/verification/p07-phase20/journeys-e-result.attempt1.log",
+      "sha256": "6f00a873cec6aa5fee2caca584f8a271675c21db1b84da16660df16816d27b91",
+      "bytes": 148,
+      "group": "p07",
+      "ignored": true
+    },
+    {
+      "path": "output/verification/p07-phase20/journeys-e-result.log",
+      "sha256": "6d7e1a61fa522d61e7eb061936f46bb91f07e2880ce9ae2df94d2e23355ebba9",
+      "bytes": 11637,
+      "group": "p07",
+      "ignored": true
+    },
+    {
+      "path": "output/verification/p07-phase20/lint.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0,
+      "group": "p07",
+      "ignored": true
+    },
+    {
+      "path": "output/verification/p07-phase20/login-reader-result.attempt1.log",
+      "sha256": "bcc4d00fe05c833123b48a0c81ebeaa39903fc0d6cee3db4744773a724a4266b",
+      "bytes": 919,
+      "group": "p07",
+      "ignored": true
+    },
+    {
+      "path": "output/verification/p07-phase20/login-reader-result.attempt2.log",
+      "sha256": "14917e344c217502908807e19060929b7ac3464ef71a7d02e5b9c14285c59e4a",
+      "bytes": 915,
+      "group": "p07",
+      "ignored": true
+    },
+    {
+      "path": "output/verification/p07-phase20/login-reader-result.attempt3.log",
+      "sha256": "5488c4d0ff8fd53ac579e9d6c38eb45e64a73c0091d3d2e57d139c0e8e1fded5",
+      "bytes": 915,
+      "group": "p07",
+      "ignored": true
+    },
+    {
+      "path": "output/verification/p07-phase20/login-reader-result.attempt4.log",
+      "sha256": "f4a8a1252896bd774bbc37c7e0e9a4f606faa66d1d8e7d2aae98e6197cb72a46",
+      "bytes": 921,
+      "group": "p07",
+      "ignored": true
+    },
+    {
+      "path": "output/verification/p07-phase20/login-reader-result.attempt5.log",
+      "sha256": "4a6a2e93b5aead530d6c10e6ea460b26c1a5e341e2f02535c6763ca445510a76",
+      "bytes": 1290,
+      "group": "p07",
+      "ignored": true
+    },
+    {
+      "path": "output/verification/p07-phase20/login-reader-result.log",
+      "sha256": "db4f18eb424f33e417f467696174808e40c71dd2b53da5f677e29181ac4f8c7f",
+      "bytes": 972,
+      "group": "p07",
+      "ignored": true
+    },
+    {
+      "path": "output/verification/p07-phase20/matrix-10.log",
+      "sha256": "aea394f42825edd31fe7388f4fb3cec80e22c8604efb6658f426501a2e285b10",
+      "bytes": 751,
+      "group": "p07",
+      "ignored": true
+    },
+    {
+      "path": "output/verification/p07-phase20/matrix-11.log",
+      "sha256": "7ead61149cf825519d20c042f22ceb7a4bf1eb4c228f688a22def50c03bd3712",
+      "bytes": 798,
+      "group": "p07",
+      "ignored": true
+    },
+    {
+      "path": "output/verification/p07-phase20/matrix-12.log",
+      "sha256": "4fc5955d1d02106a488d0beec597cfff59df90bf8bdbd4bc3afb62f3ee6daa40",
+      "bytes": 68,
+      "group": "p07",
+      "ignored": true
+    },
+    {
+      "path": "output/verification/p07-phase20/matrix-2.log",
+      "sha256": "8cb4c094f781120e01d2b6f1b3e2125d692f16b79f7106328dbdb5d41874dc1c",
+      "bytes": 721,
+      "group": "p07",
+      "ignored": true
+    },
+    {
+      "path": "output/verification/p07-phase20/matrix-3.log",
+      "sha256": "ff41f759d88f1611637bd962ce8c4ea85a7a3104306d780e2ad156cbce345d24",
+      "bytes": 749,
+      "group": "p07",
+      "ignored": true
+    },
+    {
+      "path": "output/verification/p07-phase20/matrix-4.log",
+      "sha256": "8a802a010be20eac6691c92fdc0784af6bd123aa63546b25ceb58074c1213fe4",
+      "bytes": 660,
+      "group": "p07",
+      "ignored": true
+    },
+    {
+      "path": "output/verification/p07-phase20/matrix-5.log",
+      "sha256": "5573bee64b2d9a736141288e96c3ea3b2b4405d8e30092af7dee60b27b1af7ae",
+      "bytes": 564,
+      "group": "p07",
+      "ignored": true
+    },
+    {
+      "path": "output/verification/p07-phase20/matrix-6.log",
+      "sha256": "477dbcb2babcda3574ac0766d3e7400168881b92e44a660122de38e902c66a51",
+      "bytes": 600,
+      "group": "p07",
+      "ignored": true
+    },
+    {
+      "path": "output/verification/p07-phase20/matrix-7.log",
+      "sha256": "8dbe4198b9c2c0faa261c7891507e064ee45fe7ca1c97a3a9f40cd7af94df7c3",
+      "bytes": 579,
+      "group": "p07",
+      "ignored": true
+    },
+    {
+      "path": "output/verification/p07-phase20/matrix-8.log",
+      "sha256": "d803cdf7487a16a4649a1cc96753bb15da919548feccf9e592bd6afbcc0ddefc",
+      "bytes": 770,
+      "group": "p07",
+      "ignored": true
+    },
+    {
+      "path": "output/verification/p07-phase20/matrix-9.log",
+      "sha256": "70aaca9755e14b4ef288a078bcfd54b0cca86dcbc426c33fa204e976cfe08e9e",
+      "bytes": 947,
+      "group": "p07",
+      "ignored": true
+    },
+    {
+      "path": "output/verification/p07-phase20/matrix-current.log",
+      "sha256": "52f25f59f7c38962f2d6b3cb2e4cecaf9abd31e42727917fce9d64df1e994052",
+      "bytes": 594,
+      "group": "p07",
+      "ignored": true
+    },
+    {
+      "path": "output/verification/p07-phase20/matrix.log",
+      "sha256": "a1b1df18c72f3422a00a6809cc60c557c3a7eb476b40e535fb88293f97f587c3",
+      "bytes": 38,
+      "group": "p07",
+      "ignored": true
+    },
+    {
+      "path": "output/verification/p07-phase20/measure-result.attempt1.log",
+      "sha256": "5172bb36abff3a630defa74b624e5a956984e20c0689ef828c6cdce92f7fa833",
+      "bytes": 6165,
+      "group": "p07",
+      "ignored": true
+    },
+    {
+      "path": "output/verification/p07-phase20/measure-result.log",
+      "sha256": "5172bb36abff3a630defa74b624e5a956984e20c0689ef828c6cdce92f7fa833",
+      "bytes": 6165,
+      "group": "p07",
+      "ignored": true
+    },
+    {
+      "path": "output/verification/p07-phase20/migrate.log",
+      "sha256": "ad14d2e25ed6209b364d6f1a638ba872f808db724673e5c66ef83e148a1e8e32",
+      "bytes": 2072,
+      "group": "p07",
+      "ignored": true
+    },
+    {
+      "path": "output/verification/p07-phase20/migration-identities.log",
+      "sha256": "e53fbdf08edb01cf778aa75d6f4823bb0c7c665a4fb6a0eda3dac0e71a4887d0",
+      "bytes": 1340,
+      "group": "p07",
+      "ignored": true
+    },
+    {
+      "path": "output/verification/p07-phase20/native-attach.log",
+      "sha256": "882461bd2c6952272638726cddaa2c399e37a1bf2137056849a70948ed3794f4",
+      "bytes": 242,
+      "group": "p07",
+      "ignored": true
+    },
+    {
+      "path": "output/verification/p07-phase20/native-chrome-final.log",
+      "sha256": "72103b3078805ee75c50cd585cb8aff32a83e328d9d9cdcd0381bc0d4a181954",
+      "bytes": 16588,
+      "group": "p07",
+      "ignored": true
+    },
+    {
+      "path": "output/verification/p07-phase20/native-chrome.log",
+      "sha256": "18e689106beedbf244374b5f93fda780fe209ce489824e456496c4e88e0588e2",
+      "bytes": 16588,
+      "group": "p07",
+      "ignored": true
+    },
+    {
+      "path": "output/verification/p07-phase20/native-detach.log",
+      "sha256": "9c747675030e50c28344db261be4cf912e773fe22c3f4bbdf2ef3158e0375e56",
+      "bytes": 30,
+      "group": "p07",
+      "ignored": true
+    },
+    {
+      "path": "output/verification/p07-phase20/native-final-attach.log",
+      "sha256": "ea0069200171caa21de416c885bbe443796c35bf1b72f2259132c267532fd84b",
+      "bytes": 242,
+      "group": "p07",
+      "ignored": true
+    },
+    {
+      "path": "output/verification/p07-phase20/new-cases-result.log",
+      "sha256": "cdc96cae4d0a17fd281be0517b46236df72b832e7b55e6b58a4b713b1219e193",
+      "bytes": 10101,
+      "group": "p07",
+      "ignored": true
+    },
+    {
+      "path": "output/verification/p07-phase20/ordinary-result.log",
+      "sha256": "e62ad0d8419ae04ff7eee95c49b39a888deb302a3a498e90ec375eb8ea18c559",
+      "bytes": 20300,
+      "group": "p07",
+      "ignored": true
+    },
+    {
+      "path": "output/verification/p07-phase20/pace-result.attempt1.log",
+      "sha256": "83e5801d1546b7133ef9ec8ab223095f64605f846deaa8d520702e46f5fc54e3",
+      "bytes": 1466,
+      "group": "p07",
+      "ignored": true
+    },
+    {
+      "path": "output/verification/p07-phase20/pace-result.attempt10.log",
+      "sha256": "9872cc3e1172a1c0ead82984189c28fbec5803842a99ea5041ecd8a56ffee112",
+      "bytes": 1688,
+      "group": "p07",
+      "ignored": true
+    },
+    {
+      "path": "output/verification/p07-phase20/pace-result.attempt11.log",
+      "sha256": "1cc2026ee5cfb3b0afee0dbb2d7ce65e895bca7a3c4add7d991f94282d9e4a72",
+      "bytes": 1466,
+      "group": "p07",
+      "ignored": true
+    },
+    {
+      "path": "output/verification/p07-phase20/pace-result.attempt12.log",
+      "sha256": "e56217636d160b258514a664c8dbbae6d7f0c423005c128a1a490e8692c6ae44",
+      "bytes": 1466,
+      "group": "p07",
+      "ignored": true
+    },
+    {
+      "path": "output/verification/p07-phase20/pace-result.attempt13.log",
+      "sha256": "cae86ed2586b09491f7a69481fa4b8a879bb68862248f6109132824c1507d432",
+      "bytes": 1688,
+      "group": "p07",
+      "ignored": true
+    },
+    {
+      "path": "output/verification/p07-phase20/pace-result.attempt14.log",
+      "sha256": "51213162e31ce8640c1d5acd65829ab05572d21d2ae1066147fe4cb8bd4fbbdc",
+      "bytes": 1688,
+      "group": "p07",
+      "ignored": true
+    },
+    {
+      "path": "output/verification/p07-phase20/pace-result.attempt15.log",
+      "sha256": "21855c7ca5a1d873db594156eb873d85efa67b9969df955b65fd2a2052a8a100",
+      "bytes": 1466,
+      "group": "p07",
+      "ignored": true
+    },
+    {
+      "path": "output/verification/p07-phase20/pace-result.attempt16.log",
+      "sha256": "b800163d39577464672277fa6577f0ad9273389f6f7197cbde97b1832e4e7f73",
+      "bytes": 1687,
+      "group": "p07",
+      "ignored": true
+    },
+    {
+      "path": "output/verification/p07-phase20/pace-result.attempt17.log",
+      "sha256": "b0739f3ab63b439e91901ac910b3a0393bf2e76b97e2682483bf91fc19ec47eb",
+      "bytes": 1561,
+      "group": "p07",
+      "ignored": true
+    },
+    {
+      "path": "output/verification/p07-phase20/pace-result.attempt18.log",
+      "sha256": "715a39464f2f71e282cc8264eed9a8e8bfe472f349787d2a177a6beb01f18940",
+      "bytes": 1466,
+      "group": "p07",
+      "ignored": true
+    },
+    {
+      "path": "output/verification/p07-phase20/pace-result.attempt19.log",
+      "sha256": "808f8f2fb747e7f36c47cfa53059a7d45423f3b6c2a4a23cab1125bf93f49a3c",
+      "bytes": 1466,
+      "group": "p07",
+      "ignored": true
+    },
+    {
+      "path": "output/verification/p07-phase20/pace-result.attempt2.log",
+      "sha256": "2f4f25fb92c6050fbf5facd1ee8b0b0c08df4da372f15a3cc092d7aa4d02299d",
+      "bytes": 1466,
+      "group": "p07",
+      "ignored": true
+    },
+    {
+      "path": "output/verification/p07-phase20/pace-result.attempt20.log",
+      "sha256": "170819cb68e25b9e5e66bf9c13522afc52d6864f0c85c1cc79caf6bfd385dfb1",
+      "bytes": 1466,
+      "group": "p07",
+      "ignored": true
+    },
+    {
+      "path": "output/verification/p07-phase20/pace-result.attempt21.log",
+      "sha256": "1dcbca846d0baefffab87a834306f2842abeab9b246fd9ad65514faa616835f5",
+      "bytes": 1466,
+      "group": "p07",
+      "ignored": true
+    },
+    {
+      "path": "output/verification/p07-phase20/pace-result.attempt22.log",
+      "sha256": "2a575e3465ab172352b7b857c1490b53909390436f92918b001a4df01309954c",
+      "bytes": 1466,
+      "group": "p07",
+      "ignored": true
+    },
+    {
+      "path": "output/verification/p07-phase20/pace-result.attempt23.log",
+      "sha256": "5deba84a2873f00b9a3056fb1a857594d82d942c6acd2007dc784b149f024c7b",
+      "bytes": 1466,
+      "group": "p07",
+      "ignored": true
+    },
+    {
+      "path": "output/verification/p07-phase20/pace-result.attempt24.log",
+      "sha256": "dee61bc480c3a4c05e9fc21befd40b2e32f440f31daa99e0f2364f77d41b0dd9",
+      "bytes": 1466,
+      "group": "p07",
+      "ignored": true
+    },
+    {
+      "path": "output/verification/p07-phase20/pace-result.attempt25.log",
+      "sha256": "82c87c2fd9cf258260aaa5598d62ecaacb4ed684a56e799809af52752e28bd34",
+      "bytes": 1684,
+      "group": "p07",
+      "ignored": true
+    },
+    {
+      "path": "output/verification/p07-phase20/pace-result.attempt26.log",
+      "sha256": "8cc3ab763ba4326558704e46ac0b57debea836fe0f50fc40f46d53d385afd025",
+      "bytes": 1466,
+      "group": "p07",
+      "ignored": true
+    },
+    {
+      "path": "output/verification/p07-phase20/pace-result.attempt27.log",
+      "sha256": "528b7a5d1ac398a45dbc5e70ef627423c134dbefd69aeaf2b84f987f39fccacf",
+      "bytes": 1713,
+      "group": "p07",
+      "ignored": true
+    },
+    {
+      "path": "output/verification/p07-phase20/pace-result.attempt28.log",
+      "sha256": "3b15f4c29befa36f5df65b765e2685270310a460de1f1ccf87efa37a7157f64f",
+      "bytes": 1706,
+      "group": "p07",
+      "ignored": true
+    },
+    {
+      "path": "output/verification/p07-phase20/pace-result.attempt29.log",
+      "sha256": "0bf74343ca61e41b76224fc1cc9ff3fcc78d1dfcc7daa27cc5454822ad7d018f",
+      "bytes": 1484,
+      "group": "p07",
+      "ignored": true
+    },
+    {
+      "path": "output/verification/p07-phase20/pace-result.attempt3.log",
+      "sha256": "5f33d63a921cf589de60ca33a82b6730e6810dd56ca452946c6cb76c0a4f2ffa",
+      "bytes": 1466,
+      "group": "p07",
+      "ignored": true
+    },
+    {
+      "path": "output/verification/p07-phase20/pace-result.attempt30.log",
+      "sha256": "d110fc1c502dbcc9295eb237983448eea38d42eaa1d0e154244c29987ec4f259",
+      "bytes": 1484,
+      "group": "p07",
+      "ignored": true
+    },
+    {
+      "path": "output/verification/p07-phase20/pace-result.attempt31.log",
+      "sha256": "1ca5d0efa6c0852db72e8c1b7aa26eaf6a55465f975d098ef2a94b394e4cdbfd",
+      "bytes": 1720,
+      "group": "p07",
+      "ignored": true
+    },
+    {
+      "path": "output/verification/p07-phase20/pace-result.attempt32.log",
+      "sha256": "b59ae89a66a86664cdc4f3d1ba762f94a6bb231870587c8a7f1895df5a87e185",
+      "bytes": 1706,
+      "group": "p07",
+      "ignored": true
+    },
+    {
+      "path": "output/verification/p07-phase20/pace-result.attempt4.log",
+      "sha256": "7f7c28866cde159b8b79d391cd44f969dffd7e72dbd39b4d493d288795459203",
+      "bytes": 1688,
+      "group": "p07",
+      "ignored": true
+    },
+    {
+      "path": "output/verification/p07-phase20/pace-result.attempt5.log",
+      "sha256": "9da84ec065b73782397e0ddcf4ae675bb591d1797fd85f21105053704bade8b8",
+      "bytes": 1466,
+      "group": "p07",
+      "ignored": true
+    },
+    {
+      "path": "output/verification/p07-phase20/pace-result.attempt6.log",
+      "sha256": "5493805de5f42c0901d4ca2b5ef4e8dac8eb40b7b09e1ea9f9f38c13f61b7db7",
+      "bytes": 1466,
+      "group": "p07",
+      "ignored": true
+    },
+    {
+      "path": "output/verification/p07-phase20/pace-result.attempt7.log",
+      "sha256": "c7bde87eb0991117a65c74656438049feebc4ede353cd37f33a98b8559806c37",
+      "bytes": 1466,
+      "group": "p07",
+      "ignored": true
+    },
+    {
+      "path": "output/verification/p07-phase20/pace-result.attempt8.log",
+      "sha256": "af63499ab13978df723f94dab97b84dcb89c7ad8fbe9d5742221b97915b57316",
+      "bytes": 1684,
+      "group": "p07",
+      "ignored": true
+    },
+    {
+      "path": "output/verification/p07-phase20/pace-result.attempt9.log",
+      "sha256": "2e742e9a7b24f1d88f6750b4e5c0042896a95379d63fa5338b85def00038029c",
+      "bytes": 1693,
+      "group": "p07",
+      "ignored": true
+    },
+    {
+      "path": "output/verification/p07-phase20/pace-result.log",
+      "sha256": "48fb15a5e85d760670c0385b17ea044c404ca1beaa1c8246df253c6099a8f1aa",
+      "bytes": 1484,
+      "group": "p07",
+      "ignored": true
+    },
+    {
+      "path": "output/verification/p07-phase20/pending-resize-format.log",
+      "sha256": "90a1c43174d87a4de8ced906764271473240aadba903f02d13f7bd5c98aef356",
+      "bytes": 91,
+      "group": "p07",
+      "ignored": true
+    },
+    {
+      "path": "output/verification/p07-phase20/pending-resize.log",
+      "sha256": "66ecf0a3400ed911c765d30239e00076d301c9ddc73ef607437886497beeb3f1",
+      "bytes": 387,
+      "group": "p07",
+      "ignored": true
+    },
+    {
+      "path": "output/verification/p07-phase20/persisted.log",
+      "sha256": "6781da0b48845bf2fb1e21494dcd8d420816e20055274f60d496310feaccf28f",
+      "bytes": 730,
+      "group": "p07",
+      "ignored": true
+    },
+    {
+      "path": "output/verification/p07-phase20/prepare-restore-result.attempt1.log",
+      "sha256": "c94892923b750768c3d8c4b679b37229f160efa2225ba7adab6e93e06e30b009",
+      "bytes": 142,
+      "group": "p07",
+      "ignored": true
+    },
+    {
+      "path": "output/verification/p07-phase20/prepare-restore-result.log",
+      "sha256": "0017eabd87128cd7a9cbd61d9c6d203e6357468eac832b51719ad98006ab5505",
+      "bytes": 2113,
+      "group": "p07",
+      "ignored": true
+    },
+    {
+      "path": "output/verification/p07-phase20/preservation.json",
+      "sha256": "e8b07af463c1a4590c971afa70ceaaf17e4f429ca6d72f57e8fca9b7b9416ecf",
+      "bytes": 200,
+      "group": "p07",
+      "ignored": false
+    },
+    {
+      "path": "output/verification/p07-phase20/proof-server.log",
+      "sha256": "e0ce9df86c69ecb0c9b18fcdb336247bfd85f56f44fe1e636db5e2ae1b6d4d46",
+      "bytes": 314,
+      "group": "p07",
+      "ignored": true
+    },
+    {
+      "path": "output/verification/p07-phase20/protected-manifest.json",
+      "sha256": "35b68a43531f5e02620023ec9174c7483be65ed9a36ac3fb15460cc01e0cb5d1",
+      "bytes": 13777,
+      "group": "p07",
+      "ignored": false
+    },
+    {
+      "path": "output/verification/p07-phase20/reflow-result.attempt1.log",
+      "sha256": "61e27a88d7ba52528a176d05bc373f9fa5aba547663d27806efc7dadc1007ce7",
+      "bytes": 4596,
+      "group": "p07",
+      "ignored": true
+    },
+    {
+      "path": "output/verification/p07-phase20/reflow-result.attempt2.log",
+      "sha256": "ff4e8dac1a3dbeeca70c2d742b7fb4c2a455f422f79c0180d06f7941ff321c81",
+      "bytes": 125,
+      "group": "p07",
+      "ignored": true
+    },
+    {
+      "path": "output/verification/p07-phase20/reflow-result.log",
+      "sha256": "8c63775b538625302228de42ac92c47d1f8d37b80d64e57fe78176046f462e68",
+      "bytes": 4700,
+      "group": "p07",
+      "ignored": true
+    },
+    {
+      "path": "output/verification/p07-phase20/routes-final-build.log",
+      "sha256": "7f6efa667ecba27231359ef2addcd517d10d858a0a9f0c6319a28506368517f9",
+      "bytes": 1048,
+      "group": "p07",
+      "ignored": true
+    },
+    {
+      "path": "output/verification/p07-phase20/routes-final.log",
+      "sha256": "7f6efa667ecba27231359ef2addcd517d10d858a0a9f0c6319a28506368517f9",
+      "bytes": 1048,
+      "group": "p07",
+      "ignored": true
+    },
+    {
+      "path": "output/verification/p07-phase20/routes.log",
+      "sha256": "7f6efa667ecba27231359ef2addcd517d10d858a0a9f0c6319a28506368517f9",
+      "bytes": 1048,
+      "group": "p07",
+      "ignored": true
+    },
+    {
+      "path": "output/verification/p07-phase20/seed-10401.log",
+      "sha256": "c40b5719146b5648a2d117dbac485e94b0f263c0449eb1918ea25617eab4c8f2",
+      "bytes": 566,
+      "group": "p07",
+      "ignored": true
+    },
+    {
+      "path": "output/verification/p07-phase20/seed-10402.log",
+      "sha256": "79ecc0478ba4cc9e78cd811bce37a5832aaeec1706f6d00406328220429e0ef1",
+      "bytes": 565,
+      "group": "p07",
+      "ignored": true
+    },
+    {
+      "path": "output/verification/p07-phase20/seed-10403.log",
+      "sha256": "e5f1a29d5233f7fa7d2d97e6ddd83b13594929437f11e5dd4099d1a03d0dfb10",
+      "bytes": 565,
+      "group": "p07",
+      "ignored": true
+    },
+    {
+      "path": "output/verification/p07-phase20/seed-10404.log",
+      "sha256": "fc851ada8e0ae4565e433861a23b2f2d06cd276bbd58f90f1a018f2211a64b9b",
+      "bytes": 565,
+      "group": "p07",
+      "ignored": true
+    },
+    {
+      "path": "output/verification/p07-phase20/seed-10405.log",
+      "sha256": "952e8f6643f8db399b4cb9e843df75c7b4760cb51e5737d5dfd1c188cbbbe4e1",
+      "bytes": 566,
+      "group": "p07",
+      "ignored": true
+    },
+    {
+      "path": "output/verification/p07-phase20/source-manifest.json",
+      "sha256": "03abe6d0b5183095893754eaefe7dbfccf32b81130c3657f2d62b0e3c68c1b2a",
+      "bytes": 13898,
+      "group": "p07",
+      "ignored": false
+    },
+    {
+      "path": "output/verification/p07-phase20/types.log",
+      "sha256": "8366207267355d3e3d5bf3bf6e8c94c5f93f6078c34f08973fa2b38cdda6cc92",
+      "bytes": 15,
+      "group": "p07",
+      "ignored": true
+    },
+    {
+      "path": "output/verification/p07-phase20/verify-final-2.log",
+      "sha256": "73ef6d0c2d87e4304bc5f970bd2140093c61bed56779b4f6341175adaa73a231",
+      "bytes": 1159,
+      "group": "p07",
+      "ignored": true
+    },
+    {
+      "path": "output/verification/p07-phase20/verify-final-3.log",
+      "sha256": "bdc069d9d44ad257752d82ed78a7ef0a56c110732ed7bbb2b24281ce3d91fbb2",
+      "bytes": 42300,
+      "group": "p07",
+      "ignored": true
+    },
+    {
+      "path": "output/verification/p07-phase20/verify-final-4.log",
+      "sha256": "38468aedb8ac6cb1e25043c640c99576d49a0747791820a4a885f50bdf5786cf",
+      "bytes": 35248,
+      "group": "p07",
+      "ignored": true
+    },
+    {
+      "path": "output/verification/p07-phase20/verify-final.log",
+      "sha256": "172c95ddb8c0d144ab1e3e0817c4daa9b28e688cba01644989a29b62a8a00aa4",
+      "bytes": 48985,
+      "group": "p07",
+      "ignored": true
+    },
+    {
+      "path": "output/verification/p07-phase20/verify.log",
+      "sha256": "c5379ce5d1362de35986865cbe0a77aa52b87704eff4607f17b47bd922a1155f",
+      "bytes": 1162,
+      "group": "p07",
+      "ignored": true
+    },
+    {
+      "path": "output/verification/p07-phase20/visits-result.attempt1.log",
+      "sha256": "a887fe5343de2ed50226546be60f2c7cdb2823fe8ffdcec9f04b0119a48d3532",
+      "bytes": 58,
+      "group": "p07",
+      "ignored": true
+    },
+    {
+      "path": "output/verification/p07-phase20/visits-result.attempt2.log",
+      "sha256": "cef5a927989dee33b962af024589763a7b40de4a5bb915baf9f3322635ff7b32",
+      "bytes": 92,
+      "group": "p07",
+      "ignored": true
+    },
+    {
+      "path": "output/verification/p07-phase20/visits-result.log",
+      "sha256": "d91568a25ffdb3374cf0bf9858da3b051815cf18008dc3f692e22f05b11ac561",
+      "bytes": 4031,
+      "group": "p07",
+      "ignored": true
+    },
+    {
+      "path": "output/verification/p07-phase20/web-final-build.log",
+      "sha256": "2e239a65e2b98f3088b1930d83fc8d81b25c977720f4091008c92dd7e77f9746",
+      "bytes": 342,
+      "group": "p07",
+      "ignored": true
+    },
+    {
+      "path": "output/verification/p07-phase20/web-final.log",
+      "sha256": "d17b193b7eebedc7e669eaf1f1365225bbd39db4da7ccbf66eaddd20b1dc0101",
+      "bytes": 342,
+      "group": "p07",
+      "ignored": true
+    },
+    {
+      "path": "output/verification/p07-phase20/web.log",
+      "sha256": "91df1cd3169d3e47312a9c0c93d6517f146010e2b11347a69b73b22c7ff23ae9",
+      "bytes": 1977,
+      "group": "p07",
+      "ignored": true
+    },
+    {
+      "path": "packages/contracts/src/index.ts",
+      "sha256": "e277d2048f17bbcc88cb931402876b9e5d2c1765dac5aed781a3b6765d7254ef",
+      "bytes": 7975,
+      "group": "p07",
+      "ignored": false
+    },
+    {
+      "path": "packages/contracts/src/library/library.schema.ts",
+      "sha256": "1721bf79d3eefcb9d96995296f09cc22c0b5368fe41eb72930d8ffdece53a841",
+      "bytes": 11373,
+      "group": "p07",
+      "ignored": false
+    },
+    {
+      "path": "packages/contracts/src/reader/reader.schema.test.ts",
+      "sha256": "d98387e4938b4314e3d4e2c826975ac283ebf2bc3433f389d091494769e66714",
+      "bytes": 14609,
+      "group": "p07",
+      "ignored": false
+    },
+    {
+      "path": "packages/contracts/src/reader/reader.schema.ts",
+      "sha256": "0dec9d7905355b04d099415a7727bb34011aa34f884d102c5288f44cc45b9fa9",
+      "bytes": 12037,
+      "group": "p07",
+      "ignored": false
+    },
+    {
+      "path": "packages/database/prisma/migrations/20261104000000_protected_readers_progress/migration.sql",
+      "sha256": "ce780c8b1ec8e06a6dd8369afd3ed48b6ae71b0edeb01e84b5aa5c7ec9870b0a",
+      "bytes": 5238,
+      "group": "p07",
+      "ignored": false
+    },
+    {
+      "path": "packages/database/prisma/migrations/20261115000000_reader_locator_checks/migration.sql",
+      "sha256": "a87feb193ad5fb17226870e7a334943f62e8c8a6af57aae43d80ba99b24b7b7f",
+      "bytes": 1030,
+      "group": "p07",
+      "ignored": false
+    },
+    {
+      "path": "packages/database/prisma/schema.prisma",
+      "sha256": "442d0efd258191aaf5e980c1f6fe0b6572eb5c61c04da683700c825b60ceed8a",
+      "bytes": 18050,
+      "group": "p07",
+      "ignored": false
+    },
+    {
+      "path": "packages/database/tests/integration/chapter-upgrade.integration.test.ts",
+      "sha256": "06457e30a92d0f1688871db7afa2d9b62281f56ca66e84954ba29694f46cb0b9",
+      "bytes": 24188,
+      "group": "p07",
+      "ignored": false
+    },
+    {
+      "path": "packages/database/tests/integration/content-domain.integration.test.ts",
+      "sha256": "f9331bff45d83bc8a6106384effb431d020d9b82cd130c8a8231b9a10d7b965f",
+      "bytes": 55012,
+      "group": "p07",
+      "ignored": false
+    },
+    {
+      "path": "packages/database/tests/integration/library-domain.integration.test.ts",
+      "sha256": "414227307db303f334228a59765ee4ded4e18c9c78fcd931cef4f8fcdb11b80f",
+      "bytes": 12300,
+      "group": "p07",
+      "ignored": false
+    },
+    {
+      "path": "packages/database/tests/integration/migration.integration.test.ts",
+      "sha256": "cb7fd9db4b1c688f9cf3cf224f97dd647d591a12b512ac30d1e67a66ae267117",
+      "bytes": 42804,
+      "group": "p07",
+      "ignored": false
+    },
+    {
+      "path": "packages/database/tests/integration/reader-progress.integration.test.ts",
+      "sha256": "aac71370e248f55477d5f64050d6d0f66b2b6c4a618b9175cb24d00a483dd9d9",
+      "bytes": 35576,
+      "group": "p07",
+      "ignored": false
+    },
+    {
+      "path": "packages/database/tests/schema-contract.test.ts",
+      "sha256": "21810b00c60c912373249f1602bd427cc04c1cb809d4c0af528ce876e68539ac",
+      "bytes": 6914,
+      "group": "p07",
+      "ignored": false
+    },
+    {
+      "path": "specs/007-protected-readers-progress/contracts/reader-api.md",
+      "sha256": "d7a5f0b763864dff169e7b9004f8a54ca9885d37cade672910405a7d2c8907d9",
+      "bytes": 23123,
+      "group": "p07",
+      "ignored": false
+    },
+    {
+      "path": "specs/007-protected-readers-progress/evidence.md",
+      "sha256": "eeefdc0ff0efadbb07cf5ff009ff24fbf6b449e84a7a8683aba1d4f198635add",
+      "bytes": 530061,
+      "group": "p07",
+      "ignored": false
+    },
+    {
+      "path": "specs/007-protected-readers-progress/plan.md",
+      "sha256": "4dd73ef546e78991f667fd7941c51f4c0f04d8c77ab91eacfa536138e907468b",
+      "bytes": 53802,
+      "group": "p07",
+      "ignored": false
+    },
+    {
+      "path": "specs/007-protected-readers-progress/quickstart.md",
+      "sha256": "6772ef5694173fe4cf1d17a6d12e7b75b819d11871fb28550823c9fab71f4b4c",
+      "bytes": 15956,
+      "group": "p07",
+      "ignored": false
+    },
+    {
+      "path": "specs/007-protected-readers-progress/tasks.md",
+      "sha256": "8cbfdc52a656cbad826d94346ae3caf66fc4342fd4f0287504dd0a1f5966287c",
+      "bytes": 162434,
+      "group": "p07",
+      "ignored": false
+    }
+  ]
+}

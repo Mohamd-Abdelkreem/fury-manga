@@ -25,10 +25,21 @@ Arabic/RTL and navigation, and does not authorize a redesign, a new page, route,
 navigation destination, dialog or unrelated change, nor P07 or any later phase.
 Apply that exact exception to general freeze wording below; all other gates remain.
 
-This policy implements the [constitution](../../.specify/memory/constitution.md).
-Use the [prompt pack](speckit-prompts.txt) for the selected Spec Kit command and
-[launchers](prompts.md) for copyable requests. Documentation does not install tools,
-change model settings, enforce permissions or establish a verification result.
+The P07 protected-reader exception in constitution VI (owner decision 2026-11-15)
+applies only to `specs/007-protected-readers-progress`: truthful Arabic reader
+feedback/recovery, intrinsic image geometry/display retry, bounded accessible
+existing Chapter selectors and canonical resume in the existing Work-detail,
+library and dashboard surfaces, within OD-001–OD-003. Preserve the existing design,
+Arabic/RTL and navigation; no new page, route, dialog, redesign or later feature.
+Apply that exact exception to general freeze wording below. Backend admission,
+scoped task execution, real verification and separate acceptance remain mandatory.
+
+This policy implements the [constitution](../../.specify/memory/constitution.md)
+and owns phase selection, command boundaries, and acceptance. The
+[implementation handoff](implementation-handoff.md) owns artifact detail, task
+briefs, and readiness for a model with limited reasoning and context. Use the
+[prompt pack](speckit-prompts.txt) and [launchers](prompts.md) to invoke the
+selected command.
 
 ## Authority and scope
 
@@ -49,8 +60,11 @@ silent provider change or a claim that unfinished work passed.
 
 Execute one selected roadmap phase and one selected command at a time. Stop after
 the requested command/task scope and after each phase unless the owner explicitly
-authorizes continuation. A roadmap list, generated next-step suggestion, internal
-task-group number or copied prompt pack is not continuation authorization.
+authorizes continuation. An explicitly requested sequence can include further
+commands for the selected phase. A roadmap list, generated next-step suggestion,
+internal task-group number, extension hook or copied prompt pack cannot grant
+authority for another step. Check hook actions against the selected command
+before running them and report conflicts with its write or environment boundaries.
 
 ## Frozen frontend and backend gate
 
@@ -75,37 +89,66 @@ phase owns both. Do not repeat completed setup or treat a partial group as a pha
 Recorded isolated-development exceptions retain only their original scope; they do
 not waive the freeze, backend acceptance or real-data release gates.
 
+For protected readers, the accepted P07 feature owns G1 predecessor admission,
+G2 backend admission, G3 presentation admission and G4 phase exit. Resolve each
+applicable gate from current in-scope evidence. A documentation amendment or an
+accepted prerequisite foundation cannot substitute for that evidence. See the
+[P07 plan](../../specs/007-protected-readers-progress/plan.md) and its
+[evidence record](../../specs/007-protected-readers-progress/evidence.md).
+
 ## Intake and feature selection
 
-1. Read applicable agent instructions, the constitution, the whole roadmap and the
-   selected feature. At a phase start read every Markdown file directly under
-   `docs/engineering/`; revisit relevant rules/source for each bounded batch.
+1. Read applicable agent instructions, the constitution and the selected command
+   adapter. For a roadmap command, read the whole root `PLAN.md` and locate the
+   selected feature. The feature's `specs/<feature>/plan.md` is its technical plan.
+   Project-wide governance work needs no product phase or selected feature. At a
+   phase start read every Markdown file directly under `docs/engineering/`; revisit
+   relevant rules and source for each bounded batch.
 2. Inspect git status and preserve existing edits/untracked work. Establish what is
    persistent, fixture-backed, missing, conflicting and actually verified.
-3. Bind the owner's `PHASE_ID` to its exact title and feature spec. Check
-   `.specify/feature.json` directly. Phase IDs, directory numbers and branch names
-   are independent. Do not guess the phase from a numeric prefix.
-4. Reuse accepted artifacts and completed task IDs. A mismatched pointer requires
-   selection of the intended existing feature before downstream commands. Analysis
-   and convergence never change it. Do not regenerate artifacts to obtain a clean gate.
+3. Bind the owner's `PHASE_ID` to its exact title and feature spec. Inspect
+   `.specify/feature.json` and any `SPECIFY_FEATURE_DIRECTORY` override. Phase IDs,
+   directory prefixes, Git branches and task-group numbers are independent. For
+   read-only path resolution use
+   `.specify/scripts/bash/check-prerequisites.sh --json --paths-only`.
+4. Reuse accepted artifacts and completed task IDs. A mismatched selection requires
+   selecting the intended existing feature before downstream commands. ANALYZE,
+   IMPLEMENT and CONVERGE preserve the pointer. Report the exact selected feature
+   that needs correction. SPECIFY uses the installed workflow to assign and select
+   a feature only when the requested phase genuinely has no existing feature.
 5. Record deliverables, exclusions, predecessor/backend gates, existing frozen
    surfaces, applicable B/F rules, review skills and actual verification commands.
 
+## Command ownership
+
+The usual selected-phase sequence is SPECIFY → CLARIFY → PLAN → CHECKLIST → TASKS
+→ ANALYZE → IMPLEMENT → CONVERGE. Reuse valid completed outputs. Before a setup
+or generation step, check for existing artifacts and preserve accepted requirements,
+task IDs, completion markers and evidence. Amend only affected sections when the
+request authorizes it. A repeated command without a requested change can report the
+existing output. The handoff standard applies to new or affected work and does not
+require retroactive reformatting of accepted specs, plans or completed tasks.
+
+| Command      | Owned change or result                                                                                                          |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------- |
+| CONSTITUTION | Amend project-wide policy. Synchronize affected guides and adapters within the authorized governance work.                      |
+| SPECIFY      | Adopt or amend observable product requirements and the built-in spec-quality checklist in the selected feature.                 |
+| CLARIFY      | Record accepted answers to material product questions in the selected spec and update its permitted built-in checklist items.   |
+| PLAN         | Write technical design and applicable linked research, data, contracts and quickstart. Record gates before and after design.    |
+| CHECKLIST    | Create or amend a requirements-quality checklist. Preserve IDs and leave new custom checks unchecked for evidence-based review. |
+| TASKS        | Write dependency-ordered tasks and bounded briefs in the selected tasks.md. Reference existing designs and preserve progress.   |
+| ANALYZE      | Review the selected scope and report traceable findings and handoff readiness. Keep all files, markers and selection intact.    |
+| IMPLEMENT    | Review checklist evidence before code work. Execute and verify the selected tasks with appropriate checks and evidence.         |
+| CONVERGE     | Inspect implementation and recorded evidence. Append unique, actionable remediation tasks only when supported gaps remain.      |
+
+Use the [handoff stages](implementation-handoff.md#readiness-by-stage) for exact
+artifact expectations. The checked-in generic Spec Kit runner does not own this
+sequence, and `TASKSTOISSUES` requires separate external authorization.
+
 ## Task brief and implementation scope
 
-Use the active feature's plan/tasks rather than creating a document for every field.
-A useful bounded brief states:
-
-| Field         | Required content                                                         |
-| ------------- | ------------------------------------------------------------------------ |
-| Identity      | Phase, feature path, exact task IDs and observable outcome               |
-| Prerequisites | Predecessor/backend evidence and remaining gates                         |
-| Inputs        | Actual source/callers, contracts, frozen surfaces, edits to preserve     |
-| Ownership     | Expected files and responsibility of each; relevant B/F IDs              |
-| Behavior      | Actors, success/failure, bounds, duplicates, stale/concurrent outcomes   |
-| Verification  | Actual test-file work, scripts, services, review and browser evidence    |
-| Limits        | Exclusions, allowed operations and consequential decisions               |
-| Return        | Changed paths, actual checks, findings, incomplete gates and next action |
+Use the [bounded task brief](implementation-handoff.md#write-bounded-task-briefs)
+in the active feature's existing plan and tasks.
 
 `IMPLEMENT` requires `TASK_SCOPE`: exact IDs, an explicitly selected dependency-safe
 batch, `NEXT_DEPENDENCY_SAFE_BATCH`, or `ALL_ACTIVE_PHASE_TASKS`. Resolve/report the
@@ -149,8 +192,11 @@ For every bounded implementation batch:
    `vercel-react-best-practices` for React/Next. Other skills apply by their scope.
    Review-only command boundaries override any generic fixing instruction.
 4. Run focused behavior checks and affected shared regressions. Use real migrated
-   PostgreSQL for persistence/concurrency/rollback claims and actual browser evidence
-   for browser-only claims. Missing infrastructure leaves the relevant gate open.
+   PostgreSQL for persistence/concurrency/rollback, the actual HTTP stack for
+   authority, isolated storage for file access, real component/hook behavior for
+   visible failures and browser evidence for browser-only claims. Apply the
+   [localized error scenarios](implementation-handoff.md#verify-localized-errors)
+   when feedback is in scope. Missing infrastructure leaves the relevant gate open.
 5. Fix required in-scope findings; diagnose whether a failure belongs to code, tests,
    environment or an owner decision. Never weaken valid tests or change policy to pass.
 6. Record separate requirements and engineering-standards verdicts, actual checks,
@@ -171,8 +217,9 @@ accepted plan and run full current verification at phase exit/before release.
 `ANALYZE` reads artifacts and reports traceable findings; it edits no files or markers.
 `CONVERGE` inspects current in-scope implementation and recorded evidence. Its only
 write is a new convergence section at the end of the selected tasks.md, using new
-unique IDs. It never fixes code, changes old tasks/spec/plan, changes the pointer, or
-runs artifact-writing tests/builds. Missing required evidence becomes a gap/task.
+unique IDs and actionable briefs. ANALYZE and CONVERGE run no application tests,
+builds, formatters or generation. CONVERGE preserves code, prior tasks and markers,
+specs, plans and the feature pointer. Missing required evidence becomes a gap/task.
 If no gaps remain, leave tasks.md byte-for-byte unchanged. Repairs require a separately
 authorized IMPLEMENT request for the appended IDs, followed by requested convergence.
 

@@ -78,11 +78,41 @@ export const libraryRouteIdentity = (value: string): string | undefined => {
 };
 
 /**
+ * The route identity of the protected reader family. Every reader path is
+ * identified, so a reader request never reaches a log with its raw Work slug or
+ * Chapter number.
+ */
+export const readerRouteIdentity = (value: string): string | undefined => {
+  const path = value.split(/[?#]/u, 1)[0] ?? "";
+  const prefix = `${appConfig.apiPrefix}/reader`;
+  const normalizedPath = path.toLowerCase();
+  const normalizedPrefix = prefix.toLowerCase();
+  if (
+    normalizedPath !== normalizedPrefix &&
+    !normalizedPath.startsWith(`${normalizedPrefix}/`)
+  )
+    return undefined;
+  const relative = path.slice(prefix.length);
+  if (/^\/works\/[^/]+\/chapters\/[^/]+\/?$/iu.test(relative))
+    return `${prefix}/works/:workSlug/chapters/:chapterNumber`;
+  return `${prefix}/[unknown]`;
+};
+
+/**
  * The route identity of every family whose response or log must not retain the raw
  * request path, query, parameters or headers.
  */
 export const apiRouteIdentity = (value: string): string | undefined =>
-  publicContentRouteIdentity(value) ?? libraryRouteIdentity(value);
+  publicContentRouteIdentity(value) ??
+  libraryRouteIdentity(value) ??
+  readerRouteIdentity(value);
+
+/**
+ * Every protected reader response depends on the caller's credentials and its
+ * Chapter content, so it must never reach a shared cache.
+ */
+export const isReaderRoute = (value: string): boolean =>
+  readerRouteIdentity(value) !== undefined;
 
 const PUBLIC_LIBRARY_RATING_SUMMARY = `${appConfig.apiPrefix}/library/works/:workSlug/rating-summary`;
 

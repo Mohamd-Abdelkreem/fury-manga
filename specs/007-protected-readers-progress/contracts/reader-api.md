@@ -1,6 +1,20 @@
 # P07 Reader API Contract
 
-**Status:** Proposed additive interface; no endpoint/schema below has been implemented by PLAN. [Spec](../spec.md), [data model](../data-model.md), [plan](../plan.md).
+**Status:** Implemented additive interface. The endpoints and the shared schemas
+below exist; the measured behaviour is recorded in [evidence.md](../evidence.md).
+[Spec](../spec.md), [data model](../data-model.md), [plan](../plan.md).
+
+**Current implementation (2026-11-16):** The Phase 19 correction below is implemented
+and verified. Private page GET/HEAD require the descriptor asset UUID as `assetId`;
+stale eligible bindings return 409 without image bytes. Web delivery validates the
+Blob length, save replies correlate Chapter identity, and fallback feedback remains
+qualified until a newer valid current-content acknowledgement. The selected page projection is preserved even when artwork is reused by multiple
+pages; unchanged selected-page delivery remains eligible when a different duplicate
+is edited. This required no wire-contract or backend authority change. Live illustrated
+reflow preserves the useful relative position without resize writes. See the current
+[Phase 20 exit record](../evidence.md#phase-20-verified-remediation-exit--2026-11-16)
+for local G4 and exact verification/build boundaries. Phase 18/19 results remain
+historical; this contract alone is not deployment approval.
 
 ## Common authority, shape and privacy
 
@@ -16,15 +30,15 @@ Except image bytes/HEAD, successes use the existing envelope with `data`, messag
 
 Let B mean `/api/v1/reader/works/:workSlug/chapters/:chapterNumber`.
 
-| Method / proposed path                    | Input                                 | Successful response                                       | Write effects                                |
-| ----------------------------------------- | ------------------------------------- | --------------------------------------------------------- | -------------------------------------------- |
-| GET B                                     | No body/query                         | 200: reader descriptor below                              | None                                         |
-| GET B/pages/:pageId/content               | No body/query; active page membership | 200: integrity-verified image bytes                       | None                                         |
-| HEAD B/pages/:pageId/content              | Same authority as GET; no body/query  | 200: matching authorized headers, no body                 | None                                         |
-| GET B/progress                            | No body/query                         | 200: own progress result or explicit none                 | None                                         |
-| PUT B/progress                            | Strict save command below             | 200: saved, unchanged or replayed acknowledgement         | At most one meaningful progress change       |
-| POST B/opens                              | Body contains only visitId UUID       | 201: first accepted visit; 200: exact same-Chapter replay | At most one ChapterOpen for that actor/visit |
-| GET /api/v1/reader/works/:workSlug/resume | No body/query                         | 200: derived resume result below                          | None                                         |
+| Method / proposed path                    | Input                                | Successful response                                       | Write effects                                |
+| ----------------------------------------- | ------------------------------------ | --------------------------------------------------------- | -------------------------------------------- |
+| GET B                                     | No body/query                        | 200: reader descriptor below                              | None                                         |
+| GET B/pages/:pageId/content               | No body; required assetId UUID query | 200: integrity-verified image bytes                       | None                                         |
+| HEAD B/pages/:pageId/content              | Same authority/query as GET; no body | 200: matching authorized headers, no body                 | None                                         |
+| GET B/progress                            | No body/query                        | 200: own progress result or explicit none                 | None                                         |
+| PUT B/progress                            | Strict save command below            | 200: saved, unchanged or replayed acknowledgement         | At most one meaningful progress change       |
+| POST B/opens                              | Body contains only visitId UUID      | 201: first accepted visit; 200: exact same-Chapter replay | At most one ChapterOpen for that actor/visit |
+| GET /api/v1/reader/works/:workSlug/resume | No body/query                        | 200: derived resume result below                          | None                                         |
 
 ### Reader descriptor
 
@@ -92,3 +106,85 @@ Apply no-store and redaction on success/error paths, including 401 before routin
 For parsed-input validation, use the existing `ValidationException` and shared `errorEnvelopeSchema`: `success: false`, `statusCode: 400`, `code: VALIDATION_ERROR`, safe `message`, `errors: [{ field, message }]`, `requestId`, `timestamp` and `path`. Each field uses the existing body/params/query prefix exactly once, including semantic content-kind/locator errors; use a safe target-level field for extra fields rather than echoing submitted keys/values. Reuse `fieldErrorSchema`; do not add a reader validation code or `fieldErrors` variant. Enable the current validation middleware's strictQueryEncoding mode for reader inputs. This does not remap unexpected body-parser failures or the distinct 401/403/404/409/429/503 outcomes.
 
 GET/HEAD public metadata, private descriptors/images, resume, preview, progress and completion must create zero opens by themselves. Every unsafe effect has explicit authentication/CSRF, stable output, duplicate/concurrent/rollback evidence and OpenAPI registration. No userId/role or provider secret enters a new browser authority.
+
+## Current implementation boundary (2026-11-16)
+
+The shared OpenAPI reader responses include early 413 PAYLOAD_TOO_LARGE from the
+body parser, with private, no-store headers. The browser validates full shared
+success/error envelopes and the actual HTTP status before retaining results. It
+keeps approved field paths, UUID request IDs and finite bounded Retry-After guidance,
+without retaining raw bodies or diagnostics. Text saves retain the bounded submitted
+content-area estimate. Per-account ceilings are 60 progress and 30 open writes per
+minute; global ceilings are unchanged.
+
+The [Phase 18 exit evidence](../evidence.md#phase-18--verified-denial-resource-and-entry-exit-2026-11-16)
+records renewed local complete-feature acceptance against final source; prior
+backend admission and bounded presentation authority stand. This contract alone
+does not establish those gates. Application rollback
+retains all reading history; destructive drops are superseded by the
+[recovery correction](../evidence.md#phase-17-t093--recovery-and-acceptance-correction-2026-11-15).
+
+## Phase 19 planned contract correction
+
+**Implemented and verified in Phase 19.** The accepted algorithms, owners and acceptance
+order remain in the [Phase 19 design](../plan.md#phase-19-remediation-design-2026-11-16).
+No response envelope, progress body, public/admin media permission or schema
+migration changes. Other endpoint query/body policies remain unchanged.
+
+### Private page bytes and errors
+
+GET and HEAD `B/pages/:pageId/content?assetId=<descriptor asset UUID>` require
+`readerPageQuerySchema`, a shared strict object containing only
+`assetId: contentIdSchema`. It is the expected binding of this page, not a direct
+asset lookup, authorization token or the whole Chapter contentToken. Send no body.
+The API DTO and OpenAPI must reuse that shared query definition. No new request or
+exposed response header, CORS setting or per-image descriptor/HEAD probe is added.
+
+| Input/current state                                                          | Required result                                                                                  |
+| ---------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
+| Missing, invalid, repeated/non-scalar assetId or extra query field           | 400 VALIDATION_ERROR; safe query.assetId/target field; no image                                  |
+| Malformed raw query encoding                                                 | Existing 400 BAD_REQUEST; no image                                                               |
+| Unknown/ineligible Work/Chapter/page, including withdrawal after storage I/O | Existing safe 404; no protected content                                                          |
+| Eligible page bound to another asset before or after storage I/O             | 409 READER_CONTENT_CHANGED; no image or replacement asset identity                               |
+| Matching asset with unavailable/corrupt storage                              | Existing 503 READER_CONTENT_UNAVAILABLE; no empty success                                        |
+| Matching asset/current authority and verified stored bytes                   | 200 unchanged image representation, existing type/length/inline/nosniff/private-no-store headers |
+
+Resolve current page authority before comparing assetId. A mismatch before I/O
+must perform no private file read. After I/O, recheck current authority and binding
+before delivery. HEAD has no body on success or failure. GET/HEAD have zero
+progress/open effects. Page reordering with the same surviving page/asset remains
+readable. Matching byte length alone cannot identify equally sized replacements.
+
+The web adapter must send descriptor assetId and verify Blob.size against that
+descriptor's byteLength before resource/URL/still admission. A malformed successful
+representation becomes safe client INVALID_RESPONSE. A 409 remains page failure,
+not Chapter denial. The existing deliberate page retry refreshes the descriptor
+through its existing protected QueryClient owner before any stale-generation retry;
+a changed descriptor supplies a new binding. Retain other authorized artwork,
+numerical budgets, settled-transfer accounting and the intentional visit ID.
+Use the existing Arabic image error and retry control; no editable product field.
+
+Compatibility is deliberately coordinated: old clients omitting assetId receive
+safe 400. Update API/OpenAPI/shared schemas, web and all verification callers;
+never support an unbound fallback request. A later independently authorized release
+needs matching API/web artifacts or a paired rollback that retains reader history.
+
+### Save reply correlation and fallback feedback
+
+These are web admission/presentation corrections using the existing wire shapes.
+The save adapter requires expectedChapterId as local correlation context,
+captured from the authorized descriptor into the immutable save-owner target and never sent in the body. A different Chapter ID selects a different owner; an old receipt cannot be rebound even when token/locator matches. All saved,
+unchanged and replayed replies must match that Chapter and the existing Work,
+command/locator/outcome/version rules. Before cache cancellation/publication and
+receipt clearing, and again after awaited cancellation, verify the live descriptor
+still matches Chapter ID, content token and active session/target. Unverifiable
+success is uncertain: preserve receipt/history and use authoritative readback;
+never automatically retry, mark a rejection or infer access denial from it.
+
+For a resolved changed-anchor entry, keep the existing fallback/prior-completion
+qualification until a same-Chapter, strictly newer acknowledged version has a valid
+anchor resolved against current content. A delayed read or same-version cached
+valid row cannot hide the notice. Readback of a genuinely newer valid row may clear
+it; pending/failed/uncertain saves cannot. Both readers keep the existing Arabic
+feedback, restoration base, viewport and first-useful-display rules. The exact
+pure projection and ordered publication algorithm are owned by the plan.

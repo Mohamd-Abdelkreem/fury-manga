@@ -35,6 +35,8 @@ describe("Fury Prisma schema", () => {
       "MediaReferenceEvent",
       "Bookmark",
       "WorkRating",
+      "ReadingProgress",
+      "ChapterOpen",
     ]);
     expect(enums).toEqual([
       "UserRole",
@@ -116,5 +118,57 @@ describe("Fury Prisma schema", () => {
     expect(user).toMatch(/^\s{2}workRatings\s+WorkRating\[\]/mu);
     expect(work).toMatch(/^\s{2}bookmarks\s+Bookmark\[\]/mu);
     expect(work).toMatch(/^\s{2}workRatings\s+WorkRating\[\]/mu);
+  });
+
+  it("owns exactly the two approved protected reader relations", () => {
+    const progress =
+      schema.match(/^model ReadingProgress \{[\s\S]*?^\}/mu)?.[0] ?? "";
+    const open = schema.match(/^model ChapterOpen \{[\s\S]*?^\}/mu)?.[0] ?? "";
+    const user = schema.match(/^model User \{[\s\S]*?^\}/mu)?.[0] ?? "";
+    const chapter = schema.match(/^model Chapter \{[\s\S]*?^\}/mu)?.[0] ?? "";
+
+    expect(progress).toContain("userId");
+    expect(progress).toContain("chapterId");
+    expect(progress).toMatch(/^\s{2}version\s+Int$/mu);
+    expect(progress).toMatch(/^\s{2}locator\s+Json\s+@db\.JsonB$/mu);
+    expect(progress).toMatch(
+      /^\s{2}percentage\s+Float\s+@db\.DoublePrecision$/mu,
+    );
+    expect(progress).toMatch(/^\s{2}completedAt\s+DateTime\?/mu);
+    expect(progress).toMatch(/^\s{2}acceptedOrder\s+BigInt/mu);
+    expect(progress).toContain(
+      "nextval('reading_progress_accepted_order_seq'::regclass)",
+    );
+    expect(progress).toMatch(/^\s{2}lastCommandId\s+String/mu);
+    expect(progress).toMatch(/^\s{2}lastCommandHash\s+String/mu);
+    expect(progress).toContain(
+      '@@unique([userId, chapterId], map: "reading_progress_user_chapter_key")',
+    );
+    expect(progress).toContain(
+      '@@unique([acceptedOrder], map: "reading_progress_accepted_order_key")',
+    );
+    expect(progress).toContain(
+      '@@index([userId, acceptedOrder(sort: Desc)], map: "reading_progress_user_order_idx")',
+    );
+    expect(progress).toContain('@@map("reading_progress")');
+    expect(progress).toContain("onDelete: Restrict");
+
+    expect(open).toContain("userId");
+    expect(open).toContain("chapterId");
+    expect(open).toMatch(/^\s{2}visitId\s+String/mu);
+    expect(open).toMatch(/^\s{2}occurredAt\s+DateTime/mu);
+    expect(open).toContain(
+      '@@unique([userId, visitId], map: "chapter_opens_user_visit_key")',
+    );
+    expect(open).toContain(
+      '@@index([occurredAt, chapterId], map: "chapter_opens_occurred_chapter_idx")',
+    );
+    expect(open).toContain('@@map("chapter_opens")');
+    expect(open).toContain("onDelete: Restrict");
+
+    expect(user).toMatch(/^\s{2}readingProgress\s+ReadingProgress\[\]/mu);
+    expect(user).toMatch(/^\s{2}chapterOpens\s+ChapterOpen\[\]/mu);
+    expect(chapter).toMatch(/^\s{2}readingProgress\s+ReadingProgress\[\]/mu);
+    expect(chapter).toMatch(/^\s{2}chapterOpens\s+ChapterOpen\[\]/mu);
   });
 });

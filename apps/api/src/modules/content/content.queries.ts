@@ -776,3 +776,19 @@ export const listCatalogSitemapBatch = (
     ${afterId === undefined ? Prisma.empty : Prisma.sql`AND w.id > ${afterId}::uuid`}
   ORDER BY w.id ASC LIMIT 100
 `;
+
+/**
+ * The reader's Chapter eligibility. A reader eligible Chapter is published and
+ * ready, and its Work is published and ready too. The reader reuses the public
+ * readiness facts, so the reader never serves content the catalog does not serve.
+ */
+export const READER_ELIGIBLE_CHAPTER_SQL = Prisma.sql`
+  ${PUBLIC_READY_CHAPTER_SQL}
+  AND EXISTS (SELECT 1 FROM works w WHERE w.id = c.work_id AND ${PUBLIC_READY_WORK_SQL})
+`;
+
+/**
+ * The reader's Work eligibility. The reader serves a Work only when the catalog
+ * serves it, so a withdrawn or unpublished Work is never readable.
+ */
+export const READER_ELIGIBLE_WORK_SQL = PUBLIC_READY_WORK_SQL;

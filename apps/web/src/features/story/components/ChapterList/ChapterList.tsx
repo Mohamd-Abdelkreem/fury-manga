@@ -1,7 +1,9 @@
 "use client";
 import { useDeferredValue, useState } from "react";
 import Link from "next/link";
+import type { Route } from "next";
 import { usePublicRetryFocus } from "@/features/public-catalog/hooks/use-public-retry-focus";
+import { WorkResume } from "@/features/reader/components/WorkResume";
 import { Search } from "lucide-react";
 import type { CatalogDetailData } from "@fury/contracts";
 import { parsePublicChapterSearch } from "@/features/public-catalog/model/catalog-query";
@@ -108,6 +110,7 @@ export function ChapterList({
         </p>
       </div>
       <div className={styles["quickLinks"]}>
+        <WorkResume workSlug={work.slug} className={styles["quickLinkItem"]} />
         {(
           [
             ["الفصل الأول", firstChapter],
@@ -124,7 +127,7 @@ export function ChapterList({
           ) : null,
         )}
       </div>
-      <p role="note">القراءة غير متاحة بعد؛ هذه معلومات الفصول المنشورة.</p>
+      <p role="note">هذه الفصول المنشورة، وقراءتها تتطلب حسابًا.</p>
       <div className={styles["chaptersSection"]}>
         <div className={styles["chaptersHeader"]}>
           <h3>الفصول {work.title}</h3>
@@ -173,9 +176,14 @@ export function ChapterList({
               {list.map((chapter) => (
                 <li key={chapter.number} className={styles["chapterItem"]}>
                   <div className={styles["chapterLink"]}>
-                    <span className={styles["chapterNum"]}>
+                    <Link
+                      className={styles["chapterNum"]}
+                      href={
+                        `/story/${work.slug}/chapter/${String(chapter.number).padStart(2, "0")}` as Route
+                      }
+                    >
                       فصل {chapter.number} — <bdi>{chapter.title}</bdi>
-                    </span>
+                    </Link>
                     <time
                       className={styles["chapterDate"]}
                       dateTime={chapter.publishedAt}

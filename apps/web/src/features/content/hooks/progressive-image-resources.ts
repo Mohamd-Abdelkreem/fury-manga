@@ -1,5 +1,8 @@
 import { SafeMediaError } from "@/features/media/api/media.api";
-import { createMediaImageUrl } from "@/features/media/hooks/media-image-display";
+import {
+  createMediaImageUrl,
+  isAnimatedImageBlob,
+} from "@/features/media/hooks/media-image-display";
 import {
   PROGRESSIVE_IMAGE_BUDGET,
   progressiveImagePlan,
@@ -8,6 +11,23 @@ import {
   type ImageReadingMode,
 } from "../model/progressive-images";
 
+export type ProgressiveImageFailure = Readonly<{
+  code: string;
+  denied: boolean;
+}>;
+export type ProgressiveImageFailureClassifier = (
+  error: unknown,
+) => ProgressiveImageFailure;
+
+export const classifyMediaImageFailure: ProgressiveImageFailureClassifier = (
+  error,
+) => ({
+  code: error instanceof SafeMediaError ? error.code : "MEDIA_UNAVAILABLE",
+  denied:
+    error instanceof SafeMediaError &&
+    (error.statusCode === 401 || error.statusCode === 403),
+});
+
 export type PageImageResource = Readonly<{
   phase: "loading" | "ready" | "error";
   url?: string;
@@ -15,6 +35,7 @@ export type PageImageResource = Readonly<{
   height: number;
   bytes: number;
   pixels: number;
+  stillBytes?: number;
   code?: string;
 }>;
 type ReadImage = (
@@ -36,6 +57,7 @@ const preparePageImage = async (
   if (pixels > PROGRESSIVE_IMAGE_BUDGET.decodedPixels)
     throw new SafeMediaError("MEDIA_LIMIT_EXCEEDED", 413, "");
   signal.throwIfAborted();
+  const still = policy.reducedMotion && (await isAnimatedImageBlob(image.blob));
   const display = await createMediaImageUrl(
     image.blob,
     policy.reducedMotion,
@@ -47,10 +69,12 @@ const preparePageImage = async (
     width: image.width,
     height: image.height,
     bytes: display.byteLength,
+    stillBytes: still ? display.byteLength : 0,
+    sourceBytes: image.blob.size,
     pixels,
   };
 };
-type Cost = Readonly<{ bytes: number; pixels: number }>;
+type Cost = Readonly<{ bytes: number; pixels: number; stillBytes?: number }>;
 type Job = Readonly<{ controller: AbortController; epoch: number; cost: Cost }>;
 
 /** One current viewer's private resources; no bytes survive its authority/lifecycle. */
@@ -58,7 +82,10 @@ export const createProgressiveImageResources = (
   pages: readonly IllustratedPage[],
   read: ReadImage,
   reducedMotion: boolean,
-  initiallyConstrained: boolean,
+  policy: Readonly<{
+    constrained: boolean;
+    classifyFailure: ProgressiveImageFailureClassifier;
+  }>,
 ) => {
   const resources = new Map<string, PageImageResource>();
   const estimates = new Map<string, Cost>();
@@ -67,14 +94,12 @@ export const createProgressiveImageResources = (
   let snapshot: ReadonlyMap<string, PageImageResource> = new Map();
   let current = 0;
   let mode: ImageReadingMode = "continuous";
-  let constrained = initiallyConstrained;
+  let constrained = policy.constrained;
   let epoch = 0;
   let running = false;
   let denialCode: string | undefined;
   let recovery: string | undefined;
-  const encodedLimit = reducedMotion
-    ? PROGRESSIVE_IMAGE_BUDGET.reducedMotionBytes
-    : PROGRESSIVE_IMAGE_BUDGET.encodedBytes;
+  const settlementListeners = new Set<() => void>();
 
   const publish = () => {
     snapshot = new Map(resources);
@@ -100,13 +125,15 @@ export const createProgressiveImageResources = (
       bytes: page.byteLength ?? PROGRESSIVE_IMAGE_BUDGET.maximumSourceBytes,
       pixels: (page.width ?? 720) * (page.height ?? 1024),
     };
-  const fits = (cost: Cost) => {
-    let bytes = cost.bytes,
+  const fits = (cost: Cost, omitted: ReadonlySet<string> = new Set()) => {
+    let bytes = cost.bytes - (cost.stillBytes ?? 0),
+      stillBytes = cost.stillBytes ?? 0,
       pixels = cost.pixels,
       count = 1;
-    for (const resource of resources.values())
-      if (resource.phase === "ready") {
-        bytes += resource.bytes;
+    for (const [id, resource] of resources)
+      if (resource.phase === "ready" && !omitted.has(id)) {
+        bytes += resource.bytes - (resource.stillBytes ?? 0);
+        stillBytes += resource.stillBytes ?? 0;
         pixels += resource.pixels;
         count++;
       }
@@ -115,7 +142,8 @@ export const createProgressiveImageResources = (
       pixels += job.cost.pixels;
     }
     return (
-      bytes <= encodedLimit &&
+      bytes <= PROGRESSIVE_IMAGE_BUDGET.encodedBytes &&
+      stillBytes <= PROGRESSIVE_IMAGE_BUDGET.reducedMotionBytes &&
       pixels <= PROGRESSIVE_IMAGE_BUDGET.decodedPixels &&
       count <= PROGRESSIVE_IMAGE_BUDGET.retainedImages
     );
@@ -127,16 +155,21 @@ export const createProgressiveImageResources = (
   ) => {
     const ranking = [...desired.keys()];
     const rank = ranking.indexOf(id);
+    const evictions = new Set<string>();
     for (const candidate of ranking.toReversed()) {
-      if (fits(cost)) break;
+      if (fits(cost, evictions)) break;
       if (
         ranking.indexOf(candidate) > rank &&
         resources.get(candidate)?.phase === "ready"
       )
-        release(candidate);
+        evictions.add(candidate);
     }
-    return fits(cost);
+    // An impossible admission must not evict and repeatedly refetch its neighbours.
+    if (!fits(cost, evictions)) return false;
+    for (const candidate of evictions) release(candidate);
+    return true;
   };
+
   const deny = (id: string, code: string, page: IllustratedPage) => {
     epoch++;
     denialCode = code;
@@ -168,8 +201,12 @@ export const createProgressiveImageResources = (
       URL.revokeObjectURL(image.url);
       return;
     }
-    const actual = { bytes: image.bytes, pixels: image.pixels };
-    estimates.set(id, actual);
+    const actual = {
+      bytes: image.bytes,
+      pixels: image.pixels,
+      stillBytes: image.stillBytes,
+    };
+    estimates.set(id, { bytes: image.sourceBytes, pixels: image.pixels });
     jobs.delete(id);
     resources.delete(id);
     const { desired } = priorities();
@@ -185,13 +222,11 @@ export const createProgressiveImageResources = (
   };
   const failImage = (page: IllustratedPage, job: Job, error: unknown) => {
     if (!isCurrentJob(page.assetId, job)) return;
-    const code =
-      error instanceof SafeMediaError ? error.code : "MEDIA_UNAVAILABLE";
-    if (
-      error instanceof SafeMediaError &&
-      (error.statusCode === 401 || error.statusCode === 403)
-    )
-      deny(page.assetId, code, page);
+    const { code, denied } =
+      error instanceof SafeMediaError
+        ? classifyMediaImageFailure(error)
+        : policy.classifyFailure(error);
+    if (denied) deny(page.assetId, code, page);
     else
       resources.set(page.assetId, {
         phase: "error",
@@ -206,6 +241,10 @@ export const createProgressiveImageResources = (
     if (jobs.get(id) === job) {
       jobs.delete(id);
       if (resources.get(id)?.phase === "loading") resources.delete(id);
+    }
+    if (jobs.size === 0) {
+      for (const listener of settlementListeners) listener();
+      settlementListeners.clear();
     }
     if (running) {
       publish();
@@ -299,6 +338,12 @@ export const createProgressiveImageResources = (
   };
 
   return {
+    whenSettled: (): Promise<void> =>
+      jobs.size === 0
+        ? Promise.resolve()
+        : new Promise((resolve) => {
+            settlementListeners.add(resolve);
+          }),
     getSnapshot: () => snapshot,
     subscribe: (listener: () => void) => {
       listeners.add(listener);

@@ -25,11 +25,20 @@ Arabic/RTL and navigation, and does not authorize a redesign, a new page, route,
 navigation destination, dialog or unrelated change, nor P07 or any later phase.
 Apply that exact exception to general freeze wording below; all other gates remain.
 
+The P07 protected-reader exception in constitution VI (owner decision 2026-11-15)
+applies only to `specs/007-protected-readers-progress`: truthful Arabic reader
+feedback/recovery, intrinsic image geometry/display retry, bounded accessible
+existing Chapter selectors and canonical resume in the existing Work-detail,
+library and dashboard surfaces, within OD-001–OD-003. Preserve the existing design,
+Arabic/RTL and navigation; no new page, route, dialog, redesign or later feature.
+Apply that exact exception to general freeze wording below. Backend admission,
+scoped task execution, real verification and separate acceptance remain mandatory.
+
 Use this Fury baseline for the existing TypeScript/Next.js/Express monorepo.
-For Spec Kit work, read every Markdown file in `docs/engineering/`, starting with
-[the reference map](docs/engineering/README.md), then apply the rules relevant to the
-requested change. For other work, read the map and the relevant guides. General
-standards do not define the project's features.
+Read the [constitution](.specify/memory/constitution.md) and
+[engineering map](docs/engineering/README.md) before planning, implementation or
+review. At Spec Kit phase intake, read the full engineering guide set. For later
+batches and ordinary changes, revisit the relevant guides and actual source/callers.
 
 ## Establish scope from this checkout
 
@@ -43,11 +52,17 @@ Plans describe intent; code/check results establish current state. Ask about mis
 product decisions when they block work; resolve routine implementation choices
 within scope. An old source pattern does not override an explicit adopted standard.
 
-Read the [constitution](.specify/memory/constitution.md) and apply the selected-command
-contract in [the Spec Kit prompt pack](docs/workflow/speckit-prompts.txt).
-Use [the English launchers](docs/workflow/prompts.md) for each phase/command.
-Verify the selected roadmap phase against the feature spec and `.specify/feature.json`;
-do not equate phase IDs, directory numbers, branches or internal task-group numbers.
+For Spec Kit, use the [operating policy](docs/workflow/operating-policy.md), the
+[command contract](docs/workflow/speckit-prompts.txt) and
+[English launchers](docs/workflow/prompts.md). Resolve the user's `PLAN.md` phase,
+selected feature and command scope. Verify the feature pointer where applicable.
+Project-wide governance and documentation have their own scope.
+
+Assume the implementation model has limited reasoning and context. Use the
+[handoff guide](docs/workflow/implementation-handoff.md) for observable spec
+behavior, operation blueprints in PLAN and bounded briefs in TASKS. IMPLEMENT
+checks the selected briefs against current source before editing. Resolve missing
+material decisions in their owning stage before dependent work.
 
 ## Frozen frontend and backend-first integration
 
@@ -75,9 +90,11 @@ when appropriate; a partial group, fixture or mock success is not acceptance.
   [contracts](docs/engineering/api-contracts.md), [data](docs/engineering/data-patterns.md)
   and [security](docs/engineering/security.md).
 - Frontend: [F01–F31](docs/engineering/frontend-standard.md), relevant contracts,
-  security and [design](docs/design/design-system.md).
+  security and [design](docs/design/design-system.md). User-facing errors use the
+  active interface language and give a safe cause and next step through the
+  authorized feedback surfaces.
 - Verification: [testing](docs/engineering/testing.md).
-- Scope, verification and decisions: [operating policy](docs/workflow/operating-policy.md).
+- Cross-layer reference: [integration walkthrough](docs/engineering/integration-walkthrough.md).
 
 The rule IDs are stable review references. Embedded code examples illustrate the
 pattern; their fictional entity/package names are not dependencies to install.
@@ -87,9 +104,13 @@ Inspect the available skill catalog for each task. Read and apply the matching s
 instructions, including `clean-code-guard` after nontrivial production code,
 `test-guard` after test changes, `docs-guard` after technical documentation, and
 `vercel-react-best-practices` for React/Next.js work. Apply other installed skills
-when their stated scope matches. Do not claim a guard pass without performing it.
+when their stated scope matches. For unavailable skills, follow the applicable
+checked-in guide and report the unavailable tool.
 For `*.service.ts` and `*.controller.ts`, B33 allows only imports and the exported
 class at top level; put class-only helpers inside the class after public methods.
+For Next.js work, follow [web instructions](apps/web/AGENTS.md) and consult the
+relevant installed framework guidance. Write technical artifacts in English and
+user-facing copy in the accepted interface language.
 
 ## Ownership and completion
 

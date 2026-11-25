@@ -1,4 +1,39 @@
 <!--
+Sync Impact Report (2026-11-15, P07 presentation authorization)
+- Version 2.5.0 -> 2.6.0 (MINOR: bounded P07 frontend exception).
+- Modified principle VI: admitted exact OD-001/OD-002/OD-003 reader feedback,
+  canonical Work-detail resume, intrinsic image geometry/display recovery and
+  bounded accessible existing selectors. Other principles and exceptions preserved.
+- Rationale: the owner explicitly accepted the recommended resolution after the
+  six remaining tasks and their constitutional gate were explained.
+- Compatibility/history: no data/history migration, contract change or destructive
+  recovery; no historical acceptance rewritten and no release authority granted.
+- Updated runtime/legacy template exception summaries: AGENTS.md, README.md,
+  engineering index/frontend guide, design guide, workflow policy/prompt pack/audit
+  launcher, and four .specify/templates base templates.
+- Reviewed unchanged: four active template overrides (already route to exact
+  recorded exceptions), constitution scaffold, English launchers, handoff and both
+  local adapter sets (already defer to constitution VI); no command bypass added.
+- No new principle or removed section; ratification remains 2026-09-22.
+- Deferred placeholders and manual follow-ups: none.
+-->
+
+<!--
+Sync Impact Report (2026-11-15)
+- Version 2.4.0 -> 2.5.0 (MINOR, expanded engineering and handoff obligations).
+- Expanded secure boundaries, executable contracts, bounded work, data integrity,
+  localized error feedback, verification and stage-specific readiness.
+- Added principles X and XI, preserving the existing principle IDs and every
+  owner-recorded frontend exception. Ratification remains 2026-09-22.
+- Aligned the engineering guides, workflow, root agent instructions, Codex and
+  MiniMax command adapters and four project-owned Spec Kit template overrides.
+- Applies to authorized work and prospective acceptance. Existing API contracts,
+  migration history, feature acceptance records and deployment remain outside this
+  documentation amendment. No migration or release action is required.
+- Deferred placeholders: none.
+-->
+
+<!--
 Sync Impact Report (2026-11-02, P06 personal-library authorization)
 - Version change: 2.3.0 -> 2.4.0 (MINOR: bounded P06 personal-library frontend exception).
 - Explicit owner decision: the 2026-11-02 P06 request authorizes the minimum
@@ -218,6 +253,9 @@ and demonstration-only UI.
 - The API MUST enforce authentication, active and verified account status, roles,
   ownership, publication and access rules, and every privileged mutation. Browser
   guards MAY improve presentation but MUST NOT grant authority.
+- Protected writes MUST recheck authority where concurrent state can invalidate an
+  earlier decision. Uploads and provider replies MUST be treated as untrusted and
+  bounded. Production security configuration MUST fail closed.
 - Unsafe cookie-authenticated requests MUST preserve the established double-submit CSRF
   model. Inputs MUST be bounded and runtime-validated at intentional boundaries;
   unsupported or privileged fields MUST be rejected where the contract excludes them.
@@ -243,6 +281,9 @@ Security is an end-to-end server and data property, not a consequence of hidden 
   remain server-owned.
 - Runtime HTTP behavior, OpenAPI, frontend adapters, and contract/integration tests MUST
   agree on method, path, authority, input, output, status, and stable error codes.
+- Request input and server responses consumed by the browser MUST be runtime-validated
+  at their documented boundaries. Reject malformed responses through a safe error
+  boundary so consumers can distinguish them from valid empty data.
 - Contract changes MUST update producers and consumers together and MUST include a
   compatibility decision where independently deployed clients may be affected.
 
@@ -282,6 +323,11 @@ runtime validation, documentation, and consumers.
   own transient interaction and drafts.
 - SOLID, DRY, KISS, and YAGNI MUST be applied through concrete responsibilities. Small,
   clear duplication MUST be preferred over premature cross-feature coupling.
+- New modules MUST follow the canonical engineering recipes. Exceptions MUST name
+  a concrete constraint and preserve responsibility and dependency direction.
+  Queries, payloads and expensive work MUST be bounded. Assess N+1 access, repeated
+  requests, unnecessary client code and unbounded concurrency where applicable.
+  Base optimization on specified or observed cost and evidence.
 - Every review of changed production code MUST apply the `docs/engineering/code-style.md`
   review gate to the files in scope: verify file ownership and dependency direction,
   intention-revealing names, coherent functions, justified abstractions, duplicated
@@ -307,6 +353,9 @@ Architecture exists to make authority, failure, and ownership visible to maintai
   races; application prechecks alone are insufficient.
 - Duplicate, retry, stale-write, rollback, deletion, history, and external-side-effect
   semantics MUST be defined whenever the feature can encounter them.
+- Transactions MUST remain short and external network work MUST stay outside them.
+  Define idempotency where a command can be replayed. Tests MUST use isolated data and
+  services. Missing test infrastructure leaves a gap in evidence.
 - Migrations MUST be forward-only. Possibly applied migration history and generated
   Prisma code MUST NOT be rewritten or edited manually.
 - Every schema change MUST include a safe existing-data strategy, rollback or recovery
@@ -317,7 +366,7 @@ ORM declarations.
 
 ### VI. Truthful Arabic-First Frontend
 
-- Except for the bounded P05, media-foundation and P06 exceptions below, the current public,
+- Except for the bounded P05, media-foundation, P06 and P07 exceptions below, the current public,
   reader, account, workspace and admin frontend is frozen.
   Agents MUST NOT add, delete, move, rename, rebuild or redesign pages, routes,
   layouts, navigation, dialogs, popups, controls or approved static copy. Typography,
@@ -339,6 +388,18 @@ ORM declarations.
 - Every affected asynchronous view or mutation MUST define truthful loading, empty,
   filtered-empty, error, retry, pending, success, conflict, denied, and stale states
   where applicable.
+- Every user-facing error MUST use the active interface language, currently Arabic
+  in Fury. This covers validation, request failures and fallbacks. State briefly
+  what failed, the specific cause when known and safe to disclose, and the concrete
+  next step. Validation MUST identify the affected field, distinguish missing input
+  from invalid input, and say what to enter or correct. For unknown or sensitive
+  causes, name the failed action and give safe recovery guidance. Keep raw diagnostics
+  outside user-facing copy and preserve stable HTTP error codes.
+- For affected flows, specifications MUST define the localized message, existing
+  feedback surface and recovery action for each expected failure, plus the fallback
+  for unexpected failures. Tests MUST verify displayed language, field association
+  where relevant and actual recovery behavior. Resolve conflicts with frozen copy or
+  a missing feedback surface through the existing owner-decision gate.
 - Fixture data, optimistic state, opened links, queued work, and provider acknowledgement
   MUST NOT be presented as confirmed server truth.
 - Accessibility MUST be part of completion: semantic HTML, keyboard operation, focus
@@ -462,11 +523,51 @@ acceptance. Backend acceptance, task dependencies, scoped commands, real
 verification and honest completion markers remain mandatory. The P07
 protected-reader feature and every later phase remain outside this authority.
 
+### P07 protected-reader exception (owner decision 2026-11-15)
+
+The owner explicitly accepted the recommended bounded presentation resolution after
+being told that T073 and its dependants require a P07 decision and constitutional
+amendment. This exception applies ONLY to `specs/007-protected-readers-progress`
+and its existing reader, Work-detail, personal-library and dashboard surfaces:
+
+- OD-001: replace session-only or misleading completion/save copy with truthful
+  Arabic pending, acknowledged, conflict, rejected, rate-limited and uncertain
+  feedback. Reuse the existing feedback area; permit the minimum inline actions
+  to check authoritative saved state and deliberately retry the same uncertain
+  command. Never promise automatic recovery or treat queued work as saved.
+- OD-002: permit one canonical personal resume action within the existing
+  illustrated and text Work-detail reading-action area, beside existing first/latest
+  actions. Expose none/available/unavailable/changed-anchor outcomes from the same
+  authority as library/dashboard. Reuse existing links/buttons and reader URLs;
+  do not add a route, destination, independently editable pointer or public data.
+- OD-003: retain and correct reader-owned Arabic protected-page loading/error/retry
+  and save feedback within the existing image wrapper/feedback area. Reserve
+  authorized intrinsic image geometry without cropping or quality loss, handle
+  actual display failures, and preserve normal/reduced-motion behavior.
+- Permit bounded eligible Chapter traversal and keyboard/focus operation in the
+  existing Chapter selectors, including minimal previous/next-list-page and retry
+  controls within that existing selector. Preserve protected previous/next authority.
+- Retain the minimum existing ChapterList/library/dashboard integration needed
+  for protected reading and the same canonical resume outcome. Comments, ads,
+  engagement, later phases and other deferred capabilities remain deferred.
+
+Preserve visual identity, component families, page composition, typography, colors,
+spacing conventions, Arabic/RTL, existing navigation structure and URL patterns.
+No redesign, new page, route, dialog, visual system or unrelated interaction is
+permitted. Capture before/after wide/narrow RTL and keyboard evidence, identifying
+these functional differences. Complete backend admission, scoped task execution,
+real verification and separate requirements/engineering verdicts remain mandatory.
+This exception admits implementation; it is not phase, browser or release acceptance.
+It requires no database/history migration and grants no commit, push or deployment.
+
 ### VII. Evidence-Driven Testing and Completion
 
 - Every feature specification MUST require meaningful automated tests appropriate to
   changed behavior. Applicable positive, negative, boundary, validation, authorization,
   privacy, state-transition, failure, and regression cases MUST be covered.
+- Behavior-changing implementation MUST create or extend discovered test files.
+  Run focused checks and affected shared regressions for each bounded batch, then
+  applicable end-of-phase checks. Documentation-only changes use documentation checks.
 - Contract changes MUST prove producer/consumer agreement. Database and transactional
   claims MUST use real PostgreSQL/Testcontainers. HTTP security and journeys MUST use
   the actual Express middleware stack. Frontend behavior MUST use focused component or
@@ -541,6 +642,42 @@ the roadmap.
 
 Backend acceptance establishes the authoritative behavior consumed by the frozen UI.
 
+### X. The Same Standards Govern Authoring and Review
+
+The [engineering index](../../docs/engineering/README.md) routes agents to the
+canonical owners for code style, backend, frontend, contracts, data, security,
+testing and review. At phase intake agents MUST read the full engineering guide set.
+For subsequent bounded batches, revisit each affected owner and inspect current
+source and callers. The same rules MUST guide design, implementation and review.
+Report requirements conformity and engineering conformity separately with applicable
+guide sections, stable B/F IDs and actual evidence.
+
+The checked-in guides MUST support direct review when an optional skill is
+unavailable. Record the unavailable tool and perform the applicable review from
+the owning guide. Scope remediation to the authorized command and report remaining
+mandatory findings and missing evidence against their acceptance gates.
+
+### XI. Implementation-Ready Handoffs for a Limited Model
+
+All generated phase artifacts MUST assume implementation by a model with limited
+reasoning and context. Specifications MUST define observable behavior, inputs,
+authority, outcomes and failure cases. Plans MUST resolve material decisions from
+accepted requirements and verified source and record operation-specific blueprints
+with file owners, interfaces, ordered steps, applicable data/HTTP/UI/cache decisions,
+preserved invariants and concrete verification cases.
+
+Each implementation task MUST carry or precisely reference a bounded execution brief
+in the existing feature artifacts. It MUST identify dependencies, permitted files,
+source and guide sections to read, ordered steps, expected results and the tests and
+evidence required for completion. Use capability-specific N/A where appropriate.
+
+ANALYZE MUST assess handoff completeness within its read-only scope. IMPLEMENT MUST
+check the selected briefs against current source before editing code. Missing material
+decisions, stale interface assumptions and contradictions block dependent work until
+the owning authorized stage resolves them. Reuse existing accepted detail and stable
+task IDs. Follow the [implementation handoff](../../docs/workflow/implementation-handoff.md)
+for stage-specific readiness, permitted detail and verification.
+
 ## Applicability and Project Baseline
 
 This constitution governs the Node.js 24, pnpm 11, TypeScript 5.9 monorepo: Next.js
@@ -549,14 +686,11 @@ This constitution governs the Node.js 24, pnpm 11, TypeScript 5.9 monorepo: Next
 configuration, root `AGENTS.md`, applicable nested guidance, and the engineering
 reference map MUST be re-read when relevant because versions and paths may change.
 
-Before any Spec Kit specification, plan, task generation, implementation, or review,
-agents MUST read every Markdown file in `docs/engineering/`, including the reference
-map, not only the files selected by the current feature. They MUST then identify and
-apply the rules relevant to the accepted scope; reading all files does not authorize
-unrelated implementation. The agent MUST also inspect the current session's installed
-skill catalog and read each applicable skill before using it. A plan or review MUST
-record the applicable engineering rule IDs and skill gates; implementation MUST check
-the resulting code against them before claiming completion.
+Apply the engineering intake in principle X before Spec Kit work, including the
+rules relevant to each selected boundary. Inspect the session's installed skill
+catalog and read each applicable skill before use. A plan or review MUST record the
+applicable engineering rule IDs and skill gates. Implementation MUST check the
+resulting code against them before claiming completion.
 
 For ordinary code work outside Spec Kit, agents MUST read the engineering map and
 the guides relevant to the touched boundaries. Every code review MUST follow
@@ -580,11 +714,11 @@ the accepted scope or recorded as explicit unresolved work with impact and owner
 Ratification does not certify that every pre-existing line already complies.
 
 The engineering reference map owns code placement. The code-review guide owns the
-engineering review procedure; the operating policy owns its authorization and phase
-application. `docs/workflow/speckit-prompts.txt` owns the selected-command
-contract and `docs/workflow/prompts.md` provides copyable launchers. These documents
-MUST remain consistent. No model, provider, profile or delegation split is required;
-use the current session settings and delegate only when explicitly requested.
+engineering review procedure. `docs/workflow/operating-policy.md` owns authorization,
+phase delivery and command boundaries. `docs/workflow/implementation-handoff.md` owns
+artifact readiness. `docs/workflow/speckit-prompts.txt` and `docs/workflow/prompts.md`
+provide command instructions and launchers. Use the current session settings and
+delegate only when explicitly requested.
 
 ## Delivery Workflow and Constitution Check
 
@@ -615,7 +749,8 @@ with a capability reason, or a blocking violation for each check below:
    concurrency strategy, duplicate/stale/retry/history/deletion/side-effect semantics,
    forward migration, existing-data handling, and recovery evidence where applicable.
 6. **Frontend truth and access**: identify Arabic/RTL preservation, all applicable async
-   states, draft/cache/access behavior, accessibility, responsive and reduced-motion
+   states, localized error messages and recovery actions, draft/cache/access behavior,
+   accessibility, responsive and reduced-motion
    checks, and installed Next.js documentation consulted when framework behavior changes.
    Identify the existing frozen surfaces and any missing-surface/static-copy conflicts;
    no ordinary feature acceptance may approve presentation changes.
@@ -624,13 +759,21 @@ with a capability reason, or a blocking violation for each check below:
    record matching skill guard passes and actual type/lint/format outcomes.
 8. **Change safety**: record git status, review/stop gates, documentation updates,
    unauthorized external actions excluded, and the format of the final evidence report.
-9. **Engineering and skill intake**: confirm every `docs/engineering/*.md` file was read,
-   list applicable B/F rule IDs, identify matching installed skills and when their
+9. **Engineering and skill intake**: confirm phase intake and follow-up reading under
+   principle X, list applicable B/F rule IDs, identify matching installed skills and when their
    guard passes run, and record any unavailable skill without claiming it was applied.
 10. **Backend and command gates**: record the matching feature pointer, exact permitted
     command/task scope, predecessor evidence and backend acceptance before dependent
     frontend integration. Distinguish batch, internal group, whole-phase and release
     completion; preserve checklist approval boundaries and historical task identities.
+11. **Implementation readiness**: identify operation-specific design, interface agreement,
+    success/failure assertions and planned task briefs. After design, review the filled
+    blueprints. TASKS supplies the bounded briefs and IMPLEMENT verifies them before
+    code changes. Evaluate the artifacts due at the current stage.
+
+Before research, evaluate authorized scope, the source baseline and a viable plan to
+resolve technical questions. After design, evaluate filled applicable blueprints and
+planned verification. Planning evidence cannot certify implementation or backend acceptance.
 
 A blocking violation MUST be resolved in the plan or the feature MUST return for an
 accepted specification or constitutional amendment. Complexity Tracking MUST explain
@@ -670,4 +813,4 @@ mandatory violations block the affected acceptance. Recording a justified except
 does not amend a rule or confer owner approval. The selected command still controls
 whether findings may be repaired, reported or appended as remediation tasks.
 
-**Version**: 2.4.0 | **Ratified**: 2026-09-22 | **Last Amended**: 2026-11-02
+**Version**: 2.6.0 | **Ratified**: 2026-09-22 | **Last Amended**: 2026-11-15

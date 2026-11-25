@@ -25,6 +25,15 @@ Arabic/RTL and navigation, and does not authorize a redesign, a new page, route,
 navigation destination, dialog or unrelated change, nor P07 or any later phase.
 Apply that exact exception to general freeze wording below; all other gates remain.
 
+The P07 protected-reader exception in constitution VI (owner decision 2026-11-15)
+applies only to `specs/007-protected-readers-progress`: truthful Arabic reader
+feedback/recovery, intrinsic image geometry/display retry, bounded accessible
+existing Chapter selectors and canonical resume in the existing Work-detail,
+library and dashboard surfaces, within OD-001–OD-003. Preserve the existing design,
+Arabic/RTL and navigation; no new page, route, dialog, redesign or later feature.
+Apply that exact exception to general freeze wording below. Backend admission,
+scoped task execution, real verification and separate acceptance remain mandatory.
+
 A Next.js 16, Express 5, PostgreSQL, and Prisma 7 foundation with a complete
 email/password account lifecycle, P01 content records, private P02 media, and
 P03 saved category and work administration, and the P04 admin Chapter authoring
@@ -226,7 +235,9 @@ reference history, and version checks. Text Chapters store a strict version-1 JS
 headings, paragraphs with bounded inline emphasis/internal links, and ordered
 or unordered lists. Illustrated Chapters store ordered positive page positions
 only. Chapter editor/preview and Work-scoped list use persisted Chapters; public
-catalog pages consume eligible summaries. The fixture reader remains separate pending P07.
+catalog pages consume eligible summaries. The protected reader reads the same
+persisted Chapters through the P07 reader boundary and keeps the administrator
+preview separate.
 
 ## Public catalog backend and integration boundary
 
@@ -316,7 +327,7 @@ operations through the existing session, React Query and transport owners. The
 dashboard reports the account's real saved and rated counts and marks every
 deferred capability as absent instead of zero. Reading progress, notifications,
 gifts, community and rating deletion remain outside P06; the protected reader is
-still the P07 obligation.
+the P07 obligation and is bound to the protected reader API.
 
 The family answers a bounded set of failures, and every one of them is
 documented per operation. A malformed request, an oversized body, a rejected
@@ -542,9 +553,35 @@ uses a smaller one-transfer policy. Temporary reduced-motion still display leave
 the stored animation intact. Protected bytes stay in the current viewer's memory;
 public Work images retain their separate publication-scoped transport.
 
-The protected reader still uses `MOCK_PAGES`; real reading/progress/resume/opens
-remain P07. Exact integration/acceptance obligations are in [PLAN.md P07](PLAN.md#p07--protected-readers-progress-completion-and-resume).
+The protected reader reads the protected reader API: the descriptor, the
+protected page bytes, the saved progress, the canonical resume and the deliberate
+visit. It keeps the real persisted pages, the real saved position and the real
+completion, and it writes nothing to a fixture. Exact integration/acceptance
+obligations are in [PLAN.md P07](PLAN.md#p07--protected-readers-progress-completion-and-resume).
 See [current media evidence](specs/002-persistent-vps-media/evidence/media-foundation/README.md)
 and [the legacy register](docs/product/legacy-closeout.md) for measured behavior,
 failed-run history, final gates and current readiness. Generated technical samples
 are not owner-reviewed artwork, and local verification is not deployment approval.
+
+### P07 implementation and recovery correction (2026-11-16)
+
+The working tree contains the protected reader API and frontend integration;
+earlier fixture/future-only descriptions do not describe its current implementation.
+The owner-approved bounded presentation exception is recorded in Constitution VI
+2.6.0. Phase 17 T069–T093 retains its recorded completion (25/25). Phase 18
+T094–T098 remains complete (5/5). Phase 19 T099/T100/T101/T103/T102 is now
+complete (5/5), renewing local P07 acceptance after descriptor-bound image delivery,
+truthful fallback feedback and Chapter-correlated save acknowledgement corrections.
+Targeted G2 readmission preceded T103. Phase 20 T104–T106 is complete (3/3):
+selected-page identity now survives reused artwork, and live illustrated reflow
+preserves the useful relative point. All 107 P07 tasks are complete. G1/G2 and
+bounded G3 stand; G4 retains its local readmission from Phase 20 verification and
+eighteen passing browser groups. T107 closes the documentation correction only;
+see the [Phase 21 documentation closeout](specs/007-protected-readers-progress/evidence.md#phase-21-documentation-closeout--2026-11-17).
+See the [Phase 20 exit evidence](specs/007-protected-readers-progress/evidence.md#phase-20-verified-remediation-exit--2026-11-16)
+for source/build identities, executed checks and release boundaries. Phase 18/19
+records remain historical. The P06 feature pointer is unchanged; no deployment is implied.
+Application rollback retains reading progress, opens and their acceptance sequence.
+Dropping them destroys reading history; database recovery requires reviewed forward
+repair or a verified paired database/media restore. No recovery or deployment is
+implied by the local implementation evidence.

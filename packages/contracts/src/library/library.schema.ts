@@ -1,3 +1,4 @@
+import { readerResumeSchema } from "../reader/reader.schema.js";
 import { z } from "zod";
 
 import {
@@ -172,6 +173,7 @@ export const personalWorkStateSchema = z
     availability: z.enum(["available", "unavailable", "unknown"]),
     bookmark: bookmarkStateSchema.nullable(),
     rating: ratingStateSchema.nullable(),
+    resume: readerResumeSchema.optional(),
   })
   .strict()
   .refine(
@@ -219,6 +221,7 @@ const availableLibraryEntrySchema = z
     savedAt: contentTimestampSchema,
     work: libraryWorkSchema,
     latestChapter: catalogChapterSchema.nullable(),
+    resume: readerResumeSchema.optional(),
   })
   .strict();
 
@@ -227,6 +230,7 @@ const unavailableLibraryEntrySchema = z
     availability: z.literal("unavailable"),
     workId: contentIdSchema,
     savedAt: contentTimestampSchema,
+    resume: readerResumeSchema.optional(),
   })
   .strict();
 

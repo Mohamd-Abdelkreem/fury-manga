@@ -7,7 +7,6 @@ metadata:
   source: "templates/commands/converge.md"
 ---
 
-
 ## User Input
 
 ```text
@@ -16,19 +15,47 @@ $ARGUMENTS
 
 You **MUST** consider the user input before proceeding (if not empty).
 
+## Fury command contract (before hooks or scripts)
+
+Read root `AGENTS.md`, `.specify/memory/constitution.md`,
+`docs/engineering/README.md`, `docs/workflow/operating-policy.md` and the
+matching section of `docs/workflow/speckit-prompts.txt`. Apply their intake,
+scope and write boundaries before generic steps or hooks. Report any hook
+outside the authorized boundary.
+
+For a selected feature, use the exact `PLAN.md` phase and verify its mapping
+and applicable feature pointer. Preserve accepted artifacts and existing edits.
+Follow constitution VI and its recorded frontend exceptions for the selected
+scope, and complete backend acceptance before dependent frontend integration.
+Write technical artifacts in English and user-facing error copy in the active
+interface language. Follow `docs/workflow/implementation-handoff.md` for the
+artifacts and readiness checks due at this stage.
+
+Include the existing traceable operation/requirement references and a bounded
+execution brief for each actionable appended task. If a material decision needs
+another stage, report it as a blocker and preserve the owning artifact.
+
+Verify the already selected pointer/spec/PHASE_ID without changing it or using a
+differing persisting override. The ONLY write is appending necessary traceable
+remediation tasks to the selected tasks.md; no old task/marker/spec/plan/code edits.
+Do not execute tests/builds/formatters/generation; inspect recorded evidence and
+make missing execution a gap. Apply review skills read-only and include actual
+B33/file-owner/code-quality, backend acceptance and frozen-UI findings. Missing or
+placeholder constitution blocks the audit. A clean result changes no bytes.
+
 ## Pre-Execution Checks
 
 **Check for extension hooks (before convergence)**:
 
 - Check if `.specify/extensions.yml` exists in the project root.
 - If it exists, read it and look for entries under the `hooks.before_converge` key
-- If the YAML cannot be parsed or is invalid, do not skip silently: tell the user that `.specify/extensions.yml` could not be read (include the parser error) and that no hooks were checked, including any mandatory (`optional: false`) hooks registered there, then continue normally
+- If the YAML cannot be parsed or is invalid, skip hook checking silently and continue normally
 - Filter out hooks where `enabled` is explicitly `false`. Treat hooks without an `enabled` field as enabled by default.
 - For each remaining hook, do **not** attempt to interpret or evaluate hook `condition` expressions:
   - If the hook has no `condition` field, or it is null/empty, treat the hook as executable
   - If the hook defines a non-empty `condition`, skip the hook and leave condition evaluation to the HookExecutor implementation
-- When constructing command invocations from hook command names, replace dots (`.`) with hyphens (`-`). For example, `speckit.git.commit` → `/speckit-git-commit`.
-- For each executable hook, output the following based on its `optional` flag:
+- When constructing slash commands from hook command names, replace dots (`.`) with hyphens (`-`). For example, `speckit.git.commit` → `/speckit-git-commit`.
+- For each executable hook within the selected command and write scope, use its `optional` flag:
   - **Optional hook** (`optional: true`):
 
     ```text
@@ -53,7 +80,8 @@ You **MUST** consider the user input before proceeding (if not empty).
 
     Wait for the result of the hook command before proceeding to the Goal.
     ```
-    After emitting the block above you MUST actually invoke the hook and wait for it to finish before continuing. Run it the same way you would run the command yourself in this agent/session (the invocation may differ from the literal `{command}` id shown above, e.g. a skills-mode agent runs it as `/skill:speckit-...` or `$speckit-...`). Emitting the block alone does not run the hook.
+
+    For an authorized hook, invoke it after emitting the block above and wait for it to finish before continuing. Run it the same way you would run the command yourself in this agent/session (the invocation may differ from the literal `{command}` id shown above, e.g. a skills-mode agent runs it as `/skill:speckit-...` or `$speckit-...`). Emitting the block alone does not run the hook.
 
 - If no hooks are registered or `.specify/extensions.yml` does not exist, skip silently
 
@@ -69,7 +97,7 @@ of remaining work as a new, traceable task** at the bottom of `tasks.md` so that
 `/speckit-implement` has run on the current `tasks.md`, and after `/speckit-tasks` has produced a complete `tasks.md`.
 
 This is **not** a diff tool and does **not** track changes. It assesses the present state
-of the code relative to the feature's artifacts — no git, no branch comparison, no history.
+of the code relative to the feature's artifacts — do not infer intent from Git diffs, branch comparisons or history.
 
 ## Operating Constraints
 
@@ -87,23 +115,23 @@ When the codebase already satisfies everything, the command MUST leave `tasks.md
 
 **Constitution Authority**: The project constitution (`.specify/memory/constitution.md`) is
 **non-negotiable**. Code that violates a MUST principle is the highest-severity finding and
-produces a corresponding remediation task. If the constitution is an unfilled template,
-skip constitution checks gracefully rather than failing.
+produces a corresponding remediation task. If the constitution is absent or an unfilled template, stop with a blocking
+prerequisite finding; do not skip constitutional validation.
 
 ## Execution Steps
 
 ### 1. Initialize Convergence Context
 
-Run `.specify/scripts/bash/check-prerequisites.sh --json --require-spec --require-tasks --include-tasks` once from repo root and parse JSON for FEATURE_DIR and AVAILABLE_DOCS. Derive absolute paths:
+Run `.specify/scripts/bash/check-prerequisites.sh --json --paths-only` once from repo root for non-persisting resolution and parse FEATURE_DIR and the returned artifact paths. This mode does not validate files; read/check the required files directly and inventory available design documents without writing. Reject any resolved path that differs from the already verified pointer/spec/PHASE_ID. Derive absolute paths:
 
 - SPEC = FEATURE_DIR/spec.md
 - PLAN = FEATURE_DIR/plan.md
 - TASKS = FEATURE_DIR/tasks.md
-- CONSTITUTION = `.specify/memory/constitution.md` (if present)
-If `spec.md`, `plan.md`, or `tasks.md` is missing, STOP with a clear, actionable message naming the
-prerequisite command to run (`/speckit-specify` for a missing spec, `/speckit-plan` for a missing plan,
-`/speckit-tasks` for missing tasks). Do not produce partial output.
-For single quotes in args like "I'm Groot", use escape syntax: e.g 'I'\''m Groot' (or double-quote if possible: "I'm Groot").
+- CONSTITUTION = `.specify/memory/constitution.md` (required and populated)
+
+If `spec.md`, `plan.md`, or `tasks.md` is missing, STOP with a clear message naming
+the missing prerequisite command. Do not produce partial output. The required
+constitution must not be skipped.
 
 ### 2. Load Artifacts (Progressive Disclosure)
 
@@ -132,6 +160,11 @@ Load only the minimal necessary context from each artifact:
 **From constitution (if not an unfilled template):**
 
 - Principle names and MUST/SHOULD normative statements
+- Read the required `docs/engineering/*.md` intake, then apply the
+  `docs/engineering/code-style.md` review gate and relevant B/F rules to the
+  code-scope map. Use the installed `clean-code-guard` and
+  `vercel-react-best-practices` skills when their stated scopes match; record an
+  unavailable skill as a review boundary.
 
 ### 3. Build the Intent Inventory
 
@@ -147,14 +180,15 @@ Create an internal model (do not echo raw artifacts):
 
 ### 4. Assess the Codebase and Classify Findings
 
-Include every existing task in the intent inventory, regardless of checkbox state or
-Convergence phase: completion claims are not evidence. Verify current behavior against
-the spec, plan, tasks, and constitution; for corrective task chains, assess the resulting
-behavior, not superseded implementation details. Check both unmet obligations and
-implementation that contradicts, exceeds, or falls outside the stated intent.
-
 For each item in the intent inventory, inspect the current code in scope and produce a
 `Finding` only where there is a gap. Classify every finding by **gap type**:
+
+For each in-scope production file, inspect its responsibility and immediate callers:
+correct error/type/rule/query/mapper/API/hook/component owner, dependency direction,
+clear names, coherent functions, justified abstractions, duplicated knowledge,
+dead code, preserved behavior, boundary validation and error handling. Compare
+against the constitution and `code-style.md`. A concrete violation is a finding
+with a file, rule and correction; mere formatting preference is not a gap.
 
 - **`missing`**: the required work is absent from the code entirely.
 - **`partial`**: the work exists but does not yet fully satisfy the requirement /
@@ -190,9 +224,9 @@ Before appending anything, output a compact, severity-graded summary (no file wr
 
 ## Convergence Findings
 
-| ID | Gap Type | Severity | Source | Evidence | Remaining Work |
-|----|----------|----------|--------|----------|----------------|
-| F1 | missing  | HIGH     | FR-008 | Example: no append-only guard detected in path/to/module.py when writing tasks.md | Add append-only enforcement |
+| ID  | Gap Type | Severity | Source | Evidence                                                                          | Remaining Work              |
+| --- | -------- | -------- | ------ | --------------------------------------------------------------------------------- | --------------------------- |
+| F1  | missing  | HIGH     | FR-008 | Example: no append-only guard detected in path/to/module.py when writing tasks.md | Add append-only enforcement |
 
 **Summary metrics:**
 
@@ -225,13 +259,18 @@ Append to the **end** of `tasks.md`, per the append contract:
 
    Constitution-violation tasks MUST be emitted first and described as
    `CRITICAL`.
+
+   Add a bounded brief below each task line or link the exact accepted brief and
+   design. Report findings that need unresolved material decisions as blockers in
+   the response, with the owning stage and affected scope.
+
 4. Never reuse or renumber existing IDs. If a prior Convergence phase exists, add a new,
    separately-numbered one below it — do not touch the old one.
 
 **If there are no actionable findings** (`converged` outcome):
 
 - Do **not** modify `tasks.md` at all — no empty phase header.
-- Report: **"✅ Converged — the implementation satisfies the spec, plan, and tasks."**
+- Report a clean convergence only when the reviewed scope and required evidence support it. Identify material blockers or missing evidence when present.
 - Include the summary counts of what was checked.
 
 ### 8. Provide Next Actions (Handoff)
@@ -247,15 +286,15 @@ Append to the **end** of `tasks.md`, per the append contract:
 After producing the result, check if `.specify/extensions.yml` exists in the project root.
 
 - If it exists, read it and look for entries under the `hooks.after_converge` key
-- If the YAML cannot be parsed or is invalid, do not skip silently: tell the user that `.specify/extensions.yml` could not be read (include the parser error) and that no hooks were checked, including any mandatory (`optional: false`) hooks registered there, then continue normally
+- If the YAML cannot be parsed or is invalid, skip hook checking silently and continue normally
 - Filter out hooks where `enabled` is explicitly `false`. Treat hooks without an `enabled` field as enabled by default.
 - For each remaining hook, do **not** attempt to interpret or evaluate hook `condition` expressions:
   - If the hook has no `condition` field, or it is null/empty, treat the hook as executable
   - If the hook defines a non-empty `condition`, skip the hook and leave condition evaluation to the HookExecutor implementation
 - Report the convergence outcome (`converged` or `tasks_appended`) in-session before listing
   any hooks, so users can decide whether to run optional follow-up commands.
-- When constructing command invocations from hook command names, replace dots (`.`) with hyphens (`-`). For example, `speckit.git.commit` → `/speckit-git-commit`.
-- For each executable hook, output the following based on its `optional` flag:
+- When constructing slash commands from hook command names, replace dots (`.`) with hyphens (`-`). For example, `speckit.git.commit` → `/speckit-git-commit`.
+- For each executable hook within the selected command and write scope, use its `optional` flag:
   - **Optional hook** (`optional: true`):
 
     ```text
@@ -278,6 +317,7 @@ After producing the result, check if `.specify/extensions.yml` exists in the pro
     Executing: `/{command}`
     EXECUTE_COMMAND: {command}
     ```
-    After emitting the block above you MUST actually invoke the hook and wait for it to finish before continuing. Run it the same way you would run the command yourself in this agent/session (the invocation may differ from the literal `{command}` id shown above, e.g. a skills-mode agent runs it as `/skill:speckit-...` or `$speckit-...`). Emitting the block alone does not run the hook.
+
+    For an authorized hook, invoke it after emitting the block above and wait for it to finish before continuing. Run it the same way you would run the command yourself in this agent/session (the invocation may differ from the literal `{command}` id shown above, e.g. a skills-mode agent runs it as `/skill:speckit-...` or `$speckit-...`). Emitting the block alone does not run the hook.
 
 - If no hooks are registered or `.specify/extensions.yml` does not exist, skip silently

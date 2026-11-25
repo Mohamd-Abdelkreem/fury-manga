@@ -28,6 +28,11 @@ review preparation, rule coverage, findings and engineering verdicts.
    explicitly authorized. During implementation, fix authorized in-scope findings
    before completion. ANALYZE remains read-only; CONVERGE only appends permitted
    remediation tasks. Neither this guide nor a review skill expands those commands.
+5. For selected implementation work, verify the operation blueprint and each
+   in-scope task brief against the actual files, symbols, interface signatures,
+   dependency outputs, failure branches and concrete checks. Record per-task
+   readiness in the response during ANALYZE. Return missing material decisions
+   to their planning owner. See the [implementation handoff](../workflow/implementation-handoff.md).
 
 ## Review the same baseline used to write code
 
@@ -51,6 +56,14 @@ to names, cohesive functions, duplication, abstractions, dead code and failure
 behavior. Check behavior and authority through applicable B/F rules and the linked
 contract/data/security/testing guides. Preserve constitution VI and its exact
 exceptions; review advice does not grant presentation changes.
+
+For affected feedback, trace a real failure from its shared contract code/status
+through the feature error projection to the existing Arabic surface. Verify
+editable field associations, the recovery action, retained draft when applicable,
+and a safe Arabic fallback. Test what the user sees for an uncertain write and
+check that failure never produces confirmed success. Review warning/error
+semantics and keyboard/focus behavior within the authorized presentation. See
+[F29](frontend-standard.md#f29--product-consistent-copy) and [testing](testing.md).
 
 Inspect the installed skill catalog and apply matching guards in the authorized
 mode: clean-code-guard for production code, test-guard for test code, docs-guard for

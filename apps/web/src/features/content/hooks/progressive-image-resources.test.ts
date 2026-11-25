@@ -1,7 +1,10 @@
 import { waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { SafeMediaError } from "@/features/media/api/media.api";
-import { createProgressiveImageResources } from "./progressive-image-resources";
+import {
+  createProgressiveImageResources,
+  classifyMediaImageFailure,
+} from "./progressive-image-resources";
 
 const pages = Array.from({ length: 30 }, (_, index) => ({
   assetId: `page-${String(index)}`,
@@ -34,6 +37,7 @@ beforeEach(() => {
 afterEach(() => {
   for (const owner of owned.splice(0)) owner.dispose();
   expect(live.size).toBe(0);
+  vi.unstubAllGlobals();
 });
 
 const harness = () => {
@@ -55,7 +59,7 @@ const harness = () => {
       });
     },
     false,
-    false,
+    { constrained: false, classifyFailure: classifyMediaImageFailure },
   );
   owned.push(owner);
   const finish = async (id: string) => {
@@ -167,17 +171,33 @@ describe("private viewer resource ownership", () => {
   });
 
   it.each([
-    { budget: "decoded", width: 4000, height: 6000, bytes: 4, retained: 1 },
+    {
+      budget: "decoded",
+      width: 4000,
+      height: 6000,
+      bytes: 4,
+      retained: 1,
+      reduced: false,
+    },
     {
       budget: "encoded",
       width: 600,
       height: 800,
       bytes: 12 * 1024 * 1024,
       retained: 2,
+      reduced: false,
+    },
+    {
+      budget: "encoded under reduced motion",
+      width: 600,
+      height: 800,
+      bytes: 12 * 1024 * 1024,
+      retained: 2,
+      reduced: true,
     },
   ])(
     "bounds $budget retention during constrained single-page navigation",
-    async ({ width, height, bytes, retained }) => {
+    async ({ width, height, bytes, retained, reduced }) => {
       let largest = 0;
       const owner = createProgressiveImageResources(
         pages.map((page) => ({ ...page, width, height, byteLength: bytes })),
@@ -187,8 +207,8 @@ describe("private viewer resource ownership", () => {
             width,
             height,
           }),
-        false,
-        true,
+        reduced,
+        { constrained: true, classifyFailure: classifyMediaImageFailure },
       );
       owned.push(owner);
       owner.subscribe(() => {
@@ -211,6 +231,132 @@ describe("private viewer resource ownership", () => {
       expect(live.size).toBeLessThanOrEqual(retained);
     },
   );
+
+  it("retains neighbours when evicting them still cannot admit a costly page", async () => {
+    const requests: string[] = [];
+    const pending: { id: string; finish: () => void }[] = [];
+    const costlyPages = pages.map((page, index) => ({
+      ...page,
+      width: index === 24 ? 2000 : 800,
+      height: index === 24 ? 9000 : 1600,
+    }));
+    const owner = createProgressiveImageResources(
+      costlyPages,
+      (page) =>
+        new Promise((resolve) => {
+          requests.push(page.assetId);
+          pending.push({
+            id: page.assetId,
+            finish: () => {
+              resolve({
+                blob: new Blob(["page"], { type: "image/png" }),
+                width: page.width ?? 0,
+                height: page.height ?? 0,
+              });
+            },
+          });
+        }),
+      false,
+      { constrained: false, classifyFailure: classifyMediaImageFailure },
+    );
+    owned.push(owner);
+    owner.setPosition(14, "continuous");
+    owner.activate();
+    for (let turn = 0; turn < 20; turn++) {
+      const request = pending.shift();
+      if (request === undefined) break;
+      request.finish();
+      await waitFor(() => {
+        expect(owner.getSnapshot().get(request.id)?.phase).toBe("ready");
+      });
+    }
+    expect(new Set(requests).size).toBe(requests.length);
+    expect(requests).not.toContain("page-24");
+    expect(owner.getSnapshot().get("page-29")?.phase).toBe("ready");
+    const before = requests.length;
+    for (let repeat = 0; repeat < 5; repeat++)
+      owner.setPosition(14, "continuous");
+    expect(requests).toHaveLength(before);
+  });
+
+  it("reserves encoded source bytes when retrying a much smaller generated still", async () => {
+    // Browser decode/canvas boundaries produce a one-byte still from a 198-byte source.
+    vi.stubGlobal(
+      "Image",
+      class {
+        onload: (() => void) | null = null;
+        onerror: (() => void) | null = null;
+        naturalWidth = 600;
+        naturalHeight = 800;
+        set src(value: string) {
+          if (value !== "") queueMicrotask(() => this.onload?.());
+        }
+      },
+    );
+    vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue({
+      drawImage: vi.fn(),
+    } as unknown as CanvasRenderingContext2D);
+    vi.spyOn(HTMLCanvasElement.prototype, "toBlob").mockImplementation(
+      (done) => {
+        done(new Blob(["s"], { type: "image/png" }));
+      },
+    );
+    const encoded = new Uint8Array(198);
+    encoded.set(new TextEncoder().encode("RIFF"));
+    encoded.set(new TextEncoder().encode("WEBPVP8X"), 8);
+    encoded[16] = 10;
+    encoded[20] = 2;
+    encoded.set(new TextEncoder().encode("ANMF"), 30);
+    encoded.set(new TextEncoder().encode("ANMF"), 38);
+    const animated = new Blob([encoded], { type: "image/webp" });
+    const staticImage = new Blob([new Uint8Array(12 * 1024 * 1024 - 50)], {
+      type: "image/png",
+    });
+    let animatedReads = 0;
+    let finishRetry: (() => void) | undefined;
+    const owner = createProgressiveImageResources(
+      [animated, staticImage, staticImage].map((blob, index) => ({
+        assetId: String(index),
+        width: 600,
+        height: 800,
+        byteLength: blob.size,
+      })),
+      (page) => {
+        const blob = page.assetId === "0" ? animated : staticImage;
+        if (page.assetId === "0" && ++animatedReads === 2)
+          return new Promise((resolve) => {
+            finishRetry = () => {
+              resolve({ blob, width: 600, height: 800 });
+            };
+          });
+        return Promise.resolve({ blob, width: 600, height: 800 });
+      },
+      true,
+      { constrained: false, classifyFailure: classifyMediaImageFailure },
+    );
+    owned.push(owner);
+    owner.activate();
+    await waitFor(() => {
+      expect(
+        [...owner.getSnapshot().values()].filter(
+          (entry) => entry.phase === "ready",
+        ),
+      ).toHaveLength(3);
+    });
+    expect(owner.getSnapshot().get("0")?.stillBytes).toBe(1);
+    owner.retry("0");
+    expect(animatedReads).toBe(2);
+    // The still estimate cannot reserve one byte while a 198-byte source is pending.
+    expect(
+      [...owner.getSnapshot().values()].filter(
+        (entry) => entry.phase === "ready",
+      ),
+    ).toHaveLength(1);
+    owner.dispose();
+    finishRetry?.();
+    await owner.whenSettled();
+    expect(live.size).toBe(0);
+  });
 
   it("disposes late results without retaining URLs and can reactivate under Strict Mode", async () => {
     const { owner, pending } = harness();

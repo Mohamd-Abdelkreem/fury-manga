@@ -33,6 +33,11 @@ import {
   PublicContentService,
   PublicationManagementService,
   PublicContentController,
+  ReaderController,
+  ReaderContentService,
+  readerRoutes,
+  ReadingProgressService,
+  ChapterOpensService,
   WorkManagementService,
 } from "./modules/index.js";
 
@@ -69,11 +74,19 @@ export const createApiRouter = (
     new ChapterManagementService(database),
     new PublicationManagementService(database, publicationDependencies),
   );
+  const readerProgressService = new ReadingProgressService(database, {
+    currentTime: () => new Date(),
+  });
+  const readerController = new ReaderController(
+    new ReaderContentService(database, mediaStorage),
+    readerProgressService,
+    new ChapterOpensService(database, { currentTime: () => new Date() }),
+  );
   const libraryController = new LibraryController(
     new LibraryService(database, {
       currentTime: () => new Date(),
     }),
-    new LibraryReadService(database),
+    new LibraryReadService(database, readerProgressService),
   );
 
   router.use(openApiRoutes());
@@ -91,6 +104,10 @@ export const createApiRouter = (
   router.use(
     "/library",
     libraryRoutes(libraryController, authenticationMiddleware),
+  );
+  router.use(
+    "/reader",
+    readerRoutes(readerController, authenticationMiddleware),
   );
   router.use("/health", healthRoutes(healthController));
   router.use("/media", mediaRoutes(mediaController, authenticationMiddleware));

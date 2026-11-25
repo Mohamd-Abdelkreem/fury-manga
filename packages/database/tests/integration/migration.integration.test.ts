@@ -239,12 +239,14 @@ describe("fresh post-P01 migration chain", () => {
       expect(tables.rows.map(({ table_name }) => table_name)).toEqual([
         "bookmarks",
         "categories",
+        "chapter_opens",
         "chapter_pages",
         "chapters",
         "media_assets",
         "media_reference_events",
         "media_references",
         "publication_events",
+        "reading_progress",
         "refresh_tokens",
         "upload_attempts",
         "users",
@@ -396,6 +398,222 @@ describe("fresh post-P01 migration chain", () => {
         "refresh_tokens_expiry_idx",
         "refresh_tokens_user_idx",
         "users_status_role_idx",
+      ]);
+    } finally {
+      await pool.end();
+    }
+  });
+
+  it("creates the protected reader tables, constraints, indexes and acceptance sequence", async () => {
+    const pool = new Pool({ connectionString: databaseUrl() });
+    try {
+      const columns = await pool.query<{
+        table_name: string;
+        column_name: string;
+        is_nullable: string;
+        column_default: string | null;
+      }>(
+        `SELECT table_name, column_name, is_nullable, column_default
+           FROM information_schema.columns
+          WHERE table_schema = 'public'
+            AND table_name IN ('reading_progress', 'chapter_opens')
+          ORDER BY table_name, ordinal_position`,
+      );
+      expect(columns.rows).toEqual([
+        {
+          table_name: "chapter_opens",
+          column_name: "id",
+          is_nullable: "NO",
+          column_default: "gen_random_uuid()",
+        },
+        {
+          table_name: "chapter_opens",
+          column_name: "user_id",
+          is_nullable: "NO",
+          column_default: null,
+        },
+        {
+          table_name: "chapter_opens",
+          column_name: "chapter_id",
+          is_nullable: "NO",
+          column_default: null,
+        },
+        {
+          table_name: "chapter_opens",
+          column_name: "visit_id",
+          is_nullable: "NO",
+          column_default: null,
+        },
+        {
+          table_name: "chapter_opens",
+          column_name: "occurred_at",
+          is_nullable: "NO",
+          column_default: "CURRENT_TIMESTAMP",
+        },
+        {
+          table_name: "reading_progress",
+          column_name: "id",
+          is_nullable: "NO",
+          column_default: "gen_random_uuid()",
+        },
+        {
+          table_name: "reading_progress",
+          column_name: "user_id",
+          is_nullable: "NO",
+          column_default: null,
+        },
+        {
+          table_name: "reading_progress",
+          column_name: "chapter_id",
+          is_nullable: "NO",
+          column_default: null,
+        },
+        {
+          table_name: "reading_progress",
+          column_name: "version",
+          is_nullable: "NO",
+          column_default: null,
+        },
+        {
+          table_name: "reading_progress",
+          column_name: "locator",
+          is_nullable: "NO",
+          column_default: null,
+        },
+        {
+          table_name: "reading_progress",
+          column_name: "percentage",
+          is_nullable: "NO",
+          column_default: null,
+        },
+        {
+          table_name: "reading_progress",
+          column_name: "completed_at",
+          is_nullable: "YES",
+          column_default: null,
+        },
+        {
+          table_name: "reading_progress",
+          column_name: "accepted_order",
+          is_nullable: "NO",
+          column_default:
+            "nextval('reading_progress_accepted_order_seq'::regclass)",
+        },
+        {
+          table_name: "reading_progress",
+          column_name: "updated_at",
+          is_nullable: "NO",
+          column_default: null,
+        },
+        {
+          table_name: "reading_progress",
+          column_name: "last_command_id",
+          is_nullable: "NO",
+          column_default: null,
+        },
+        {
+          table_name: "reading_progress",
+          column_name: "last_command_hash",
+          is_nullable: "NO",
+          column_default: null,
+        },
+      ]);
+
+      const constraints = await pool.query<{
+        conname: string;
+        contype: string;
+        table_name: string;
+      }>(
+        `SELECT c.conname, c.contype, t.relname AS table_name
+           FROM pg_constraint c
+           JOIN pg_class t ON t.oid = c.conrelid
+           JOIN pg_namespace n ON n.oid = t.relnamespace
+          WHERE n.nspname = 'public'
+            AND t.relname IN ('reading_progress', 'chapter_opens')
+            AND c.contype <> 'n'
+          ORDER BY c.conname`,
+      );
+      expect(
+        constraints.rows.map(
+          ({ conname, contype, table_name }) =>
+            `${table_name}:${conname}:${contype}`,
+        ),
+      ).toEqual([
+        "chapter_opens:chapter_opens_chapter_id_fkey:f",
+        "chapter_opens:chapter_opens_pkey:p",
+        "chapter_opens:chapter_opens_user_id_fkey:f",
+        "chapter_opens:chapter_opens_user_visit_key:u",
+        "reading_progress:ck_reading_progress_accepted_order:c",
+        "reading_progress:ck_reading_progress_command_hash:c",
+        "reading_progress:ck_reading_progress_locator_kind:c",
+        "reading_progress:ck_reading_progress_locator_shape:c",
+        "reading_progress:ck_reading_progress_locator_total:c",
+        "reading_progress:ck_reading_progress_percentage:c",
+        "reading_progress:ck_reading_progress_version:c",
+        "reading_progress:reading_progress_accepted_order_key:u",
+        "reading_progress:reading_progress_chapter_id_fkey:f",
+        "reading_progress:reading_progress_pkey:p",
+        "reading_progress:reading_progress_user_chapter_key:u",
+        "reading_progress:reading_progress_user_id_fkey:f",
+      ]);
+
+      const deleteRules = await pool.query<{
+        constraint_name: string;
+        delete_rule: string;
+      }>(
+        `SELECT constraint_name, delete_rule
+           FROM information_schema.referential_constraints
+          WHERE constraint_schema = 'public'
+            AND constraint_name IN (
+              'reading_progress_user_id_fkey',
+              'reading_progress_chapter_id_fkey',
+              'chapter_opens_user_id_fkey',
+              'chapter_opens_chapter_id_fkey'
+            )
+          ORDER BY constraint_name`,
+      );
+      expect(deleteRules.rows).toEqual([
+        {
+          constraint_name: "chapter_opens_chapter_id_fkey",
+          delete_rule: "RESTRICT",
+        },
+        {
+          constraint_name: "chapter_opens_user_id_fkey",
+          delete_rule: "RESTRICT",
+        },
+        {
+          constraint_name: "reading_progress_chapter_id_fkey",
+          delete_rule: "RESTRICT",
+        },
+        {
+          constraint_name: "reading_progress_user_id_fkey",
+          delete_rule: "RESTRICT",
+        },
+      ]);
+
+      const indexes = await pool.query<{ indexname: string }>(
+        `SELECT indexname
+           FROM pg_indexes
+          WHERE schemaname = 'public'
+            AND indexname IN (
+              'reading_progress_user_order_idx',
+              'chapter_opens_occurred_chapter_idx'
+            )
+          ORDER BY indexname`,
+      );
+      expect(indexes.rows.map(({ indexname }) => indexname)).toEqual([
+        "chapter_opens_occurred_chapter_idx",
+        "reading_progress_user_order_idx",
+      ]);
+
+      const sequence = await pool.query<{ sequence_name: string }>(
+        `SELECT sequence_name
+           FROM information_schema.sequences
+          WHERE sequence_schema = 'public'
+            AND sequence_name = 'reading_progress_accepted_order_seq'`,
+      );
+      expect(sequence.rows).toEqual([
+        { sequence_name: "reading_progress_accepted_order_seq" },
       ]);
     } finally {
       await pool.end();

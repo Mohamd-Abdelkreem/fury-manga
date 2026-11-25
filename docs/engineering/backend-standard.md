@@ -26,6 +26,57 @@ keep its presentation frozen. A missing surface or static-copy conflict is an ow
 decision, not permission to add UI or drop the requirement. Backend-only work need
 not wait for an unrelated presentation decision. Preserve existing accepted artifacts.
 
+## Canonical module recipe
+
+During PLAN, resolve each operation's interfaces, authority and ordered algorithm in
+the feature blueprint. TASKS turns that design into bounded briefs with exact files
+and prerequisites. IMPLEMENT follows the approved sequence and verifies those
+interfaces against current callers and completed dependency tasks before editing.
+
+| Step                    | Responsibility and completion evidence                                                                                                                                                                                                  |
+| ----------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1. Contract and route   | Name the actor, method/path, ordered middleware, input schemas, success projection, and status/error outcomes. Use shared `@fury/contracts` definitions through the API DTO owner.                                                      |
+| 2. Persistence          | Record the invariant, exact predicates and affected rows, minimum selection, lock order or isolation, duplicate/stale outcomes, and forward migration when needed. Name the required failure and final-state assertions.                |
+| 3. Use case             | Inject the database and justified collaborators. Put eligibility, transition and dependent writes in the service. Pass the actual transaction client to child queries. Map safe output and named failures through their feature owners. |
+| 4. HTTP and composition | Adapt validated context in a thin controller. Register handlers in the feature router and construct dependencies in the existing composition root. Align the OpenAPI operation with the registered authority and wire contract.         |
+| 5. Backend acceptance   | Verify real HTTP and PostgreSQL outcomes for applicable cases, including rejected or concurrent writes and unchanged final state. Review rules and requirements before dependent frontend integration.                                  |
+
+Use `<feature>.routes.ts`, `<feature>.controller.ts` and `<feature>.service.ts` for
+those responsibilities. Add `dto/`, `*.queries.ts`, `*.mapper.ts`,
+`*.rules.ts`, `*.types.ts` or `*.errors.ts` when their responsibility exists.
+B33 remains the file boundary for service/controller classes. Plan the user-visible
+recovery for each documented failure through [the contract error boundary](api-contracts.md#plan-the-localized-error-boundary).
+A stable backend error and an actionable Arabic UI message have distinct owners.
+
+### Existing rating write as a trace
+
+| Layer    | Verified owner and behavior                                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| -------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Wire     | [Library schemas](../../packages/contracts/src/library/library.schema.ts) define the Work ID, rating body and response data. [The API DTO](../../apps/api/src/modules/library/dto/library.dto.ts) re-exports shared definitions.                                                                                                                                                                                                                                       |
+| HTTP     | [Library routes](../../apps/api/src/modules/library/library.routes.ts) apply authentication, CSRF and validation to `PUT /library/ratings/:workId` under the configured API prefix, and [the controller](../../apps/api/src/modules/library/library.controller.ts) calls `setRating`.                                                                                                                                                                                  |
+| Use case | [LibraryService](../../apps/api/src/modules/library/library.service.ts) locks the user before the Work within its write transaction, rechecks the current account and target eligibility, and computes the aggregate after writing. [Queries](../../apps/api/src/modules/library/library.queries.ts), [mappers](../../apps/api/src/modules/library/library.mapper.ts) and [errors](../../apps/api/src/modules/library/library.errors.ts) own their respective details. |
+| Wiring   | [The composition root](../../apps/api/src/router.ts) mounts the library routes at `/library`. [OpenAPI](../../apps/api/src/infrastructure/openapi/openapi.ts) describes the operation.                                                                                                                                                                                                                                                                                 |
+| Evidence | [HTTP tests](../../apps/api/src/library.integration.test.ts) and [service tests](../../apps/api/src/modules/library/library.service.integration.test.ts) exercise the real contracts and persistence for this feature.                                                                                                                                                                                                                                                 |
+
+The trace explains the ownership seams. The existing controller's empty actor ID
+fallback is a limitation. For new protected handlers, require authenticated context
+at the HTTP boundary and preserve the service's write-time checks where needed.
+The rating lock order and replay policy apply to that use case. Choose predicates,
+constraints and concurrency behavior from each accepted operation.
+
+### Process and configuration owners
+
+[Application configuration](../../apps/api/src/core/config/app.config.ts) owns the
+listen address, port, request limits, timeouts and proxy setting.
+[The server entry point](../../apps/api/src/server.ts) connects the database before
+listening and closes owned resources on shutdown. The API's
+[environment loader](../../apps/api/src/core/config/env.ts) reads the workspace
+`.env` outside production when `RAILWAY_ENVIRONMENT` is absent. The
+[Prisma CLI configuration](../../packages/database/prisma.config.ts) loads its own
+workspace configuration. Use validated configuration owners and safe examples for
+new inputs. Keep server/provider startup in entry points or explicit composition,
+with defined failure and shutdown handling.
+
 ## Responsibilities and invariants
 
 **B01 — Thin controllers.** HTTP only: read validated params/query/body and
@@ -95,9 +146,10 @@ when shared. Do not import the database package into the browser to obtain enums
 
 **B12 — Domain errors.** Use the existing AppError boundary with status, stable
 code and safe message. Important domain distinctions need distinct documented codes;
-frontend branching/localization uses codes. Never expose Prisma/provider details
-or stack traces to clients. Preserve detailed diagnostics only in appropriately
-redacted server logs. Put reusable feature error classes in the owning
+frontend branching and localization use the contracted outcome. Keep the safe
+`AppError` message free of raw diagnostic data because Fury's error handler sends
+it to the caller and logs it. Keep private diagnostic data outside the envelope.
+Put reusable feature error classes in the owning
 `<feature>.errors.ts` (or an existing feature-local errors owner). Services throw
 these errors; do not hide domain error construction in a service helper or scatter
 HTTP status and error-code factories among use-case methods. Keep technical adapter

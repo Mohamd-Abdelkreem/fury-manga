@@ -1,10 +1,13 @@
-import { fireEvent, render, screen } from "@testing-library/react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import ChapterReadingPage from "@/app/story/[id]/chapter/[chapterId]/page";
 import { ChapterList } from "./components/ChapterList/ChapterList";
 import { publicDetailFixture } from "@/features/public-catalog/api/public-catalog.test-helper";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import type { ReaderDescriptor } from "@fury/contracts";
+
+import { readerApi } from "@/features/reader/api/reader.api";
 
 const navigation = vi.hoisted(() => ({
   params: { id: "1", chapterId: "1" },
@@ -35,6 +38,24 @@ vi.mock("@/features/auth/hooks/auth.hooks", () => ({
     isFetched: true,
     isError: false,
   }),
+  AUTH_SESSION_QUERY_KEY: ["auth", "session"],
+}));
+vi.mock("@/features/public-catalog/hooks/public-catalog.hooks", () => ({
+  usePublicCatalogDetail: () => ({ data: undefined }),
+  usePublicCatalogChapters: () => ({
+    data: {
+      items: [
+        {
+          number: 1,
+          title: "Published chapter",
+          contentType: "illustrated",
+          publishedAt: null,
+        },
+      ],
+      pagination: { page: 1, limit: 25, total: 1 },
+    },
+  }),
+  usePublicCatalogChapter: () => ({ data: undefined }),
 }));
 vi.mock("@/features/home/components/Navbar/Navbar", () => ({
   Navbar: () => null,
@@ -46,13 +67,81 @@ vi.mock("./components/CommentsSection/CommentsSection", () => ({
   CommentsSection: () => null,
 }));
 
-describe("story navigation", () => {
-  beforeEach(() => {
-    navigation.params = { id: "1", chapterId: "1" };
-    navigation.push.mockClear();
+const descriptor = (
+  previousChapter: { chapterNumber: number; title: string } | null,
+  nextChapter: { chapterNumber: number; title: string } | null,
+): ReaderDescriptor => ({
+  workSlug: "example-work",
+  workTitle: "Example Work",
+  workType: "manga",
+  authorName: "Example Author",
+  chapterId: "22222222-2222-4222-8222-222222222222",
+  chapterNumber: Number(navigation.params.chapterId),
+  chapterTitle: "Chapter",
+  contentToken: "a".repeat(64),
+  previousChapter,
+  nextChapter,
+  content: { contentType: "illustrated", pages: [] },
+});
+
+const createClient = (): QueryClient => {
+  const client = new QueryClient({
+    defaultOptions: { queries: { retry: false } },
+  });
+  client.setQueryData(["auth", "session"], {
+    user: {
+      id: "1b3d904e-a46c-4dd8-9cb7-d0767546ea95",
+      fullName: "Reader",
+      email: "reader@example.com",
+      role: "USER",
+      status: "ACTIVE",
+      emailVerifiedAt: "2026-08-18T00:00:00.000Z",
+      createdAt: "2026-08-18T00:00:00.000Z",
+      updatedAt: "2026-08-18T00:00:00.000Z",
+    },
+  });
+  return client;
+};
+
+const renderReader = (client: QueryClient) =>
+  render(<ChapterReadingPage />, {
+    wrapper: ({ children }) => (
+      <QueryClientProvider client={client}>{children}</QueryClientProvider>
+    ),
   });
 
-  it("keeps persisted work chapters informational and category links canonical", () => {
+describe("story navigation", () => {
+  beforeEach(() => {
+    vi.stubGlobal(
+      "ResizeObserver",
+      class {
+        observe() {}
+        disconnect() {}
+        unobserve() {}
+      },
+    );
+    vi.spyOn(readerApi, "getProgress").mockResolvedValue({ state: "none" });
+    navigation.params = { id: "1", chapterId: "1" };
+    navigation.push.mockClear();
+    vi.stubGlobal(
+      "IntersectionObserver",
+      class {
+        observe() {}
+        unobserve() {}
+        disconnect() {}
+        takeRecords() {
+          return [];
+        }
+      },
+    );
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+  });
+
+  it("keeps persisted work chapters canonical and category links canonical", () => {
     const client = new QueryClient();
     const detail = publicDetailFixture("persisted-slug");
     const { container } = render(
@@ -67,18 +156,22 @@ describe("story navigation", () => {
       "href",
       "/discover?category=action",
     );
-    expect(container.querySelector('a[href*="/chapter/"]')).toBeNull();
+    expect(container.querySelector('a[href*="/chapter/"]')).not.toBeNull();
     expect(
-      screen.getByText("القراءة غير متاحة بعد؛ هذه معلومات الفصول المنشورة."),
+      screen.getByText("هذه الفصول المنشورة، وقراءتها تتطلب حسابًا."),
     ).toBeInTheDocument();
     client.clear();
   });
 
   it.each(["1", "01"])(
     "recognizes first chapter %s and navigates forward",
-    (chapterId) => {
+    async (chapterId) => {
       navigation.params.chapterId = chapterId;
-      render(<ChapterReadingPage />);
+      vi.spyOn(readerApi, "getDescriptor").mockResolvedValue(
+        descriptor(null, { chapterNumber: 2, title: "Chapter 2" }),
+      );
+      renderReader(createClient());
+      await screen.findByText("Example Work - الفصل 01");
       expect(screen.getByTitle("الفصل السابق")).toBeDisabled();
       fireEvent.click(screen.getByTitle("الفصل التالي"));
       expect(navigation.push).toHaveBeenCalledWith("/story/1/chapter/02");
@@ -90,21 +183,34 @@ describe("story navigation", () => {
     },
   );
 
-  it("navigates in both directions while retaining the story slug", () => {
+  it("navigates in both directions while retaining the story slug", async () => {
     navigation.params = { id: "trait-hoarder", chapterId: "2" };
-    render(<ChapterReadingPage />);
+    vi.spyOn(readerApi, "getDescriptor").mockResolvedValue(
+      descriptor(
+        { chapterNumber: 1, title: "Chapter 1" },
+        { chapterNumber: 3, title: "Chapter 3" },
+      ),
+    );
+    renderReader(createClient());
+    await screen.findByText("Example Work - الفصل 02");
     fireEvent.click(screen.getByTitle("الفصل السابق"));
     fireEvent.click(screen.getByTitle("الفصل التالي"));
     expect(navigation.push.mock.calls).toEqual([
       ["/story/trait-hoarder/chapter/01"],
-      ["/story/trait-hoarder/chapter/3"],
+      ["/story/trait-hoarder/chapter/03"],
     ]);
   });
 
-  it("does not invent a previous chapter when the chapter is absent from the mock data", () => {
+  it("does not invent a previous chapter when the chapter has no neighbour", async () => {
     navigation.params.chapterId = "120";
-    render(<ChapterReadingPage />);
+    vi.spyOn(readerApi, "getDescriptor").mockResolvedValue(
+      descriptor(null, null),
+    );
+    renderReader(createClient());
+    await screen.findByText("Example Work - الفصل 120");
+    await waitFor(() => {
+      expect(screen.getByTitle("الفصل التالي")).toBeDisabled();
+    });
     expect(screen.getByTitle("الفصل السابق")).toBeDisabled();
-    expect(screen.getByTitle("الفصل التالي")).toBeDisabled();
   });
 });

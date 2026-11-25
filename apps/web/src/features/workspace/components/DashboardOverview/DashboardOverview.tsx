@@ -11,6 +11,7 @@ import {
   Bell,
 } from "lucide-react";
 import Link from "next/link";
+import type { Route } from "next";
 
 import { FeatureState } from "@/components/ui/FeatureState/FeatureState";
 import { useSession } from "@/features/auth/hooks/auth.hooks";
@@ -86,6 +87,12 @@ export function DashboardOverview() {
 
   const firstName = user.fullName.trim().split(/\s+/u)[0] ?? user.fullName;
   const savedWorks = data.savedWorks;
+  // The continue-reading panel shows the Works that carry a canonical resume, so the
+  // panel and the library card point at the same Chapter.
+  const resumableWorks = savedWorks.filter(
+    (work) =>
+      work.resume.state === "available" || work.resume.state === "unavailable",
+  );
 
   return (
     <main
@@ -207,10 +214,42 @@ export function DashboardOverview() {
             <BookOpen aria-hidden="true" />
           </div>
 
-          <div className={styles["empty"]}>
-            <p>متابعة القراءة وتقدم الفصول غير متاحة في هذه المساحة بعد.</p>
-            <Link href="/discover">استكشف الأعمال المصوّرة</Link>
-          </div>
+          {resumableWorks.length === 0 ? (
+            <div className={styles["empty"]}>
+              <p>متابعة القراءة وتقدم الفصول غير متاحة في هذه المساحة بعد.</p>
+              <Link href="/discover">استكشف الأعمال المصوّرة</Link>
+            </div>
+          ) : (
+            <div className={styles["savedWorks"]}>
+              {resumableWorks.map((work) => (
+                <article key={work.workId}>
+                  <div className={styles["miniCover"]}>
+                    <PublicWorkImage
+                      slug={work.slug ?? ""}
+                      kind="cover"
+                      alt={work.title ?? ""}
+                    />
+                  </div>
+                  <div>
+                    <h3 dir="auto">{work.title ?? ""}</h3>
+                    <p>
+                      {work.resume.state === "unavailable" ? (
+                        "غير متاح حاليًا"
+                      ) : (
+                        <Link
+                          href={
+                            `/story/${work.slug ?? ""}/chapter/${String(work.resume.chapterNumber ?? 1).padStart(2, "0")}` as Route
+                          }
+                        >
+                          {`الفصل ${String(work.resume.chapterNumber ?? 1)}`}
+                        </Link>
+                      )}
+                    </p>
+                  </div>
+                </article>
+              ))}
+            </div>
+          )}
         </section>
 
         <section className={styles["panel"]} aria-labelledby="library-title">

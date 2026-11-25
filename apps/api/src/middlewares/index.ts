@@ -6,6 +6,8 @@ export { notFound, notFoundMiddleware } from "./not-found.middleware.js";
 export {
   createApiRateLimitMiddleware,
   createKeyedAuthRateLimiter,
+  createReaderOpenRateLimiter,
+  createReaderProgressRateLimiter,
   createSourceRateLimiter,
 } from "./rate-limit.middleware.js";
 export { requestId, requestIdMiddleware } from "./request-id.middleware.js";
@@ -15,6 +17,7 @@ export {
   validationMiddleware,
 } from "./validation.middleware.js";
 export { createAuthenticationMiddleware } from "./auth.middleware.js";
+export { forbidRequestBody } from "./forbid-request-body.middleware.js";
 export { authorizeRoles } from "./authorization.middleware.js";
 export {
   createCsrfMiddlewareWhenCookiePresent,

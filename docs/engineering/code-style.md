@@ -59,6 +59,13 @@ Use the [Fury reference owners](README.md#fury-reference-owners) as inspected
 examples, not automatic certificates of compliance. Record the chosen owners and
 applicable rules in the plan or bounded work brief; review that same map afterwards.
 
+PLAN records exact interfaces, dependency direction, the implementation steps and
+response/failure decisions. TASKS narrows them to the files, source references and
+checks for each bounded task. IMPLEMENT verifies the brief against current owners
+before editing. Choose local names and control flow inside the recorded design.
+Resolve a material contract or ownership gap in its authorized planning step.
+See the [implementation handoff](../workflow/implementation-handoff.md).
+
 | Responsibility            | Placement and pattern                                                                                                                                                                                         |
 | ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | API construction          | Existing composition root constructs and injects dependencies; route factories mount the module. B34/B36.                                                                                                     |
@@ -111,6 +118,15 @@ time/ID/provider seams when meaningful business behavior depends on them.
 
 Comments explain why, security invariants, compatibility and concurrency conditions,
 not obvious syntax. Keep them synchronized with the code.
+
+Give each failure one owner for classification and one owner for presentation.
+Use the shared HTTP vocabulary and a safe projection at the transport boundary.
+Choose field and action messages in the owning feature model and apply F29 to
+messages shown on Fury's Arabic/RTL surfaces. Preserve the distinction between a
+rejected action and an action whose outcome still needs confirmation. Keep needed
+diagnostics private and correlate safely by request ID. See
+[frontend copy](frontend-standard.md#f29--product-consistent-copy) and
+[API contracts](api-contracts.md).
 
 ## When a helper belongs in shared
 

@@ -52,6 +52,11 @@ const expectedPaths = [
   "/library/works/by-slug/{workSlug}/state",
   "/library/works/{workId}/state",
   "/library/works/{workSlug}/rating-summary",
+  "/reader/works/{workSlug}/chapters/{chapterNumber}",
+  "/reader/works/{workSlug}/chapters/{chapterNumber}/opens",
+  "/reader/works/{workSlug}/chapters/{chapterNumber}/pages/{pageId}/content",
+  "/reader/works/{workSlug}/chapters/{chapterNumber}/progress",
+  "/reader/works/{workSlug}/resume",
 ] as const;
 
 const contentOperations = [
@@ -654,6 +659,24 @@ describe("OpenAPI document", () => {
       }
     }
     expect(headCount).toBe(5);
+  });
+
+  it("documents the required private-page asset binding on GET and HEAD", () => {
+    const page =
+      buildOpenApiDocument().paths?.[
+        "/reader/works/{workSlug}/chapters/{chapterNumber}/pages/{pageId}/content"
+      ];
+    for (const operation of [page?.get, page?.head]) {
+      expect(operation?.parameters).toContainEqual(
+        expect.objectContaining({
+          in: "query",
+          name: "assetId",
+          required: true,
+        }),
+      );
+      expect(operation?.responses).toHaveProperty("409");
+    }
+    expect(page?.head?.responses?.["409"]).not.toHaveProperty("content");
   });
 
   it("documents every public route and authentication scheme", () => {

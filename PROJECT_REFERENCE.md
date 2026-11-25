@@ -241,7 +241,8 @@ The public `/`, `/discover`, `/stories`, `/categories` and `/story/[id]` pages u
 live server seeds and public Query hooks. Presentation-only helpers live in
 `model/public-catalog.presentation.ts`; `PublicWorkImage` owns Blob URL lifecycle
 and viewport-triggered reads. `PublicCatalogState` and retry-focus hooks provide
-truthful Arabic states. Protected reader fixtures retain their separate ownership.
+truthful Arabic states. The protected reader keeps its own boundary: it reads the
+protected reader API and the administrator preview keeps its own media transport.
 Request-time SEO lives in `api/public-catalog.seo.ts`, `app/sitemap.ts` and
 `app/robots.ts`. Scoped Work framework boundaries bridge actual server denial into
 the client owner and reset a latched same-path 404 only after fresh server output.
@@ -488,8 +489,9 @@ outcomes, transaction rollback, concurrent publication, hidden-state privacy,
 allowlisted public metadata, and the registration-to-public text-story journey.
 The web Chapter feature uses shared contract types, a safe adapter, actor/Work/
 Chapter-scoped React Query keys, and persistent access denial. The Chapter
-editor, preview and list use saved server results; unrelated admin fixtures and
-the public fixture reader remain non-authoritative.
+editor, preview and list use saved server results. Unrelated admin fixtures remain
+non-authoritative; the public catalogue reads live published data, and the
+protected reader uses its dedicated authenticated API.
 
 P06 adds contract, database, API and web coverage for the personal library. The
 database suites assert the composite primary keys, the score check constraint,
@@ -556,3 +558,26 @@ The fixture protected reader is still a P07 obligation. Its eventual adapter mus
 use user-reader publication authority, not administrator media authority. See
 [the existing P07 handoff](PLAN.md#p07--protected-readers-progress-completion-and-resume)
 and [current media evidence](specs/002-persistent-vps-media/evidence/media-foundation/README.md).
+
+### P07 implementation and recovery correction (2026-11-16)
+
+The working tree contains the protected reader API and frontend integration;
+earlier fixture/future-only descriptions do not describe its current implementation.
+The owner-approved bounded presentation exception is recorded in Constitution VI
+2.6.0. Phase 17 T069–T093 retains its recorded completion (25/25). Phase 18
+T094–T098 remains complete (5/5). Phase 19 T099/T100/T101/T103/T102 is now
+complete (5/5), renewing local P07 acceptance after descriptor-bound image delivery,
+truthful fallback feedback and Chapter-correlated save acknowledgement corrections.
+Targeted G2 readmission preceded T103. Phase 20 T104–T106 is complete (3/3):
+selected-page identity now survives reused artwork, and live illustrated reflow
+preserves the useful relative point. All 107 P07 tasks are complete. G1/G2 and
+bounded G3 stand; G4 retains its local readmission from Phase 20 verification and
+eighteen passing browser groups. T107 closes the documentation correction only;
+see the [Phase 21 documentation closeout](specs/007-protected-readers-progress/evidence.md#phase-21-documentation-closeout--2026-11-17).
+See the [Phase 20 exit evidence](specs/007-protected-readers-progress/evidence.md#phase-20-verified-remediation-exit--2026-11-16)
+for source/build identities, executed checks and release boundaries. Phase 18/19
+records remain historical. The P06 feature pointer is unchanged; no deployment is implied.
+Application rollback retains reading progress, opens and their acceptance sequence.
+Dropping them destroys reading history; database recovery requires reviewed forward
+repair or a verified paired database/media restore. No recovery or deployment is
+implied by the local implementation evidence.

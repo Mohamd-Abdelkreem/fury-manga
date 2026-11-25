@@ -40,7 +40,7 @@ const renderDetail = (detail = publicDetailFixture()) => {
 };
 describe("persisted work detail", () => {
   it.each(["manga", "novel"] as const)(
-    "shows saved %s fields without invented optional values, engagement or reader links",
+    "shows saved %s fields without invented optional values or engagement",
     (type) => {
       const detail = publicDetailFixture();
       detail.work.type = type;
@@ -57,7 +57,11 @@ describe("persisted work detail", () => {
       expect(
         screen.queryByRole("button", { name: "الحفظ لاحقًا" }),
       ).not.toBeInTheDocument();
-      expect(container.querySelector('a[href*="/chapter/"]')).toBeNull();
+      const chapterTarget = container.querySelector('a[href*="/chapter/"]');
+      expect(chapterTarget).not.toBeNull();
+      expect(chapterTarget?.getAttribute("href")).toMatch(
+        /^\/story\/[a-z0-9-]+\/chapter\/\d+$/u,
+      );
       expect(container.querySelector('[class*="ratingBox"]')).not.toBeNull();
       expect(
         screen.queryByRole("textbox", { name: /تعليق/ }),

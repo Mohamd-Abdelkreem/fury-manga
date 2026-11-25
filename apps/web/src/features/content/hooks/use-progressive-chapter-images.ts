@@ -1,47 +1,28 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useMemo, useRef } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 
 import { useSession } from "@/features/auth/hooks/auth.hooks";
 import { mediaApi, SafeMediaError } from "@/features/media/api/media.api";
 import { mediaKeys } from "@/features/media/model/media.keys";
-import { useReducedMotion } from "@/shared/hooks/use-reduced-motion";
 import type { MediaAssetDto } from "@fury/contracts";
 import type {
   IllustratedPage,
   ImageReadingMode,
 } from "../model/progressive-images";
 import {
-  createProgressiveImageResources,
-  type PageImageResource,
-} from "./progressive-image-resources";
+  useProgressiveImages,
+  type ProgressiveImageBytes,
+} from "./use-progressive-images";
 
-const noImages: ReadonlyMap<string, PageImageResource> = new Map();
-const connectionInfo = () =>
-  "connection" in navigator &&
-  typeof navigator.connection === "object" &&
-  navigator.connection !== null
-    ? navigator.connection
-    : undefined;
-const constrainedConnection = () => {
-  const connection = connectionInfo();
-  return (
-    connection !== undefined &&
-    (("saveData" in connection && connection.saveData === true) ||
-      ("effectiveType" in connection &&
-        ["slow-2g", "2g", "3g"].includes(String(connection.effectiveType))))
-  );
-};
-const subscribeConnection = (listener: () => void) => {
-  const connection = connectionInfo();
-  if (!(connection instanceof EventTarget)) return () => {};
-  connection.addEventListener("change", listener);
-  return () => {
-    connection.removeEventListener("change", listener);
-  };
-};
-
+/**
+ * The administrator preview of a Chapter.
+ *
+ * The adapter owns the administrator authority and the media transport only. The
+ * resource lifecycle itself belongs to the shared effects, so this preview and the
+ * private reader share one lifecycle without sharing an authority.
+ */
 export const useProgressiveChapterImages = (
   pages: readonly IllustratedPage[],
   scopeKey: string,
@@ -63,12 +44,6 @@ export const useProgressiveChapterImages = (
     if (previous !== null && previous !== actor)
       client.removeQueries({ queryKey: mediaKeys.actor(previous) });
   }, [actor, client]);
-  const reduced = useReducedMotion();
-  const constrained = useSyncExternalStore(
-    subscribeConnection,
-    constrainedConnection,
-    () => true,
-  );
   const descriptors = useMemo(
     () =>
       pages.map((page) => {
@@ -89,69 +64,59 @@ export const useProgressiveChapterImages = (
       }),
     [pages, client, actor],
   );
-  const owner = useMemo(
-    () => ({
-      scopeKey,
-      ...createProgressiveImageResources(
-        descriptors,
-        async (page, signal) => {
-          if (actor === null) throw new SafeMediaError("FORBIDDEN", 403, "");
-          const known =
-            page.width !== undefined &&
-            page.height !== undefined &&
-            page.byteLength !== undefined;
-          const asset = known
-            ? undefined
-            : await client.fetchQuery<MediaAssetDto>({
-                queryKey: mediaKeys.asset(actor, page.assetId),
-                queryFn: async () => {
-                  const asset = await mediaApi.getAsset(page.assetId, signal);
-                  signal.throwIfAborted();
-                  return asset;
-                },
-                retry: false,
-                staleTime: 0,
-              });
-          if (asset !== undefined && asset.mediaClass !== "chapter_page")
-            throw new SafeMediaError("NOT_FOUND", 404, "");
-          const blob = await mediaApi.readContent(page.assetId, signal);
-          signal.throwIfAborted();
-          if (
-            !["image/jpeg", "image/png", "image/webp"].includes(blob.type) ||
-            blob.size !== (page.byteLength ?? asset?.byteLength)
-          )
-            throw new SafeMediaError("MEDIA_UNAVAILABLE", 503, "");
-          const width = page.width ?? asset?.width;
-          const height = page.height ?? asset?.height;
-          if (width === undefined || height === undefined)
-            throw new SafeMediaError("MEDIA_UNAVAILABLE", 503, "");
-          return { blob, width, height };
-        },
-        reduced,
-        true,
-      ),
-    }),
-    [client, actor, scopeKey, descriptors, reduced],
+  const read = useCallback(
+    async (
+      page: IllustratedPage,
+      signal: AbortSignal,
+    ): Promise<ProgressiveImageBytes> => {
+      if (actor === null) throw new SafeMediaError("FORBIDDEN", 403, "");
+      const known =
+        page.width !== undefined &&
+        page.height !== undefined &&
+        page.byteLength !== undefined;
+      const asset = known
+        ? undefined
+        : await client.fetchQuery<MediaAssetDto>({
+            queryKey: mediaKeys.asset(actor, page.assetId),
+            queryFn: async () => {
+              const asset = await mediaApi.getAsset(page.assetId, signal);
+              signal.throwIfAborted();
+              return asset;
+            },
+            retry: false,
+            staleTime: 0,
+          });
+      if (asset !== undefined && asset.mediaClass !== "chapter_page")
+        throw new SafeMediaError("NOT_FOUND", 404, "");
+      const blob = await mediaApi.readContent(page.assetId, signal);
+      signal.throwIfAborted();
+      if (
+        !["image/jpeg", "image/png", "image/webp"].includes(blob.type) ||
+        blob.size !== (page.byteLength ?? asset?.byteLength)
+      )
+        throw new SafeMediaError("MEDIA_UNAVAILABLE", 503, "");
+      const width = page.width ?? asset?.width;
+      const height = page.height ?? asset?.height;
+      if (width === undefined || height === undefined)
+        throw new SafeMediaError("MEDIA_UNAVAILABLE", 503, "");
+      return { blob, width, height };
+    },
+    [client, actor],
   );
-  const resources = useSyncExternalStore(
-    owner.subscribe,
-    owner.getSnapshot,
-    () => noImages,
-  );
-  useEffect(() => {
-    owner.setPosition(position, mode);
-  }, [owner, position, mode]);
-  useEffect(() => {
-    owner.setConstrained(constrained);
-  }, [owner, constrained]);
-  useEffect(() => {
-    if (actor !== null) owner.activate();
-    return owner.dispose;
-  }, [owner, actor]);
+  const images = useProgressiveImages({
+    pages: descriptors,
+    read,
+    // The existing administrator UI has one preview slot, including draft/saved remounts.
+    viewerKey: "administrator-chapter-preview",
+    ownerKey: `${scopeKey}:${actor ?? "none"}`,
+    position,
+    mode,
+    enabled: actor !== null,
+  });
   return {
-    resources,
-    retry: owner.retry,
-    failedDisplay: owner.failedDisplay,
+    resources: images.resources,
+    retry: images.retry,
+    failedDisplay: images.failedDisplay,
     available: actor !== null,
   };
 };

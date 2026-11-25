@@ -4,8 +4,8 @@
 **Roadmap Phase**: P07 — Protected Readers, Progress, Completion, and Resume
 **Feature Directory**: `specs/007-protected-readers-progress`
 **Spec**: [spec.md](spec.md), including its five recorded clarification decisions
-**Status**: Draft design; prerequisite and presentation gates BLOCKED. This is not an accepted implementation plan or permission to implement.
-**Dependencies Accepted**: P04/P05 technical closeout is historical within the [legacy register](../../docs/product/legacy-closeout.md)'s recorded limits. P06 has no specification, persistent Bookmark/WorkRating foundation or accepted exit here.
+**Current status (2026-11-16)**: Planning amendment for T099–T103; implementation has not started for these IDs. Use the [Phase 19 design](#phase-19-remediation-design-2026-11-16) and its current gates below.
+**Historical baseline**: Sections Summary through PLAN verification record retain the original 2026-11-02 design and its then-blocked prerequisites. Their proposed owners now exist. Their P06/presentation-blocked statements describe that intake, not current admission. Later G1/G2 evidence and Constitution VI 2.6.0's bounded G3 authority supersede those statements; the Phase 19 findings require renewed correction/verification, not another feature or constitutional amendment.
 
 ## Summary
 
@@ -163,3 +163,223 @@ Record request IDs and safe errors, 401/404/409/429/503 outcomes, Retry-After/li
 ### PLAN verification record
 
 The five linked planning documents are the only amended outputs. Validate formatting, links/anchors, requirement coverage, pointer/branch binding and byte preservation of all other pre-existing files. Source claims are distinguished from proposed symbols/paths/endpoints. Preserve spec, tasks and both checklists unchanged; downstream artifact amendments require their own selected command. Actual check results belong in the final report. No extension hooks are configured. Stop after PLAN.
+
+## Phase 19 remediation design (2026-11-16)
+
+This amendment resolves the design needed by [T099–T103](tasks.md#phase-19-convergence)
+inside roadmap P07. The owner authorized PLAN, affected TASKS alignment and read-only
+readiness analysis, stopping before IMPLEMENT. Target this directory directly and
+preserve the P06 branch/pointer. Reuse the accepted spec, 98 completed tasks, both
+requirements checklists, data model, migration history and historical evidence.
+Only this plan, the reader contract, quickstart and affected open briefs change.
+T099's backend and dependent web work are separated into T099 and new T103 to
+make the required admission boundary executable; this adds no new finding or scope.
+
+### Current gates and Constitution Check
+
+The [Phase 18 evidence](evidence.md#phase-18--verified-denial-resource-and-entry-exit-2026-11-16)
+records the preceding local acceptance. Phase 19 identifies uncovered cases; its
+source-traced findings do not invalidate those historical runs or establish fresh
+runtime failures. G1 predecessor admission and bounded G3 presentation authority
+stand. Existing G2 supports independent T100/T101; the T099 contract/backend
+correction must gain targeted G2 readmission before T103's dependent web edits. G4
+and complete-feature REQUIREMENTS/ENGINEERING STANDARDS remain blocked until T102.
+
+| Constitutional check      | Before design                                                         | After design / boundary                                                                                     |
+| ------------------------- | --------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| 1. Scope and reality      | PASS                                                                  | Existing P07 only; no new spec, roadmap phase or pointer switch                                             |
+| 2. Authority/privacy      | PASS                                                                  | Actor/publication/CSRF/no-store/log redaction preserved; asset ID is a precondition, never a credential     |
+| 3. Contract agreement     | BLOCKED: T099 protocol undecided                                      | PASS for design: required asset query and exact statuses below; producer/consumer proof remains future work |
+| 4. Architecture           | PASS                                                                  | Existing owners only; B33, shared schemas and API/hooks/model/component split retained                      |
+| 5. Data and races         | PASS                                                                  | Retained page replacement supported; no schema/migration/data repair; old rows/receipts retained            |
+| 6. Frontend truth/access  | BLOCKED: fallback lifetime and acknowledgement correlation incomplete | PASS for design: blueprints below, existing Arabic surfaces and denial/viewport rules                       |
+| 7. Evidence               | PASS for coverage                                                     | Concrete HTTP/storage/hook/browser cases in briefs and quickstart; no execution pass claimed                |
+| 8. Change safety          | PASS                                                                  | Four documentation owners; original tasks/checklist markers/source untouched; stop before IMPLEMENT         |
+| 9. Engineering/skills     | PASS                                                                  | Current guide/owner baseline and future production/test/React guard gates below; docs-guard applies now     |
+| 10. Backend/command gates | PASS                                                                  | T099 backend readmission precedes T103; no gate waived by planning                                          |
+| 11. Handoff readiness     | BLOCKED: missing decisions above                                      | PASS for design: three filled blueprints and aligned T099–T103 briefs; execution dependencies remain        |
+
+No material product question remains. This check establishes planning conformity,
+not implementation acceptance. No new setting, dependency, generic abstraction,
+queue, persistence field or UI surface is needed.
+
+### T099 operation: descriptor-bound private page bytes
+
+**Requirements/owners:** FR-003/FR-006/FR-009/FR-012–FR-015, US2/AC3/AC5,
+SC-005–SC-006. Modify the existing shared `reader.schema.ts`, contracts export
+barrel and API `dto/reader.dto.ts`, `reader.routes.ts`, `reader.controller.ts`,
+`reader-content.service.ts`, OpenAPI and owning tests. API paths are under
+`apps/api/src/modules/reader/` unless expanded in the brief. Reuse
+`ReaderContentChangedException`, private integrity/storage and current eligibility
+queries. P04's retained-page replacement implementation stays read-only.
+
+**Selected protocol (proposed, not implemented):** Both GET and HEAD at
+`/api/v1/reader/works/:workSlug/chapters/:chapterNumber/pages/:pageId/content`
+require exactly one query field, `assetId`, from that page's authorized descriptor.
+Add/export `readerPageQuerySchema = z.strictObject({ assetId: contentIdSchema })`
+and its inferred `ReaderPageQuery`; DTO re-exports it. Missing, malformed, repeated,
+array/object or extra query input is 400 `VALIDATION_ERROR` with the established
+`query.assetId` or safe target field. Malformed raw encoding retains 400
+`BAD_REQUEST`. Bodyless and strict-query-encoding rules remain. No new header,
+response DTO, CORS configuration or additional HEAD probe is needed.
+
+**Ordered backend algorithm:**
+
+The proposed service signature is
+`getPageContent(userId, workSlug, chapterNumber, pageId, expectedAssetId)`; both
+controller methods pass the validated query's asset ID as that final argument.
+
+1. Authenticate and validate, then resolve current eligible Work/Chapter/page using
+   the current account/publication policy. Ineligible/unknown membership stays 404;
+   do not look up the supplied asset globally or disclose its existence.
+2. Compare that authorized page's asset ID with requested `assetId`. A mismatch is
+   409 `READER_CONTENT_CHANGED`, before private storage access. Return no image or
+   replacement asset identity. Reuse the existing safe error envelope.
+3. Read and verify only the matching asset's stored bytes/hash/geometry. Re-resolve
+   current authority after asynchronous I/O. If still eligible but its asset differs
+   from the expected ID, return the same 409 without image bytes. Withdrawal remains
+   404; missing/corrupt storage remains 503. Never hold a DB transaction over I/O.
+4. Send the matching representation and existing private/no-store headers. Successful
+   HEAD has GET's representation headers and no body; unsuccessful HEAD also has no
+   body. No read causes progress/open writes. Reusing a surviving asset after page
+   reordering remains valid; the whole Chapter token is not a page precondition.
+
+**T103 web interface/recovery (after T099 admission):** In `api/reader.api.ts`, replace the page-ID-only input
+with a bounded page request `{ pageId, assetId, byteLength }`, alongside existing
+Work/Chapter/signal arguments. Its proposed signature is
+`getPageContent(workSlug, chapterNumber, page, signal?)`. Validate IDs through shared schemas; send `assetId`
+as Axios query params through `apiClient`. After existing HTTP/Blob/MIME validation,
+require actual `Blob.size === byteLength` from the validated descriptor before any
+object URL, still preparation or resource publication. A size mismatch is safe
+`INVALID_RESPONSE`; it is not evidence of lost account authority. The existing
+service's verified immutable asset binding establishes generation; length alone
+does not establish identity, especially for equally sized replacements.
+
+In `hooks/use-reader-images.ts`, supply the exact descriptor page projection and
+preserve read tickets, session/denial fences, source reservations and settle-before-
+release scheduling. Return the existing `ProgressiveImages` shape. Wrap its existing
+`retry(assetId)` for a resource whose `code` is `READER_CONTENT_CHANGED`:
+
+1. On the existing deliberate retry click, call `reconcileReaderDescriptor` for the
+   current session/Work/Chapter. Concurrent requests share QueryClient's in-flight
+   descriptor read; no per-page refresh on success, polling or automatic retry loop.
+2. After settlement, recheck live session/access and that the failed descriptor's
+   page/asset generation is still the active one. If the descriptor changed, let
+   normal descriptor/resource reconciliation admit the new pages; do not retry the
+   old closure. If the authoritative descriptor is unchanged, retry that one matching
+   page through the existing resource owner, once for that deliberate click.
+3. A failed descriptor refresh leaves the failed page retryable and other authorized
+   artwork intact. Existing protected-read denial handles genuine 401/404; 409 and
+   page-only 404 do not create whole-Chapter denial. Unknown delivery/invalid-response
+   failures retain ordinary page retry. No late result establishes authority.
+
+Use the existing image-wrapper message “تعذر تحميل صفحة الفصل.” and
+“إعادة المحاولة” action. There is no editable product field; `query.assetId` is
+internal adapter input. Preserve intrinsic geometry, animation, all caps, the
+intentional visit UUID and administrator/public image consumers. Existing options,
+page array and resource generation identify the failed closure; no global registry
+or new application setting is required.
+
+**Compatibility and admission:** This is a coordinated API/web contract correction.
+Legacy page requests without `assetId` receive safe 400, never an unbound 200.
+Update every real test/browser page caller and OpenAPI together; do not make the
+precondition optional for old clients. A later release needs matching API/web
+artifacts and a paired application rollback; old tabs can reload the matching web
+build. No release or migration is performed here. In T099, first complete shared
+contract/API/OpenAPI changes, real persisted HTTP/storage tests and package checks,
+then record targeted G2 readmission before T103 edits the dependent web adapter/hook.
+
+### T100 operation: truthful fallback feedback lifetime
+
+**Owners/outcome:** FR-019/FR-025–FR-026, SC-002. `ChapterReaderEntry` in
+`components/ChapterReaderScreen.tsx` already freezes entry progress and resolves it
+against the current descriptor. Preserve that restoration base and viewport; do
+not rerun positioning when progress is acknowledged. Add the minimum derived
+feedback projection in the existing `model/reader.presentation.ts` and thread it
+through the existing illustrated/text route components to both reader feedback
+bindings. Its proposed pure export, `readerFallbackPending`, accepts the resolved
+entry anchor, entry progress, current acknowledged progress and the current
+acknowledged locator's resolved anchor status. It performs no cache writes.
+
+For this content-token entry, retain fallback qualification if the entry anchor is
+`changed`, until a saved acknowledgement for the same Chapter has **version greater
+than the entry base**, server anchor status `valid`, and a locator independently
+resolved as valid against this descriptor. A matching authoritative readback may
+establish that acknowledgement after a lost response. A same-version cached valid
+row, changed read result, pending/failed/uncertain save or malformed reply cannot
+clear it. Entry progress `none` and a surviving relocated anchor do not create a
+fallback notice. Later changed acknowledgements remain qualified by the existing
+changed-anchor feedback. Session/Chapter/content-token replacement creates a new
+entry through existing composition, not a second progress store.
+
+Both the illustrated feedback visibility condition and `changedAnchor` prop must
+use this derived outcome; updating the prop alone leaves the idle notice hidden.
+Reuse `ReaderSaveFeedback`'s approved changed-location message and its exact retained-
+completion qualification. `completed` still comes from authoritative progress;
+while fallback is pending it cannot imply replacement content was read. Once a
+genuine current-content acknowledgement establishes progress, clear the fallback
+qualification and use ordinary acknowledged feedback. Preserve retained completion
+semantics; do not add a second completion flag or patch the server's anchor status.
+Use the existing `onLayoutShift` preservation where applicable. Hidden/failed
+content still cannot qualify a save/open. No new copy, control, effect-driven
+restoration or new UI is needed.
+
+### T101 operation: Chapter-correlated save publication
+
+**Owners/outcome:** FR-001/FR-006/FR-020/FR-022/FR-026, SC-004.
+`hooks/use-reader-progress.ts` owns the live descriptor lookup and pending receipt;
+`api/reader.api.ts` owns wire validation. Reuse shared `contentIdSchema`, target
+query keys, descriptor/session/access owners and `SafeReaderError`.
+
+1. When selecting the save owner in the existing hook, derive Chapter ID from the
+   matching authorized descriptor and include it in `SaveTarget`, the owner key and
+   memo dependencies. An absent descriptor produces a non-writable target. Never
+   rebind an existing owner's immutable receipt to another Chapter, even if the
+   canonical number/token/locator matches. Before dispatch, read the live descriptor
+   for that exact session/Work/Chapter and require both its Chapter ID and token to
+   match the captured owner identity. Missing or
+   changed descriptor prevents dispatch; keep any existing uncertain receipt and
+   use existing reconciliation before a later deliberate retry.
+2. Proposed adapter signature:
+   `saveProgress(workSlug, chapterNumber, expectedChapterId, body, signal?)`.
+   Validate `expectedChapterId` locally; it is correlation context, never an extra
+   body field or authorization claim. Add Chapter equality to existing envelope,
+   HTTP-status, Work, locator, outcome/version and command correlation checks.
+3. Before cancelling the progress query, publishing cache/ack/outcome, clearing the
+   receipt or invalidating consumers, the hook must verify the still-live descriptor
+   has the captured Chapter ID and target token, in addition to existing actor,
+   denial, read-ticket and active-owner checks. Recheck after awaited cancellation
+   and retain the newer-cache-version guard before final publication.
+4. A schema-valid wrong-Chapter reply is `INVALID_RESPONSE` through the existing safe
+   boundary. For the still-active command it means **uncertain**, retaining the
+   immutable receipt, prior acknowledged row and viewport. It neither proves that
+   the server rejected the command nor revokes Chapter access. Obsolete owners
+   publish nothing. Existing matching saved/unchanged/replayed outcomes retain
+   their semantics; no automatic replay or extra write is introduced.
+5. Existing authoritative readback must still validate intended Chapter identity
+   before resolving the receipt. Preserve the existing “التحقق من الموضع المحفوظ”
+   and subsequent deliberate same-command retry actions and the exact uncertain
+   Arabic message in `model/reader.presentation.ts`. No raw response is displayed.
+
+No server contract/body, database field or component save-call interface changes
+are needed for T101; the hook captures identity from the already authorized
+descriptor. A new Chapter identity selects a new owner, while old receipts remain
+fenced in their original owner. Test descriptor removal/recreation even when another Chapter has an
+identical text token/locator; token equality alone is insufficient.
+
+### Verification, ownership and stop boundary
+
+Use the [Phase 19 verification cases](quickstart.md#phase-19-planned-verification)
+and the bounded T099–T103 briefs for exact test owners/commands and expected state.
+Backend: B01–B05/B12–B16/B22/B31–B33/B43 and the applicable B45–B51 testing
+baseline. Web: F01/F02/F05/F07/F20/F21/F24–F31, existing progressive-image policy
+and the code-style ownership/review gates. Other original applicable rules remain
+in force; no speculative abstraction, new transport, broad refactor or limit change.
+
+Future implementation applies `clean-code-guard` after production edits,
+`test-guard` after test edits and `vercel-react-best-practices` to React changes;
+real browser verification uses the installed Playwright skill and recorded build.
+This amendment applies `docs-guard` to its documentation only. Planning checks
+formatting, references, source assumptions and preserved bytes. ANALYZE follows
+read-only after TASKS alignment. No application tests/builds/generation, database
+operations, checklist approvals or task completions are part of this request.

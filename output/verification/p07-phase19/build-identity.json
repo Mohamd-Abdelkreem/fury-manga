@@ -1,0 +1,23 @@
+{
+  "buildId": "P7bv3t6KyJi1eWd1rXM1R",
+  "clientReferenceManifestSha256": "b131e681e8dc4ef9f97c061d13c7af617702180f4aa29b6c18a7a182be5846ba",
+  "forbiddenModuleNames": [],
+  "actualBrowserOrigin": "http://localhost:3107",
+  "serverApiUrl": "http://127.0.0.1:4000/api/v1",
+  "canonicalSiteOrigin": "https://localhost:3107",
+  "browserMode": "Owned Chrome headless new on CDP 9230; real native tab visibility, no physical device or GPU memory claims",
+  "head": "413a50da1b423020da6fdc2e59da15f27dbb236c",
+  "sourceManifestSha256": "bf21b5dc94e55f344635a65b29cb964df69d982723ba4d6ea0e2dfe966912023",
+  "runtimeBoundary": "Production Next build; actual Express app from matching TypeScript source via existing tsx loader; disposable PostgreSQL/private media; not a deployed API process",
+  "compiledArtifactSha256": {
+    "apps/api/dist/modules/reader/reader-content.service.js": "e4d569b0a25d739b327148894dedbd8a6673c612eff4155c5b248b3baac48aee",
+    "packages/contracts/dist/reader/reader.schema.js": "1468b6c1f5860d1fd6ebceaaf04b2ddd7f3b1e60c31352f0ceb77e7c365f84df"
+  },
+  "browserVersion": "Chrome 157 (headless new; CDP tab visibility verified)",
+  "firstBrowserBuildId": "9MAKfLvmCm7moBUXb5Xqd",
+  "firstBrowserClientReferenceManifestSha256": "678a66726f903188f1abfd20e92d5e7aa7ab41ac2b6487ddccd46925e4d969c8",
+  "finalBuildComparison": "119 common JavaScript/CSS artifacts have identical hashes; only build-stamped manifest paths changed",
+  "secondBrowserBuildId": "E1yPR_0PXofLxDCPMn65k",
+  "secondBrowserClientReferenceManifestSha256": "71e7195e3644a48e00ad0b8b6450615a50edcdaddde7034e733d9fed48ac74e4",
+  "finalBrowserBoundary": "Sixteen browser groups on first/second production builds; final build route smoke; shared application JavaScript/CSS bytes identical across builds"
+}

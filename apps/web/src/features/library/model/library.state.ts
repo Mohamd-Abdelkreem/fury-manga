@@ -5,6 +5,7 @@ import {
   type LibraryTotals,
   type LibraryWorkFamily,
   type PersonalWorkState,
+  type ReaderResume,
   type StoryStatus,
 } from "@fury/contracts";
 
@@ -26,7 +27,54 @@ export type LibraryEntryView = Readonly<{
   coverPath: string | null;
   latestChapterNumber: number | null;
   latestChapterTitle: string | null;
+  resume: LibraryResumeView;
 }>;
+
+/**
+ * The client view of the canonical resume of one Work.
+ *
+ * The view keeps the state, the Chapter and the relative progress of the saved
+ * position. It never keeps the locator, the content token or the identity of the
+ * saved block, so a card can point at the canonical Chapter without holding the
+ * protected content of the position.
+ */
+export type LibraryResumeView = Readonly<{
+  state: "none" | "available" | "unavailable";
+  /** The Chapter the reader left off at. */
+  chapterNumber: number | null;
+  /** The relative progress inside that Chapter. */
+  percentage: number | null;
+  /** Whether the saved anchor still matches the current content. */
+  anchorStatus: "valid" | "changed" | null;
+}>;
+
+const emptyResume: LibraryResumeView = {
+  state: "none",
+  chapterNumber: null,
+  percentage: null,
+  anchorStatus: null,
+};
+
+/**
+ * The bounded adaptation of the canonical resume.
+ *
+ * A Work without a saved position, a Work with one and a Work whose saved position
+ * is no longer eligible stay three different answers, and none of them is
+ * replaced by the first or the latest Chapter of the Work.
+ */
+export const projectLibraryResume = (
+  resume: ReaderResume | undefined,
+): LibraryResumeView => {
+  if (resume === undefined || resume.state === "none") return emptyResume;
+  if (resume.state === "unavailable")
+    return { ...emptyResume, state: "unavailable" };
+  return {
+    state: "available",
+    chapterNumber: resume.destination.chapterNumber,
+    percentage: resume.percentage,
+    anchorStatus: resume.anchorStatus,
+  };
+};
 
 export type LibraryTotalsView = Readonly<{
   bookmarkCount: number;
@@ -100,6 +148,7 @@ export const projectLibraryEntry = (entry: LibraryEntry): LibraryEntryView => {
       coverPath: null,
       latestChapterNumber: null,
       latestChapterTitle: null,
+      resume: projectLibraryResume(entry.resume),
     };
   }
   return {
@@ -113,6 +162,7 @@ export const projectLibraryEntry = (entry: LibraryEntry): LibraryEntryView => {
     coverPath: entry.work.coverPath,
     latestChapterNumber: entry.latestChapter?.number ?? null,
     latestChapterTitle: entry.latestChapter?.title ?? null,
+    resume: projectLibraryResume(entry.resume),
   };
 };
 
