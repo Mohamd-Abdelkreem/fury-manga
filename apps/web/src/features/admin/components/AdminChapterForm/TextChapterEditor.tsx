@@ -1,7 +1,8 @@
 "use client";
 
+import { Button } from "@/components/ui/Button/Button";
+import { TextAreaInput, TextInput } from "@/components/ui/FormInput/FormInput";
 import type { EditableTextBlock } from "../../model/admin-chapter-text";
-import { cn } from "@/lib/utils";
 import styles from "./AdminChapterForm.module.css";
 
 type TextInline = Extract<
@@ -64,9 +65,9 @@ export function TextChapterEditor({
         role="group"
         aria-label="إضافة مقطع"
       >
-        <button
-          type="button"
-          className={cn(styles["btn"], styles["btnSecondary"])}
+        <Button
+          variant="secondary"
+          size="sm"
           disabled={blocks.length >= 500}
           onClick={() => {
             onChange([
@@ -76,30 +77,30 @@ export function TextChapterEditor({
           }}
         >
           فقرة
-        </button>
-        <button
-          type="button"
-          className={cn(styles["btn"], styles["btnSecondary"])}
+        </Button>
+        <Button
+          variant="secondary"
+          size="sm"
           disabled={blocks.length >= 500}
           onClick={() => {
             onChange([...blocks, { type: "heading", level: 2, text: "" }]);
           }}
         >
           عنوان H2
-        </button>
-        <button
-          type="button"
-          className={cn(styles["btn"], styles["btnSecondary"])}
+        </Button>
+        <Button
+          variant="secondary"
+          size="sm"
           disabled={blocks.length >= 500}
           onClick={() => {
             onChange([...blocks, { type: "heading", level: 3, text: "" }]);
           }}
         >
           عنوان H3
-        </button>
-        <button
-          type="button"
-          className={cn(styles["btn"], styles["btnSecondary"])}
+        </Button>
+        <Button
+          variant="secondary"
+          size="sm"
           disabled={blocks.length >= 500}
           onClick={() => {
             onChange([
@@ -109,17 +110,17 @@ export function TextChapterEditor({
           }}
         >
           قائمة نقطية
-        </button>
-        <button
-          type="button"
-          className={cn(styles["btn"], styles["btnSecondary"])}
+        </Button>
+        <Button
+          variant="secondary"
+          size="sm"
           disabled={blocks.length >= 500}
           onClick={() => {
             onChange([...blocks, { type: "list", ordered: true, items: [""] }]);
           }}
         >
           قائمة مرقمة
-        </button>
+        </Button>
       </div>
       {blocks.length === 0 ? (
         <p className={styles["emptyStateText"]}>لا يوجد نص في هذه المسودة.</p>
@@ -129,9 +130,9 @@ export function TextChapterEditor({
           <li className={styles["textBlockItem"]} key={blockIndex}>
             <div className={styles["actionsArea"]}>
               <strong>المقطع {blockIndex + 1}</strong>
-              <button
-                type="button"
-                className={styles["pageBtn"]}
+              <Button
+                variant="secondary"
+                size="iconSm"
                 aria-label={`تحريك المقطع ${String(blockIndex + 1)} للأعلى`}
                 disabled={blockIndex === 0}
                 onClick={() => {
@@ -139,10 +140,10 @@ export function TextChapterEditor({
                 }}
               >
                 ↑
-              </button>
-              <button
-                type="button"
-                className={styles["pageBtn"]}
+              </Button>
+              <Button
+                variant="secondary"
+                size="iconSm"
                 aria-label={`تحريك المقطع ${String(blockIndex + 1)} للأسفل`}
                 disabled={blockIndex === blocks.length - 1}
                 onClick={() => {
@@ -150,64 +151,49 @@ export function TextChapterEditor({
                 }}
               >
                 ↓
-              </button>
-              <button
-                type="button"
-                className={styles["deletePageBtn"]}
+              </Button>
+              <Button
+                variant="danger"
+                size="iconSm"
                 aria-label={`حذف المقطع ${String(blockIndex + 1)}`}
                 onClick={() => {
                   removeBlock(blockIndex);
                 }}
               >
                 ×
-              </button>
+              </Button>
             </div>
             {block.type === "heading" ? (
-              <div className={styles["field"]}>
-                <label
-                  className={styles["label"]}
-                  htmlFor={`text-heading-${String(blockIndex)}`}
-                >
-                  عنوان {block.level === 2 ? "H2" : "H3"}
-                </label>
-                <input
-                  id={`text-heading-${String(blockIndex)}`}
-                  className={styles["input"]}
-                  value={block.text}
-                  maxLength={4000}
-                  onChange={(event) => {
-                    replaceBlock(blockIndex, {
-                      ...block,
-                      text: event.target.value,
-                    });
-                  }}
-                />
-              </div>
+              <TextInput
+                id={`text-heading-${String(blockIndex)}`}
+                label={`عنوان ${block.level === 2 ? "H2" : "H3"}`}
+                value={block.text}
+                maxLength={4000}
+                onChange={(event) => {
+                  replaceBlock(blockIndex, {
+                    ...block,
+                    text: event.target.value,
+                  });
+                }}
+              />
             ) : null}
             {block.type === "paragraph" ? (
               <div className={styles["textBlockList"]}>
                 {block.content.map((inline, inlineIndex) => (
                   <div className={styles["textInlineRow"]} key={inlineIndex}>
-                    <div className={styles["field"]}>
-                      <label
-                        className={styles["label"]}
-                        htmlFor={`text-inline-${String(blockIndex)}-${String(inlineIndex)}`}
-                      >
-                        نص الفقرة {blockIndex + 1}، جزء {inlineIndex + 1}
-                      </label>
-                      <textarea
-                        id={`text-inline-${String(blockIndex)}-${String(inlineIndex)}`}
-                        className={styles["textarea"]}
-                        value={inline.text}
-                        maxLength={4000}
-                        onChange={(event) => {
-                          replaceInline(block, blockIndex, inlineIndex, {
-                            ...inline,
-                            text: event.target.value,
-                          });
-                        }}
-                      />
-                    </div>
+                    <TextAreaInput
+                      id={`text-inline-${String(blockIndex)}-${String(inlineIndex)}`}
+                      label={`نص الفقرة ${String(blockIndex + 1)}، جزء ${String(inlineIndex + 1)}`}
+                      containerClassName={styles["textInlineGrow"]}
+                      value={inline.text}
+                      maxLength={4000}
+                      onChange={(event) => {
+                        replaceInline(block, blockIndex, inlineIndex, {
+                          ...inline,
+                          text: event.target.value,
+                        });
+                      }}
+                    />
                     <label className={styles["label"]}>
                       <input
                         type="checkbox"
@@ -234,34 +220,27 @@ export function TextChapterEditor({
                       />{" "}
                       مائل
                     </label>
-                    <div className={styles["field"]}>
-                      <label
-                        className={styles["label"]}
-                        htmlFor={`text-link-${String(blockIndex)}-${String(inlineIndex)}`}
-                      >
-                        رابط داخلي اختياري
-                      </label>
-                      <input
-                        id={`text-link-${String(blockIndex)}-${String(inlineIndex)}`}
-                        className={styles["input"]}
-                        value={inline.href ?? ""}
-                        placeholder="/stories/example"
-                        onChange={(event) => {
-                          const { href: _previous, ...withoutLink } = inline;
-                          replaceInline(
-                            block,
-                            blockIndex,
-                            inlineIndex,
-                            event.target.value === ""
-                              ? withoutLink
-                              : { ...withoutLink, href: event.target.value },
-                          );
-                        }}
-                      />
-                    </div>
-                    <button
-                      type="button"
-                      className={styles["deletePageBtn"]}
+                    <TextInput
+                      id={`text-link-${String(blockIndex)}-${String(inlineIndex)}`}
+                      label="رابط داخلي اختياري"
+                      containerClassName={styles["textInlineGrow"]}
+                      value={inline.href ?? ""}
+                      placeholder="/stories/example"
+                      onChange={(event) => {
+                        const { href: _previous, ...withoutLink } = inline;
+                        replaceInline(
+                          block,
+                          blockIndex,
+                          inlineIndex,
+                          event.target.value === ""
+                            ? withoutLink
+                            : { ...withoutLink, href: event.target.value },
+                        );
+                      }}
+                    />
+                    <Button
+                      variant="danger"
+                      size="icon"
                       aria-label={`حذف جزء ${String(inlineIndex + 1)} من الفقرة ${String(blockIndex + 1)}`}
                       disabled={block.content.length === 1}
                       onClick={() => {
@@ -274,12 +253,12 @@ export function TextChapterEditor({
                       }}
                     >
                       ×
-                    </button>
+                    </Button>
                   </div>
                 ))}
-                <button
-                  type="button"
-                  className={cn(styles["btn"], styles["btnSecondary"])}
+                <Button
+                  variant="secondary"
+                  size="sm"
                   disabled={block.content.length >= 200}
                   onClick={() => {
                     replaceBlock(blockIndex, {
@@ -289,40 +268,33 @@ export function TextChapterEditor({
                   }}
                 >
                   إضافة جزء نصي
-                </button>
+                </Button>
               </div>
             ) : null}
             {block.type === "list" ? (
               <div className={styles["textBlockList"]}>
                 {block.items.map((item, itemIndex) => (
                   <div className={styles["textInlineRow"]} key={itemIndex}>
-                    <div className={styles["field"]}>
-                      <label
-                        className={styles["label"]}
-                        htmlFor={`text-item-${String(blockIndex)}-${String(itemIndex)}`}
-                      >
-                        عنصر {itemIndex + 1} في القائمة {blockIndex + 1}
-                      </label>
-                      <input
-                        id={`text-item-${String(blockIndex)}-${String(itemIndex)}`}
-                        className={styles["input"]}
-                        value={item}
-                        maxLength={4000}
-                        onChange={(event) => {
-                          replaceBlock(blockIndex, {
-                            ...block,
-                            items: block.items.map((current, position) =>
-                              position === itemIndex
-                                ? event.target.value
-                                : current,
-                            ),
-                          });
-                        }}
-                      />
-                    </div>
-                    <button
-                      type="button"
-                      className={styles["deletePageBtn"]}
+                    <TextInput
+                      id={`text-item-${String(blockIndex)}-${String(itemIndex)}`}
+                      label={`عنصر ${String(itemIndex + 1)} في القائمة ${String(blockIndex + 1)}`}
+                      containerClassName={styles["textInlineGrow"]}
+                      value={item}
+                      maxLength={4000}
+                      onChange={(event) => {
+                        replaceBlock(blockIndex, {
+                          ...block,
+                          items: block.items.map((current, position) =>
+                            position === itemIndex
+                              ? event.target.value
+                              : current,
+                          ),
+                        });
+                      }}
+                    />
+                    <Button
+                      variant="danger"
+                      size="icon"
                       aria-label={`حذف عنصر ${String(itemIndex + 1)} من القائمة ${String(blockIndex + 1)}`}
                       disabled={block.items.length === 1}
                       onClick={() => {
@@ -335,12 +307,12 @@ export function TextChapterEditor({
                       }}
                     >
                       ×
-                    </button>
+                    </Button>
                   </div>
                 ))}
-                <button
-                  type="button"
-                  className={cn(styles["btn"], styles["btnSecondary"])}
+                <Button
+                  variant="secondary"
+                  size="sm"
                   disabled={block.items.length >= 200}
                   onClick={() => {
                     replaceBlock(blockIndex, {
@@ -350,7 +322,7 @@ export function TextChapterEditor({
                   }}
                 >
                   إضافة عنصر
-                </button>
+                </Button>
               </div>
             ) : null}
           </li>

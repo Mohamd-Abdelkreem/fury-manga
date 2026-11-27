@@ -13,6 +13,7 @@ import {
 } from "react";
 import { FormProvider, useForm, useWatch } from "react-hook-form";
 
+import { Button, ButtonLink } from "@/components/ui/Button/Button";
 import type {
   AdminWork,
   CreateWorkBody,
@@ -803,12 +804,12 @@ function ActorWorkForm({
               {serverConflict.version}.
             </p>
             <div className={styles["actionButtonsGroup"]}>
-              <button type="button" onClick={adoptServer}>
+              <Button variant="subtle" size="sm" onClick={adoptServer}>
                 اعتماد نسخة الخادم
-              </button>
-              <button type="button" onClick={continueDraft}>
+              </Button>
+              <Button variant="secondary" size="sm" onClick={continueDraft}>
                 متابعة مسودتي على النسخة الحالية
-              </button>
+              </Button>
             </div>
           </section>
         ) : null}
@@ -839,18 +840,23 @@ function ActorWorkForm({
                 : "تأكد حفظ النسخة المرسلة؛ تعديلاتك الأحدث لا تزال محلية."}
             </p>
             {confirmedCreateId !== null ? (
-              <Link href={`/admin/works/${confirmedCreateId}/edit` as Route}>
+              <ButtonLink
+                href={`/admin/works/${confirmedCreateId}/edit` as Route}
+                variant="subtle"
+                size="sm"
+              >
                 فتح النسخة المحفوظة للمراجعة
-              </Link>
+              </ButtonLink>
             ) : null}
             {confirmedCreateId === null ? (
-              <button
-                type="button"
+              <Button
+                variant="secondary"
+                size="sm"
                 onClick={() => void checkUnknownCreate()}
                 disabled={isCheckingCreate}
               >
                 تحقق من حالة الحفظ بالمعرّف نفسه
-              </button>
+              </Button>
             ) : null}
           </div>
         ) : null}
@@ -859,13 +865,14 @@ function ActorWorkForm({
             <p>
               نتيجة تغيير الحالة غير مؤكدة. احتفظ بتعديلاتك وتحقق من الخادم.
             </p>
-            <button
-              type="button"
+            <Button
+              variant="secondary"
+              size="sm"
               onClick={() => void checkUnknownTransition()}
               disabled={isCheckingTransition}
             >
               تحقق من حالة العمل
-            </button>
+            </Button>
           </div>
         ) : null}
         {editOutcomeUnknown ? (
@@ -874,13 +881,14 @@ function ActorWorkForm({
               نتيجة حفظ التعديلات غير مؤكدة. تحقق من النسخة المحفوظة قبل إعادة
               الإرسال.
             </p>
-            <button
-              type="button"
+            <Button
+              variant="secondary"
+              size="sm"
               onClick={() => void checkUnknownEdit()}
               disabled={isCheckingTransition}
             >
               تحقق من حفظ التعديلات
-            </button>
+            </Button>
           </div>
         ) : null}
 
@@ -926,20 +934,25 @@ function ActorWorkForm({
           />
 
           <div className={styles["actionsBar"]}>
-            <button
-              type="button"
-              className={styles["cancelBtn"]}
+            <Button
+              variant="secondary"
+              size="md"
               onClick={() => {
                 if (editorDirty) setIsDiscardOpen(true);
                 else discard();
               }}
             >
               إلغاء والعودة
-            </button>
+            </Button>
             <div className={styles["actionButtonsGroup"]}>
-              <button
+              <Button
                 type="submit"
-                className={styles["saveDraftBtn"]}
+                variant={
+                  displayedStatus === null || displayedStatus === "draft"
+                    ? "secondary"
+                    : "primary"
+                }
+                size="md"
                 disabled={
                   isSaving ||
                   !canSave ||
@@ -958,11 +971,12 @@ function ActorWorkForm({
                   : isEdit
                     ? "حفظ التعديلات"
                     : "حفظ كمسودة"}
-              </button>
+              </Button>
               {displayedStatus === null || displayedStatus === "draft" ? (
-                <button
+                <Button
                   type="submit"
-                  className={styles["saveDraftBtn"]}
+                  variant="primary"
+                  size="md"
                   onClick={() => {
                     submitIntent.current = "published";
                   }}
@@ -980,7 +994,7 @@ function ActorWorkForm({
                       ? "جارٍ الحفظ والنشر…"
                       : "جارٍ إكمال طلب آخر…"
                     : "حفظ ونشر"}
-                </button>
+                </Button>
               ) : null}
               {mode === "edit" &&
               initialWork !== undefined &&
@@ -989,37 +1003,41 @@ function ActorWorkForm({
               !editOutcomeUnknown ? (
                 displayedStatus === "published" ? (
                   <>
-                    <button
-                      type="button"
+                    <Button
+                      variant="secondary"
+                      size="md"
                       disabled={isSaving || !canSave}
                       onClick={() => void transition("draft")}
                     >
                       إلغاء النشر
-                    </button>
-                    <button
-                      type="button"
+                    </Button>
+                    <Button
+                      variant="danger"
+                      size="md"
                       disabled={isSaving || !canSave}
                       onClick={() => void transition("archived")}
                     >
                       أرشفة العمل
-                    </button>
+                    </Button>
                   </>
                 ) : displayedStatus === "archived" ? (
-                  <button
-                    type="button"
+                  <Button
+                    variant="subtle"
+                    size="md"
                     disabled={isSaving || !canSave}
                     onClick={() => void transition("draft")}
                   >
                     استعادة كمسودة
-                  </button>
+                  </Button>
                 ) : displayedStatus === "draft" ? (
-                  <button
-                    type="button"
+                  <Button
+                    variant="danger"
+                    size="md"
                     disabled={isSaving || !canSave}
                     onClick={() => void transition("archived")}
                   >
                     أرشفة العمل
-                  </button>
+                  </Button>
                 ) : null
               ) : null}
             </div>

@@ -1275,7 +1275,7 @@ export const buildOpenApiDocument = () => {
       },
       "/media/assets": {
         get: {
-          summary: "List the actor's private managed media assets",
+          summary: "List private editorial media assets as an administrator",
           security: [{ BearerAuth: [] }],
           requestParams: { query: mediaListQuerySchema },
           responses: {

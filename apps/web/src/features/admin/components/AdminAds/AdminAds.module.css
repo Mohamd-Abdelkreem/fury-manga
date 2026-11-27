@@ -2,15 +2,22 @@
   display: grid;
   gap: 1.5rem;
 }
+
+.page > header:first-child {
+  margin-bottom: 0;
+}
+
 .statusCard,
 .providerCard,
 .adBlockCard,
 .previewPanel,
 .placementCard {
-  border: 1px solid var(--border);
-  border-radius: 0.75rem;
-  background: rgba(255, 255, 255, 0.02);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 0.875rem;
+  background: rgba(22, 22, 22, 0.8);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.2);
 }
+
 .statusCard {
   display: grid;
   grid-template-columns: auto 1fr auto;
@@ -18,133 +25,236 @@
   gap: 1rem;
   padding: 1.25rem;
 }
+
 .statusCard h2,
-.statusCard p,
 .sectionHeading h2,
-.sectionHeading p,
 .adBlockCard h2,
-.adBlockCard p,
-.placementCard h3,
-.placementCard p {
+.previewHeading h2 {
   margin: 0;
+  font-size: 1.0625rem;
+  font-weight: 700;
+  color: #ffffff;
+  line-height: 1.4;
 }
+
+.placementCard h3 {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 700;
+  color: #ffffff;
+  line-height: 1.4;
+}
+
 .statusCard p,
 .sectionHeading p,
 .adBlockCard p,
 .placementCard p,
 .providerCard p {
+  margin: 0.2rem 0 0;
   color: var(--muted-foreground);
-  font-size: 0.875rem;
+  font-size: 0.8125rem;
+  line-height: 1.6;
 }
+
 .statusIcon {
   display: grid;
-  width: 2.75rem;
-  height: 2.75rem;
+  width: 2.25rem;
+  height: 2.25rem;
   place-items: center;
-  border-radius: 0.75rem;
+  border-radius: 0.625rem;
   background: rgba(255, 71, 71, 0.12);
+  border: 1px solid rgba(255, 71, 71, 0.28);
   color: var(--primary);
 }
+
+.statusIcon svg {
+  width: 1.125rem;
+  height: 1.125rem;
+}
+
 .providerCard {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 1rem;
   padding: 1.25rem;
 }
+
 .providerCard div {
   display: grid;
   grid-template-columns: auto 1fr;
-  gap: 0.25rem 0.5rem;
+  align-items: center;
+  gap: 0.2rem 0.625rem;
 }
+
 .providerCard svg {
   grid-row: span 2;
-  width: 1.25rem;
+  width: 1.125rem;
+  height: 1.125rem;
   color: var(--primary);
 }
+
 .providerCard span {
   color: var(--muted-foreground);
   font-size: 0.75rem;
+  font-weight: 600;
 }
+
+.providerCard strong {
+  font-size: 0.9375rem;
+  font-weight: 700;
+  color: #ffffff;
+}
+
 .providerCard p {
   grid-column: 1 / -1;
-  margin: 0;
+  margin: 0.25rem 0 0;
+  padding-top: 0.875rem;
+  border-top: 1px solid rgba(255, 255, 255, 0.06);
 }
+
 .sectionHeading {
   display: flex;
   align-items: center;
   gap: 0.75rem;
-  margin-bottom: 0.75rem;
+  margin-bottom: 1rem;
 }
+
 .sectionHeading > svg {
+  width: 1.25rem;
+  height: 1.25rem;
   color: var(--primary);
+  flex-shrink: 0;
 }
+
 .placementGrid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 1rem;
 }
+
 .placementCard {
   padding: 1.25rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.875rem;
 }
+
 .placementHeader {
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
   gap: 1rem;
 }
+
 .placementHeader span {
+  display: inline-block;
+  margin-top: 0.2rem;
   color: var(--muted-foreground);
   font-family: "Poppins", sans-serif;
   font-size: 0.75rem;
 }
+
 .placementCard dl {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 0.75rem;
-  margin-block: 1rem;
+  margin: 0;
 }
+
 .placementCard dl div {
-  padding: 0.75rem;
-  border-radius: 0.5rem;
+  padding: 0.75rem 0.875rem;
+  border-radius: 0.625rem;
   background: rgba(255, 255, 255, 0.03);
+  border: 1px solid rgba(255, 255, 255, 0.06);
 }
+
 .placementCard dt {
   color: var(--muted-foreground);
   font-size: 0.75rem;
+  font-weight: 600;
 }
+
 .placementCard dd {
-  margin: 0.2rem 0 0;
+  margin: 0.25rem 0 0;
+  font-size: 0.9375rem;
   font-weight: 700;
+  color: #ffffff;
 }
+
+.placementCard > p {
+  margin: 0;
+}
+
+.placementCard > .previewAction {
+  align-self: flex-start;
+  margin-top: auto;
+}
+
 .primaryAction,
 .previewAction,
 .toggle,
 .previewHeading button {
   display: inline-flex;
-  min-height: 2.75rem;
+  min-height: 2.5rem;
   align-items: center;
   justify-content: center;
-  gap: 0.4rem;
-  padding-inline: 0.9rem;
-  border: 1px solid rgba(255, 71, 71, 0.25);
-  border-radius: 0.5rem;
-  background: #b71f2a;
-  color: #fff;
+  gap: 0.45rem;
+  padding: 0.5rem 1rem;
+  border-radius: 0.75rem;
   font:
-    700 0.875rem "Cairo",
+    700 0.8125rem "Cairo",
     sans-serif;
+  cursor: pointer;
+  transition:
+    background-color 150ms ease,
+    border-color 150ms ease,
+    filter 150ms ease,
+    box-shadow 150ms ease;
 }
+
+.primaryAction {
+  padding-inline: 1.25rem;
+  border: none;
+  background: linear-gradient(135deg, #e02828, #b71f2a);
+  color: #ffffff;
+  font-size: 0.875rem;
+  box-shadow: 0 4px 14px rgba(255, 71, 71, 0.3);
+}
+
+.primaryAction:hover {
+  filter: brightness(1.08);
+  box-shadow: 0 6px 20px rgba(255, 71, 71, 0.45);
+}
+
 .previewAction,
 .toggle,
 .previewHeading button {
-  background: var(--secondary);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  background: rgba(255, 255, 255, 0.04);
+  color: rgba(255, 255, 255, 0.9);
+  border-radius: 0.625rem;
 }
+
+.previewAction:hover,
+.toggle:hover,
+.previewHeading button:hover {
+  background: rgba(255, 255, 255, 0.08);
+  border-color: rgba(255, 255, 255, 0.2);
+  color: #ffffff;
+}
+
 .toggle[aria-pressed="true"] {
-  color: #8be8b2;
+  background: rgba(34, 197, 94, 0.12);
+  border-color: rgba(34, 197, 94, 0.28);
+  color: #4ade80;
 }
-.previewAction svg {
+
+.previewAction svg,
+.previewHeading button svg {
   width: 1rem;
+  height: 1rem;
 }
+
 .adBlockCard {
   display: flex;
   align-items: center;
@@ -152,21 +262,20 @@
   gap: 1rem;
   padding: 1.25rem;
 }
+
 .previewPanel {
   display: grid;
   gap: 1rem;
   padding: 1.25rem;
 }
+
 .previewHeading {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 1rem;
 }
-.previewHeading h2 {
-  margin: 0;
-  font-size: 1.05rem;
-}
+
 .modalBackdrop {
   position: fixed;
   inset: 0;
@@ -174,21 +283,30 @@
   display: grid;
   place-items: center;
   padding: 1rem;
-  background: rgba(0, 0, 0, 0.72);
+  background: rgba(0, 0, 0, 0.78);
+  backdrop-filter: blur(4px);
 }
+
 .modal {
   display: grid;
   width: min(680px, 100%);
   gap: 1rem;
-  padding: 1.25rem;
-  border: 1px solid var(--border);
+  padding: 1.5rem;
+  border: 1px solid rgba(255, 255, 255, 0.08);
   border-radius: 1rem;
-  background: var(--card);
-  box-shadow: 0 20px 40px rgba(0, 0, 0, 0.45);
+  background: #161616;
+  box-shadow: 0 20px 40px rgba(0, 0, 0, 0.55);
 }
+
 .modal > p {
   margin: 0;
+  font-size: 0.875rem;
+  line-height: 1.6;
   color: var(--muted-foreground);
+}
+
+.modal > .primaryAction {
+  justify-self: end;
 }
 @media (max-width: 760px) {
   .statusCard {

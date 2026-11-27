@@ -1,5 +1,6 @@
 import { ImageIcon } from "lucide-react";
 import { useFormContext } from "react-hook-form";
+import { Button } from "@/components/ui/Button/Button";
 import { AdminMediaCandidatePicker } from "@/features/media/components/AdminMediaCandidatePicker";
 import type { MediaDraftSelection } from "../../model/admin-work-editor";
 import type { FormValues } from "../../model/admin-work-form";
@@ -71,22 +72,14 @@ export function AdminWorkMediaFields({
             <p className={styles["hint"]}>لم يُربط غلاف بالمسودة بعد.</p>
           )}
           {values.coverAssetId !== null && coverSelection.clearAttached ? (
-            <button
-              type="button"
-              className={styles["mediaBtn"]}
-              onClick={onKeepCover}
-            >
+            <Button variant="secondary" size="sm" onClick={onKeepCover}>
               إبقاء الغلاف الحالي
-            </button>
+            </Button>
           ) : values.coverAssetId !== null ||
             coverSelection.candidateAssetId !== null ? (
-            <button
-              type="button"
-              className={styles["mediaBtn"]}
-              onClick={onClearCover}
-            >
+            <Button variant="danger" size="sm" onClick={onClearCover}>
               إزالة الغلاف عند الحفظ
-            </button>
+            </Button>
           ) : null}
         </div>
 
@@ -117,22 +110,14 @@ export function AdminWorkMediaFields({
           )}
           {values.backgroundAssetId !== null &&
           backgroundSelection.clearAttached ? (
-            <button
-              type="button"
-              className={styles["mediaBtn"]}
-              onClick={onKeepBackground}
-            >
+            <Button variant="secondary" size="sm" onClick={onKeepBackground}>
               إبقاء الخلفية الحالية
-            </button>
+            </Button>
           ) : values.backgroundAssetId !== null ||
             backgroundSelection.candidateAssetId !== null ? (
-            <button
-              type="button"
-              className={styles["mediaBtn"]}
-              onClick={onClearBackground}
-            >
+            <Button variant="danger" size="sm" onClick={onClearBackground}>
               إزالة الخلفية عند الحفظ
-            </button>
+            </Button>
           ) : null}
         </div>
       </div>

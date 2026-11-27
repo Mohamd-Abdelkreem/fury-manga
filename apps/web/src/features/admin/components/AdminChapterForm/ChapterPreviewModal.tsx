@@ -2,8 +2,8 @@
 
 import { useState } from "react";
 import { BookOpen, X } from "lucide-react";
+import { Button } from "@/components/ui/Button/Button";
 import { ChapterContentRenderer } from "@/features/content/components/ChapterContentRenderer";
-import { cn } from "@/lib/utils";
 import type { EditableChapterPage } from "../../model/admin-chapter-editor";
 import type { EditableTextBlock } from "../../model/admin-chapter-text";
 import { useAdminDialogFocus } from "../../hooks/use-admin-dialog-focus";
@@ -77,14 +77,14 @@ export function ChapterPreviewModal({
             {showingSaved ? savedNumber : chapterNumber}:{" "}
             {showingSaved ? savedTitle : chapterTitle}
           </h2>
-          <button
-            type="button"
-            className={styles["pageBtn"]}
+          <Button
+            variant="ghost"
+            size="iconSm"
             onClick={onClose}
             aria-label="إغلاق"
           >
             <X aria-hidden="true" />
-          </button>
+          </Button>
         </div>
         <div className={styles["modalBody"]}>
           {unsaved ? (
@@ -98,26 +98,28 @@ export function ChapterPreviewModal({
               role="group"
               aria-label="نسخة المعاينة"
             >
-              <button
-                type="button"
-                className={cn(styles["btn"], styles["btnSecondary"])}
+              <Button
+                variant={!showingSaved ? "subtle" : "secondary"}
+                size="sm"
+                active={!showingSaved}
                 aria-pressed={!showingSaved}
                 onClick={() => {
                   setView("draft");
                 }}
               >
                 التعديلات الحالية
-              </button>
-              <button
-                type="button"
-                className={cn(styles["btn"], styles["btnSecondary"])}
+              </Button>
+              <Button
+                variant={showingSaved ? "subtle" : "secondary"}
+                size="sm"
+                active={showingSaved}
                 aria-pressed={showingSaved}
                 onClick={() => {
                   setView("saved");
                 }}
               >
                 النسخة المحفوظة
-              </button>
+              </Button>
             </div>
           ) : null}
           {contentType === "text" ? (
@@ -141,13 +143,9 @@ export function ChapterPreviewModal({
           )}
         </div>
         <div className={styles["modalFooter"]}>
-          <button
-            type="button"
-            className={cn(styles["btn"], styles["btnSecondary"])}
-            onClick={onClose}
-          >
+          <Button variant="secondary" size="md" onClick={onClose}>
             إغلاق المعاينة
-          </button>
+          </Button>
         </div>
       </div>
     </div>

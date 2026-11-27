@@ -352,34 +352,6 @@ export class MediaService {
     return mediaPage;
   }
 
-  async listMine(
-    actorUserId: string,
-    page: number,
-    limit: number,
-  ): Promise<{ items: MediaAssetDto[]; pagination: PaginationMeta }> {
-    await this.assertActiveActor(actorUserId);
-    const where = {
-      scope: MediaScope.USER,
-      ownerUserId: actorUserId,
-      mediaClass: toDatabaseMediaClass("user_avatar"),
-      status: MediaAssetStatus.AVAILABLE,
-    };
-    const [assets, total] = await this.database.$transaction(
-      [
-        this.database.mediaAsset.findMany({
-          where,
-          orderBy: [{ createdAt: "desc" }, { id: "desc" }],
-          skip: (page - 1) * limit,
-          take: limit,
-        }),
-        this.database.mediaAsset.count({ where }),
-      ],
-      { isolationLevel: Prisma.TransactionIsolationLevel.RepeatableRead },
-    );
-    const mediaPage = this.toMediaPage(assets, page, limit, total);
-    return mediaPage;
-  }
-
   async removeOwnAvatar(
     actorUserId: string,
     assetId: string,

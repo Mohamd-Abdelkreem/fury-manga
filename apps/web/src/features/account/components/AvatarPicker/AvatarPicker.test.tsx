@@ -8,9 +8,7 @@ import { AvatarPicker } from "./AvatarPicker";
 const mediaApiMock = vi.hoisted(() => ({
   upload: vi.fn(),
   getAttempt: vi.fn(),
-  getAsset: vi.fn(),
   readContent: vi.fn(),
-  listMine: vi.fn(),
   removeAvatar: vi.fn(),
 }));
 const sessionMock = vi.hoisted(() => ({ status: "ACTIVE" }));
@@ -54,7 +52,6 @@ describe("AvatarPicker", () => {
       defaultOptions: { queries: { retry: false } },
     });
     sessionMock.status = "ACTIVE";
-    mediaApiMock.listMine.mockResolvedValue({ items: [] });
     mediaApiMock.readContent.mockResolvedValue(new Blob(["private-avatar"]));
     mediaApiMock.removeAvatar.mockResolvedValue({
       id: "asset-one",
@@ -67,7 +64,7 @@ describe("AvatarPicker", () => {
     URL.revokeObjectURL = vi.fn();
   });
 
-  it("uploads a supported image and labels the result as a private candidate", async () => {
+  it("previews the uploaded image without a saved-candidates list", async () => {
     mediaApiMock.upload.mockResolvedValue({ id: "asset-one" });
     renderPicker();
     const input = screen.getByLabelText("اختيار صورة", { selector: "input" });
@@ -77,7 +74,7 @@ describe("AvatarPicker", () => {
 
     expect(
       await screen.findByText(
-        "تم حفظ الصورة كمرشح خاص. لم تُحدد بعد كصورة الحساب.",
+        "تم رفع الصورة للمعاينة. تعيينها كصورة للحساب غير متاح حاليًا.",
       ),
     ).toBeInTheDocument();
     expect(mediaApiMock.upload).toHaveBeenCalledWith(
@@ -86,9 +83,13 @@ describe("AvatarPicker", () => {
       expect.any(String),
       expect.any(Object),
     );
+    expect(screen.getByAltText("معاينة الصورة المرفوعة")).toHaveAttribute(
+      "src",
+      "blob:accepted-avatar",
+    );
     expect(
-      screen.getByAltText("معاينة مرشح صورة الحساب المحفوظ"),
-    ).toHaveAttribute("src", "blob:accepted-avatar");
+      screen.queryByRole("heading", { name: "مرشحات محفوظة" }),
+    ).not.toBeInTheDocument();
     fireEvent.click(
       screen.getByRole("button", { name: "إزالة الصورة المختارة" }),
     );
@@ -117,14 +118,12 @@ describe("AvatarPicker", () => {
     expect(mediaApiMock.upload).not.toHaveBeenCalled();
     unmount();
 
-    mediaApiMock.listMine.mockClear();
     sessionMock.status = "SUSPENDED";
     renderPicker();
     expect(screen.getByRole("alert")).toHaveTextContent("يلزم حساب نشط وموثق");
     expect(
       screen.getByLabelText("اختيار صورة", { selector: "input" }),
     ).toBeDisabled();
-    expect(mediaApiMock.listMine).not.toHaveBeenCalled();
   });
 
   it("shows server processing with the temporary preview and aborts the upload", async () => {
@@ -173,30 +172,6 @@ describe("AvatarPicker", () => {
         "لم تصل نتيجة نهائية",
       );
     });
-  });
-
-  it("loads a durable candidate through the real query and candidate hooks", async () => {
-    const assetId = "43afae94-0e94-45e9-ab76-100f889d0777";
-    mediaApiMock.listMine.mockResolvedValue({
-      items: [{ id: assetId, width: 256, height: 256 }],
-    });
-    mediaApiMock.getAsset.mockResolvedValue({ id: assetId });
-    renderPicker();
-
-    fireEvent.click(
-      await screen.findByRole("button", { name: /معاينة المرشح/u }),
-    );
-
-    await waitFor(() => {
-      expect(screen.getByAltText(/معاينة مرشح/u)).toHaveAttribute(
-        "src",
-        "blob:temporary-avatar",
-      );
-    });
-    expect(mediaApiMock.getAsset).toHaveBeenCalledWith(
-      assetId,
-      expect.any(AbortSignal),
-    );
   });
 
   it("keeps a rejected candidate visible and retries the same file with a new attempt", async () => {

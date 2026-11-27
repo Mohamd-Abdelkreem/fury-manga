@@ -1,57 +1,43 @@
 .container {
   display: grid;
-  gap: 1rem;
+  gap: 1.5rem;
 }
 .toolbar {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 1rem;
-  padding: 1rem;
-  border: 1px solid var(--border);
-  border-radius: 0.75rem;
-  background: rgba(255, 255, 255, 0.02);
+  padding: 1.25rem;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 0.875rem;
+  background: rgba(22, 22, 22, 0.8);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.2);
 }
 .search {
-  display: flex;
-  min-height: 2.75rem;
-  flex: 1;
-  align-items: center;
-  gap: 0.5rem;
-  padding-inline: 0.75rem;
-  border: 1px solid var(--border);
-  border-radius: 0.5rem;
-  background: var(--popover);
-}
-.search svg,
-.primary svg,
-.actions svg,
-.order svg {
-  width: 1rem;
-}
-.search input {
-  width: 100%;
-  border: 0;
-  outline: 0;
-  background: transparent;
-  color: var(--foreground);
-  font: inherit;
+  flex: 1 1 16rem;
 }
 .filter {
   display: flex;
   align-items: center;
-  gap: 0.45rem;
+  gap: 0.5rem;
   color: var(--muted-foreground);
-  font-size: 0.85rem;
+  font-size: 0.8125rem;
+  font-weight: 700;
 }
 .filter select {
   min-height: 2.75rem;
-  padding-inline: 0.65rem;
-  border: 1px solid var(--border);
-  border-radius: 0.5rem;
-  background: var(--popover);
+  padding-inline: 0.75rem;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 0.625rem;
+  background: rgba(255, 255, 255, 0.03);
   color: var(--foreground);
   font: inherit;
+  font-size: 0.8125rem;
+  font-weight: 700;
+}
+.filter select option {
+  background: #1a1a1a;
+  color: #ffffff;
 }
 .primary,
 .actions button,
@@ -62,9 +48,9 @@
   align-items: center;
   justify-content: center;
   gap: 0.4rem;
-  padding-inline: 0.8rem;
-  border: 1px solid var(--border);
-  border-radius: 0.5rem;
+  padding-inline: 0.9rem;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 0.625rem;
   background: var(--secondary);
   color: var(--foreground);
   font:
@@ -72,15 +58,20 @@
     sans-serif;
 }
 .primary {
-  border-color: rgba(255, 71, 71, 0.3);
-  background: #b71f2a;
-  color: #fff;
+  min-height: 2.75rem;
+  padding: 0.65rem 1.25rem;
+  border: none;
+  border-radius: 0.75rem;
+  background: linear-gradient(135deg, #e02828, #b71f2a);
+  box-shadow: 0 4px 14px rgba(255, 71, 71, 0.3);
+  color: #ffffff;
 }
 .tableWrap {
   overflow-x: auto;
-  border: 1px solid var(--border);
-  border-radius: 0.75rem;
-  background: rgba(255, 255, 255, 0.02);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 0.875rem;
+  background: rgba(22, 22, 22, 0.8);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.2);
 }
 .tableWrap table {
   width: 100%;
@@ -133,18 +124,35 @@
 }
 .empty {
   display: grid;
-  min-height: 16rem;
+  min-height: 14rem;
+  padding: 2.5rem 1.25rem;
   place-items: center;
   align-content: center;
-  gap: 0.5rem;
-  border: 1px solid var(--border);
-  border-radius: 0.75rem;
-  color: var(--muted-foreground);
+  gap: 0.75rem;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 0.875rem;
+  background: rgba(22, 22, 22, 0.8);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.2);
+  color: rgba(255, 255, 255, 0.5);
   text-align: center;
+}
+.empty svg {
+  width: 1.75rem;
+  height: 1.75rem;
+  color: var(--primary, #ff4747);
 }
 .empty h2,
 .empty p {
   margin: 0;
+}
+.empty h2 {
+  color: #ffffff;
+  font-size: 1.0625rem;
+  font-weight: 700;
+}
+.empty p {
+  font-size: 0.875rem;
+  line-height: 1.6;
 }
 .status,
 .statusPanel {
@@ -201,10 +209,36 @@
   display: grid;
   width: min(480px, 100%);
   gap: 1rem;
-  padding: 1.25rem;
-  border: 1px solid var(--border);
+  padding: 1.5rem;
+  border: 1px solid rgba(255, 255, 255, 0.08);
   border-radius: 1rem;
-  background: var(--card);
+  background: #161616;
+  box-shadow: 0 20px 40px rgba(0, 0, 0, 0.55);
+}
+
+.dialog button:not([class]) {
+  min-height: 2.5rem;
+  padding: 0.45rem 1rem;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 0.625rem;
+  background: rgba(255, 255, 255, 0.04);
+  color: #ffffff;
+  font-size: 0.875rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition:
+    background-color 150ms ease,
+    border-color 150ms ease;
+}
+
+.dialog button:not([class]):hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.09);
+  border-color: rgba(255, 255, 255, 0.2);
+}
+
+.dialog button:not([class]):disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
 }
 .dialog h2,
 .dialog p {

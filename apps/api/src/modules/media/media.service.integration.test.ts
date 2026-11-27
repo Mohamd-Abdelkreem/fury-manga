@@ -191,7 +191,7 @@ describe("administrator media service", () => {
     expect(unchanged).toMatchObject({ assetId: asset.id, version: 0 });
   });
 
-  it("keeps avatar upload, lookup, listing, and removal within its active owner", async () => {
+  it("keeps avatar upload, lookup, and removal within its active owner", async () => {
     const ownerId = await createActor("USER");
     const otherUserId = await createActor("USER");
     const adminId = await createActor("ADMIN");
@@ -215,10 +215,6 @@ describe("administrator media service", () => {
     expect(await service.getAsset(ownerId, created.asset.id)).toEqual(
       created.asset,
     );
-    expect(await service.listMine(ownerId, 1, 25)).toMatchObject({
-      pagination: { total: 1 },
-      items: [{ id: created.asset.id }],
-    });
     for (const actorUserId of [otherUserId, adminId]) {
       await expect(
         service.getAsset(actorUserId, created.asset.id),

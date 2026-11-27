@@ -1,5 +1,6 @@
 import React from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
+import { Button } from "@/components/ui/Button/Button";
 import { cn } from "@/lib/utils";
 import styles from "./AdminPagination.module.css";
 
@@ -52,8 +53,9 @@ export function AdminPagination({
       </p>
 
       <div className={styles["controls"]}>
-        <button
-          type="button"
+        <Button
+          variant="secondary"
+          size="iconSm"
           onClick={() => {
             onPageChange(currentPage - 1);
           }}
@@ -62,14 +64,16 @@ export function AdminPagination({
           aria-label="الصفحة السابقة"
         >
           <ChevronRight className={styles["arrowIcon"]} aria-hidden="true" />
-        </button>
+        </Button>
 
         {visiblePages.map((page) => {
           const isActive = page === currentPage;
           return (
-            <button
+            <Button
               key={page}
-              type="button"
+              variant={isActive ? "subtle" : "secondary"}
+              size="sm"
+              active={isActive}
               onClick={() => {
                 onPageChange(page);
               }}
@@ -81,12 +85,13 @@ export function AdminPagination({
               aria-label={`الصفحة ${String(page)}`}
             >
               {page.toLocaleString("ar-EG")}
-            </button>
+            </Button>
           );
         })}
 
-        <button
-          type="button"
+        <Button
+          variant="secondary"
+          size="iconSm"
           onClick={() => {
             onPageChange(currentPage + 1);
           }}
@@ -95,7 +100,7 @@ export function AdminPagination({
           aria-label="الصفحة التالية"
         >
           <ChevronLeft className={styles["arrowIcon"]} aria-hidden="true" />
-        </button>
+        </Button>
       </div>
     </nav>
   );

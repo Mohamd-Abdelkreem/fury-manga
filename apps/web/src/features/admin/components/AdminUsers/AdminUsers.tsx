@@ -10,11 +10,13 @@ import {
   Eye,
   Gift,
   RotateCcw,
-  Search,
   UserCheck,
   Users,
   UserX,
 } from "lucide-react";
+import { Button, ButtonLink } from "@/components/ui/Button/Button";
+import { SearchBar } from "@/components/ui/SearchBar/SearchBar";
+import { SelectMenu } from "@/components/ui/SelectMenu/SelectMenu";
 import { useAdminData } from "../../context/admin-context";
 import { useAdminPagination } from "../../hooks/use-admin-pagination";
 import {
@@ -162,24 +164,20 @@ export function AdminUsers() {
 
       {/* Controls & Filters */}
       <div className={styles["controlsCard"]}>
-        <div className={styles["searchField"]}>
-          <Search className={styles["searchIcon"]} />
-          <input
-            type="text"
-            className={styles["searchInput"]}
-            value={search}
-            onChange={(e) => {
-              setSearch(e.target.value);
-              setCurrentPage(1);
-            }}
-            placeholder="البحث باسم المستخدم أو البريد الإلكتروني..."
-            aria-label="البحث عن مستخدم"
-          />
-        </div>
+        <SearchBar
+          type="text"
+          containerClassName={styles["searchField"]}
+          value={search}
+          onChange={(e) => {
+            setSearch(e.target.value);
+            setCurrentPage(1);
+          }}
+          placeholder="البحث باسم المستخدم أو البريد الإلكتروني..."
+          aria-label="البحث عن مستخدم"
+        />
 
         <div className={styles["filtersRow"]}>
-          <select
-            className={styles["filterSelect"]}
+          <SelectMenu
             value={statusFilter}
             onChange={(e) => {
               setStatusFilter(e.target.value);
@@ -190,10 +188,9 @@ export function AdminUsers() {
             <option value="all">كل الحالات</option>
             <option value="active">نشط</option>
             <option value="suspended">موقوف</option>
-          </select>
+          </SelectMenu>
 
-          <select
-            className={styles["filterSelect"]}
+          <SelectMenu
             value={roleFilter}
             onChange={(e) => {
               setRoleFilter(e.target.value);
@@ -204,10 +201,9 @@ export function AdminUsers() {
             <option value="all">كل الأدوار</option>
             <option value="user">مستخدم عادي</option>
             <option value="admin">مدير</option>
-          </select>
+          </SelectMenu>
 
-          <select
-            className={styles["filterSelect"]}
+          <SelectMenu
             value={giftFilter}
             onChange={(e) => {
               setGiftFilter(e.target.value);
@@ -218,25 +214,12 @@ export function AdminUsers() {
             <option value="all">كل الهدايا</option>
             <option value="has_gifts">يمتلك هدايا تقديرية</option>
             <option value="no_gifts">لا يمتلك هدايا</option>
-          </select>
+          </SelectMenu>
 
-          <Link
-            href={"/admin/gifts/grants"}
-            className={styles["filterSelect"]}
-            style={{
-              textDecoration: "none",
-              display: "inline-flex",
-              alignItems: "center",
-              gap: "0.4rem",
-              background: "rgba(255, 71, 71, 0.12)",
-              color: "var(--primary)",
-              borderColor: "rgba(255, 71, 71, 0.25)",
-              fontWeight: 700,
-            }}
-          >
+          <ButtonLink href={"/admin/gifts/grants"} variant="subtle" size="md">
             <Gift style={{ width: "0.875rem", height: "0.875rem" }} />
             منح هدية جديدة
-          </Link>
+          </ButtonLink>
         </div>
       </div>
 
@@ -381,20 +364,22 @@ export function AdminUsers() {
 
                       <td className={styles["td"]}>
                         <div className={styles["actionsGroup"]}>
-                          <Link
+                          <ButtonLink
                             href={`/admin/users/${u.id}` as Route}
-                            className={styles["actionBtn"]}
+                            variant="secondary"
+                            size="iconSm"
                             title="عرض التفاصيل وسجل القراءة"
                             aria-label={`عرض تفاصيل ${u.name}`}
                           >
                             <Eye
                               style={{ width: "0.875rem", height: "0.875rem" }}
                             />
-                          </Link>
+                          </ButtonLink>
 
-                          <Link
+                          <ButtonLink
                             href={`/admin/gifts/grants?user=${u.id}` as Route}
-                            className={styles["actionBtn"]}
+                            variant="secondary"
+                            size="iconSm"
                             title="منح هدية تقديرية لهذا المستخدم"
                             aria-label={`منح هدية لـ ${u.name}`}
                           >
@@ -405,15 +390,15 @@ export function AdminUsers() {
                                 color: "var(--primary)",
                               }}
                             />
-                          </Link>
+                          </ButtonLink>
 
                           {isSuspended ? (
-                            <button
-                              type="button"
+                            <Button
+                              variant="success"
+                              size="iconSm"
                               onClick={() => {
                                 handleReactivate(u);
                               }}
-                              className={styles["actionBtn"]}
                               title="إلغاء تعليق الحساب"
                               aria-label={`إلغاء تعليق ${u.name}`}
                             >
@@ -421,21 +406,17 @@ export function AdminUsers() {
                                 style={{
                                   width: "0.875rem",
                                   height: "0.875rem",
-                                  color: "#4ade80",
                                 }}
                               />
-                            </button>
+                            </Button>
                           ) : (
-                            <button
-                              type="button"
+                            <Button
+                              variant="danger"
+                              size="iconSm"
                               onClick={() => {
                                 handleOpenSuspend(u);
                               }}
                               disabled={isAdmin}
-                              className={cn(
-                                styles["actionBtn"],
-                                styles["actionBtnDanger"],
-                              )}
                               title={
                                 isAdmin
                                   ? "لا يمكن تعليق حسابات الإدارة"
@@ -449,7 +430,7 @@ export function AdminUsers() {
                                   height: "0.875rem",
                                 }}
                               />
-                            </button>
+                            </Button>
                           )}
                         </div>
                       </td>

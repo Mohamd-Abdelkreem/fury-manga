@@ -50,17 +50,20 @@
 .brandLogo {
   display: inline-flex;
   align-items: center;
-  gap: 0.25rem;
+  direction: ltr;
+  unicode-bidi: isolate;
   text-decoration: none;
   font-family: "Cairo Play", "Cairo", sans-serif;
   font-size: 1.5rem;
   font-weight: 900;
   color: #ffffff;
   letter-spacing: 0.05em;
+  line-height: 1;
 }
 
 .brandAccent {
   color: var(--primary, #ff4747);
+  text-shadow: 0 0 14px rgba(255, 71, 71, 0.5);
 }
 
 .userBadge {
@@ -73,14 +76,8 @@
   border: 1px solid rgba(255, 71, 71, 0.25);
 }
 
-.closeDrawerBtn {
+.sidebarHeader .closeDrawerBtn {
   display: none;
-  background: transparent;
-  border: none;
-  color: rgba(255, 255, 255, 0.7);
-  cursor: pointer;
-  padding: 0.5rem;
-  border-radius: 0.5rem;
 }
 
 .closeDrawerBtn:hover {
@@ -183,7 +180,7 @@
 }
 
 .navLinkActive .navIcon {
-  color: var(--primary, #ff4747);
+  color: #ffffff;
 }
 
 .navIcon {
@@ -218,9 +215,9 @@
   gap: 0.625rem;
   padding: 0.75rem 1rem;
   border-radius: 0.625rem;
-  background: rgba(255, 71, 71, 0.08);
-  border: 1px solid rgba(255, 71, 71, 0.2);
-  color: #ff6b6b;
+  background: rgba(255, 71, 71, 0.14);
+  border: 1px solid rgba(255, 71, 71, 0.34);
+  color: #ffffff;
   font-weight: 700;
   font-size: 0.875rem;
   cursor: pointer;
@@ -267,19 +264,13 @@
   gap: 1rem;
 }
 
-.menuTrigger {
+.topBarRight .menuTrigger {
   display: none;
-  background: rgba(255, 255, 255, 0.05);
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  color: #ffffff;
-  padding: 0.5rem;
-  border-radius: 0.5rem;
-  cursor: pointer;
 }
 
 .topBarTitle {
-  font-size: 1.125rem;
-  font-weight: 800;
+  font-size: 1.0625rem;
+  font-weight: 700;
   color: #ffffff;
   margin: 0;
 }
@@ -474,7 +465,39 @@
 /* Content wrapper */
 .contentArea {
   flex: 1;
+  width: 100%;
+  max-width: 1440px;
+  margin-inline: auto;
   padding: 1.5rem;
+}
+
+.contentArea :where(button:not([class])) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  min-height: 2.35rem;
+  padding: 0.45rem 0.95rem;
+  border-radius: 0.625rem;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: rgba(255, 255, 255, 0.05);
+  color: #ffffff;
+  font-size: 0.8125rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition:
+    background-color 150ms ease,
+    border-color 150ms ease;
+}
+
+.contentArea :where(button:not([class])):hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.1);
+  border-color: rgba(255, 255, 255, 0.22);
+}
+
+.contentArea :where(button:not([class])):disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
 }
 
 /* Backdrop for mobile drawer */
@@ -497,12 +520,9 @@
     transform: translateX(0);
   }
 
-  .closeDrawerBtn {
-    display: flex;
-  }
-
-  .menuTrigger {
-    display: flex;
+  .sidebarHeader .closeDrawerBtn,
+  .topBarRight .menuTrigger {
+    display: inline-flex;
   }
 
   .backdrop {

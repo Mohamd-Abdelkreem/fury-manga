@@ -1,16 +1,12 @@
 "use client";
 
-import {
-  ArrowDown,
-  ArrowUp,
-  FolderTree,
-  Pencil,
-  Plus,
-  Search,
-} from "lucide-react";
+import { ArrowDown, ArrowUp, FolderTree, Pencil, Plus } from "lucide-react";
 import { useMemo, useRef, useState } from "react";
 import type { AdminCategory, CategoryListQuery } from "@fury/contracts";
 import { useSession } from "@/features/auth/hooks/auth.hooks";
+import { Button } from "@/components/ui/Button/Button";
+import { SearchBar } from "@/components/ui/SearchBar/SearchBar";
+import { SelectMenu } from "@/components/ui/SelectMenu/SelectMenu";
 
 import { SafeAdminContentError } from "../../api/admin-content.api";
 import {
@@ -306,13 +302,14 @@ function ActorCategories() {
             ? "تعذر التحقق من صلاحية إدارة التصنيفات. أعد المحاولة للتحقق من الوصول."
             : adminContentErrorMessage(accessRetryError)}
         </p>
-        <button
-          type="button"
+        <Button
+          variant="secondary"
+          size="md"
           onClick={() => void retryCategoryAccess()}
           disabled={isRetryingAccess}
         >
           {isRetryingAccess ? "جارٍ إعادة التحقق…" : "إعادة التحقق"}
-        </button>
+        </Button>
       </div>
     );
   }
@@ -324,40 +321,35 @@ function ActorCategories() {
   return (
     <div className={styles["container"]}>
       <div className={styles["toolbar"]}>
-        <label className={styles["search"]}>
-          <Search aria-hidden="true" />
-          <span className="sr-only">البحث في التصنيفات</span>
-          <input
-            value={search}
-            onChange={(event) => {
-              setSearch(event.target.value);
-              setPage(1);
-            }}
-            placeholder="ابحث بالاسم أو الرابط…"
-          />
-        </label>
-        <label className={styles["filter"]}>
-          <span>الحالة</span>
-          <select
-            aria-label="تصفية التصنيفات حسب الحالة"
-            value={enabledFilter}
-            onChange={(event) => {
-              setEnabledFilter(event.target.value as typeof enabledFilter);
-              setPage(1);
-            }}
-          >
-            <option value="all">كل الحالات</option>
-            <option value="true">مفعّل</option>
-            <option value="false">معطّل</option>
-          </select>
-        </label>
-        <button
-          type="button"
-          className={styles["primary"]}
-          onClick={openCreate}
+        <SearchBar
+          type="text"
+          label="البحث في التصنيفات"
+          labelPlacement="srOnly"
+          containerClassName={styles["search"]}
+          value={search}
+          onChange={(event) => {
+            setSearch(event.target.value);
+            setPage(1);
+          }}
+          placeholder="ابحث بالاسم أو الرابط…"
+        />
+        <SelectMenu
+          label="الحالة"
+          labelPlacement="inline"
+          aria-label="تصفية التصنيفات حسب الحالة"
+          value={enabledFilter}
+          onChange={(event) => {
+            setEnabledFilter(event.target.value as typeof enabledFilter);
+            setPage(1);
+          }}
         >
+          <option value="all">كل الحالات</option>
+          <option value="true">مفعّل</option>
+          <option value="false">معطّل</option>
+        </SelectMenu>
+        <Button variant="primary" size="md" onClick={openCreate}>
           <Plus aria-hidden="true" /> إنشاء تصنيف
-        </button>
+        </Button>
       </div>
 
       {categories.isFetching && hasData ? (
@@ -377,14 +369,15 @@ function ActorCategories() {
       {categoryCountErrorMessage === null ? null : (
         <div className={styles["statusPanel"]} role="alert">
           <p>تعذر التحقق من حد ترتيب التصنيفات. {categoryCountErrorMessage}</p>
-          <button
-            type="button"
+          <Button
+            variant="secondary"
+            size="sm"
             onClick={() => {
               void globalCategoryCount.refetch();
             }}
           >
             إعادة المحاولة
-          </button>
+          </Button>
         </div>
       )}
       {mutationErrorMessage === null ? null : (
@@ -397,9 +390,13 @@ function ActorCategories() {
         categories.isError ? (
           <div className={styles["statusPanel"]}>
             <p role="alert">{queryErrorMessage}</p>
-            <button type="button" onClick={() => void categories.refetch()}>
+            <Button
+              variant="secondary"
+              size="sm"
+              onClick={() => void categories.refetch()}
+            >
               إعادة المحاولة
-            </button>
+            </Button>
           </div>
         ) : (
           <p className={styles["status"]} role="status" aria-live="polite">
@@ -416,13 +413,9 @@ function ActorCategories() {
               : "أنشئ أول تصنيف ليظهر هنا."}
           </p>
           {!hasFilters ? (
-            <button
-              type="button"
-              className={styles["primary"]}
-              onClick={openCreate}
-            >
+            <Button variant="primary" size="md" onClick={openCreate}>
               <Plus aria-hidden="true" /> إنشاء تصنيف
-            </button>
+            </Button>
           ) : null}
         </div>
       ) : (
@@ -463,8 +456,9 @@ function ActorCategories() {
                       <span>
                         {category.displayPosition.toLocaleString("ar-EG")}
                       </span>
-                      <button
-                        type="button"
+                      <Button
+                        variant="secondary"
+                        size="iconSm"
                         disabled={
                           category.displayPosition <= 1 || isMutationPending
                         }
@@ -474,9 +468,10 @@ function ActorCategories() {
                         aria-label={`رفع ترتيب ${category.displayName}`}
                       >
                         <ArrowUp aria-hidden="true" />
-                      </button>
-                      <button
-                        type="button"
+                      </Button>
+                      <Button
+                        variant="secondary"
+                        size="iconSm"
                         disabled={
                           isMutationPending ||
                           categoryTotal === undefined ||
@@ -489,30 +484,32 @@ function ActorCategories() {
                         aria-label={`خفض ترتيب ${category.displayName}`}
                       >
                         <ArrowDown aria-hidden="true" />
-                      </button>
+                      </Button>
                     </div>
                   </td>
                   <td>{category.worksCount.toLocaleString("ar-EG")}</td>
                   <td>
                     <div className={styles["actions"]}>
-                      <button
-                        type="button"
+                      <Button
+                        variant="secondary"
+                        size="sm"
                         disabled={isMutationPending}
                         onClick={() => {
                           openEdit(category);
                         }}
                       >
                         <Pencil aria-hidden="true" /> تعديل
-                      </button>
-                      <button
-                        type="button"
+                      </Button>
+                      <Button
+                        variant={category.enabled ? "danger" : "success"}
+                        size="sm"
                         disabled={isMutationPending}
                         onClick={() => {
                           requestToggle(category);
                         }}
                       >
                         {category.enabled ? "تعطيل" : "تفعيل"}
-                      </button>
+                      </Button>
                     </div>
                   </td>
                 </tr>

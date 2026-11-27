@@ -1,6 +1,7 @@
 import { Compass, LogOut, X } from "lucide-react";
 import Link from "next/link";
 
+import { Button } from "@/components/ui/Button/Button";
 import { cn } from "@/lib/utils";
 
 import styles from "./workspace-shell.module.css";
@@ -48,6 +49,7 @@ export function WorkspaceSidebar({
         <div className={styles["sidebarHeader"]}>
           <Link
             href="/"
+            dir="ltr"
             className={styles["brandLogo"]}
             aria-label="Fury — الرئيسية"
           >
@@ -55,8 +57,9 @@ export function WorkspaceSidebar({
             <span>URY</span>
           </Link>
           <span className={styles["userBadge"]}>مساحة القارئ</span>
-          <button
-            type="button"
+          <Button
+            variant="ghost"
+            size="iconSm"
             className={styles["closeDrawerBtn"]}
             onClick={() => {
               onClose();
@@ -64,7 +67,7 @@ export function WorkspaceSidebar({
             aria-label="إغلاق القائمة"
           >
             <X size={20} />
-          </button>
+          </Button>
         </div>
 
         {/* User Identity Card */}
@@ -112,15 +115,16 @@ export function WorkspaceSidebar({
 
         {/* Sidebar Footer with Sign out */}
         <div className={styles["sidebarFooter"]}>
-          <button
-            type="button"
-            className={styles["logoutBtn"]}
+          <Button
+            variant="danger"
+            size="md"
+            fullWidth
             onClick={onSignOut}
             disabled={isSigningOut}
           >
             <LogOut size={16} aria-hidden="true" />
             <span>{isSigningOut ? "جارٍ تسجيل الخروج…" : "تسجيل الخروج"}</span>
-          </button>
+          </Button>
         </div>
       </aside>
     </>

@@ -16,10 +16,13 @@ import {
   Eye,
   EyeOff,
   MessageSquare,
-  Search,
   ShieldAlert,
   User,
 } from "lucide-react";
+import { Button } from "@/components/ui/Button/Button";
+import { TextAreaInput } from "@/components/ui/FormInput/FormInput";
+import { SearchBar } from "@/components/ui/SearchBar/SearchBar";
+import { SelectMenu } from "@/components/ui/SelectMenu/SelectMenu";
 import { cn } from "@/lib/utils";
 
 import { CommunityRecovery } from "@/features/community/components/CommunityDiscussion";
@@ -286,30 +289,26 @@ function AdminCommentsQueue({
 
       {/* Search & Filters Controls */}
       <div className={styles["controlsCard"]}>
-        <div className={styles["searchField"]}>
-          <Search className={styles["searchIcon"]} />
-          <input
-            type="text"
-            className={styles["searchInput"]}
-            placeholder="بحث في محتوى التعليق، المستخدم، العمل..."
-            ref={search}
-            aria-invalid={filterError?.field === "body.q"}
-            aria-describedby={
-              filterError?.field === "body.q" ? filterStatusId : undefined
-            }
-            value={searchQuery}
-            disabled={actions.scope === null}
-            maxLength={100}
-            onChange={(e) => {
-              updateFilters({ searchQuery: e.target.value, currentPage: 1 });
-            }}
-            aria-label="بحث في التعليقات"
-          />
-        </div>
+        <SearchBar
+          type="text"
+          containerClassName={styles["searchField"]}
+          placeholder="بحث في محتوى التعليق، المستخدم، العمل..."
+          ref={search}
+          aria-invalid={filterError?.field === "body.q"}
+          aria-describedby={
+            filterError?.field === "body.q" ? filterStatusId : undefined
+          }
+          value={searchQuery}
+          disabled={actions.scope === null}
+          maxLength={100}
+          onChange={(e) => {
+            updateFilters({ searchQuery: e.target.value, currentPage: 1 });
+          }}
+          aria-label="بحث في التعليقات"
+        />
 
         <div className={styles["filtersRow"]}>
-          <select
-            className={styles["filterSelect"]}
+          <SelectMenu
             value={statusFilter}
             aria-invalid={filterError?.field === "body.visibility"}
             aria-describedby={
@@ -329,10 +328,9 @@ function AdminCommentsQueue({
             <option value="author_deleted">
               {ADMIN_COMMENT_STATUS_LABELS.author_deleted}
             </option>
-          </select>
+          </SelectMenu>
 
-          <select
-            className={styles["filterSelect"]}
+          <SelectMenu
             value={reportedFilter}
             aria-invalid={filterError?.field === "body.reported"}
             aria-describedby={
@@ -348,10 +346,9 @@ function AdminCommentsQueue({
           >
             <option value="all">جميع التعليقات</option>
             <option value="reported_only">المبلغ عنها فقط</option>
-          </select>
+          </SelectMenu>
 
-          <select
-            className={styles["filterSelect"]}
+          <SelectMenu
             value={workFilter}
             aria-invalid={workErrorId !== undefined}
             aria-describedby={workErrorId}
@@ -379,7 +376,7 @@ function AdminCommentsQueue({
                 {label}
               </option>
             ))}
-          </select>
+          </SelectMenu>
           <FilterChoicePages
             label="الأعمال"
             page={workChoicePage}
@@ -390,8 +387,7 @@ function AdminCommentsQueue({
           />
           {workFilter !== "all" ? (
             <>
-              <select
-                className={styles["filterSelect"]}
+              <SelectMenu
                 value={chapterFilter}
                 aria-invalid={filterError?.field === "body.chapterId"}
                 aria-describedby={
@@ -428,7 +424,7 @@ function AdminCommentsQueue({
                     {label}
                   </option>
                 ))}
-              </select>
+              </SelectMenu>
               <FilterChoicePages
                 label="الفصول"
                 page={chapterChoicePage}
@@ -442,26 +438,28 @@ function AdminCommentsQueue({
           {choiceFailures.map(({ id, query }) => (
             <p key={id} id={id} role="status">
               {communityFeedback(query.error, "listFilterChoices").message}{" "}
-              <button
-                type="button"
+              <Button
+                variant="secondary"
+                size="xs"
                 disabled={!query.canRefetch || query.isFetching}
                 onClick={() => {
                   void query.refetch();
                 }}
               >
                 إعادة المحاولة
-              </button>
+              </Button>
             </p>
           ))}
 
           {hasActiveFilters && (
-            <button
-              type="button"
+            <Button
+              variant="ghost"
+              size="sm"
               className={styles["resetBtn"]}
               onClick={handleResetFilters}
             >
               إعادة الضبط
-            </button>
+            </Button>
           )}
         </div>
       </div>
@@ -504,14 +502,15 @@ function AdminCommentsQueue({
             {filterError === undefined &&
             queue.canRefetch &&
             (queue.isError || actions.scope === null) ? (
-              <button
-                type="button"
+              <Button
+                variant="secondary"
+                size="sm"
                 onClick={() => {
                   void queue.refetch();
                 }}
               >
                 إعادة المحاولة
-              </button>
+              </Button>
             ) : null}
           </div>
         ) : list.pagination.total === 0 ? (
@@ -527,23 +526,24 @@ function AdminCommentsQueue({
               مصطلحات البحث.
             </div>
             {currentPage > 1 ? (
-              <button
-                type="button"
+              <Button
+                variant="secondary"
+                size="sm"
                 onClick={() => {
                   setCurrentPage(1);
                 }}
               >
                 العودة إلى الصفحة الأولى
-              </button>
+              </Button>
             ) : null}
             {hasActiveFilters && (
-              <button
-                type="button"
-                className={styles["actionBtn"]}
+              <Button
+                variant="secondary"
+                size="sm"
                 onClick={handleResetFilters}
               >
                 مسح التصفية
-              </button>
+              </Button>
             )}
           </div>
         ) : (
@@ -605,8 +605,9 @@ function AdminCommentsQueue({
                               {comment.content}
                             </div>
                             {comment.content.length > 70 && (
-                              <button
-                                type="button"
+                              <Button
+                                variant="ghost"
+                                size="xs"
                                 className={styles["moreBtn"]}
                                 onClick={() => {
                                   setHideSelection(null);
@@ -614,7 +615,7 @@ function AdminCommentsQueue({
                                 }}
                               >
                                 عرض المزيد
-                              </button>
+                              </Button>
                             )}
                           </div>
                         </td>
@@ -666,9 +667,9 @@ function AdminCommentsQueue({
                         {/* Actions */}
                         <td className={styles["td"]}>
                           <div className={styles["actionsCell"]}>
-                            <button
-                              type="button"
-                              className={styles["actionBtn"]}
+                            <Button
+                              variant="secondary"
+                              size="xs"
                               onClick={() => {
                                 setHideSelection(null);
                                 setSelected(comment.id);
@@ -676,16 +677,13 @@ function AdminCommentsQueue({
                               title="عرض التفاصيل"
                             >
                               <span>تفاصيل</span>
-                            </button>
+                            </Button>
 
                             {comment.status ===
                             "author_deleted" ? null : isHidden ? (
-                              <button
-                                type="button"
-                                className={cn(
-                                  styles["actionBtn"],
-                                  styles["actionBtnRestore"],
-                                )}
+                              <Button
+                                variant="success"
+                                size="xs"
                                 onClick={() => {
                                   void actions
                                     .setVisibility(comment.id, {
@@ -715,14 +713,11 @@ function AdminCommentsQueue({
                               >
                                 <Eye size={13} />
                                 <span>استعادة</span>
-                              </button>
+                              </Button>
                             ) : (
-                              <button
-                                type="button"
-                                className={cn(
-                                  styles["actionBtn"],
-                                  styles["actionBtnHide"],
-                                )}
+                              <Button
+                                variant="danger"
+                                size="xs"
                                 onClick={() => {
                                   if (actions.scope !== null)
                                     setHideSelection({
@@ -737,7 +732,7 @@ function AdminCommentsQueue({
                               >
                                 <EyeOff size={13} />
                                 <span>إخفاء</span>
-                              </button>
+                              </Button>
                             )}
                           </div>
                         </td>
@@ -811,25 +806,27 @@ function FilterChoicePages({
 }) {
   if (page === 1 && !next) return null;
   return (
-    <span>
-      <button
-        type="button"
+    <span className={styles["filterChoicePages"]}>
+      <Button
+        variant="secondary"
+        size="xs"
         disabled={page === 1}
         onClick={() => {
           onPage(page - 1);
         }}
       >
         خيارات {label} السابقة
-      </button>
-      <button
-        type="button"
+      </Button>
+      <Button
+        variant="secondary"
+        size="xs"
         disabled={!next}
         onClick={() => {
           onPage(page + 1);
         }}
       >
         خيارات {label} التالية
-      </button>
+      </Button>
     </span>
   );
 }
@@ -968,9 +965,9 @@ function QuickHideComment({
             ؟ سيُحجب عن القراء.
           </p>
           {!unavailable && (!restoring || comment !== undefined) ? (
-            <textarea
+            <TextAreaInput
               ref={reason}
-              className={styles["reasonInput"]}
+              textareaClassName={styles["reasonInput"]}
               placeholder="سبب الإخفاء (اختياري: سب، حرق، إعلان...)"
               aria-label="سبب الإخفاء"
               value={draft.value}
@@ -987,14 +984,15 @@ function QuickHideComment({
           {detail.isError ? (
             <p role="status">
               {communityFeedback(detail.error, "getAdminComment").message}{" "}
-              <button
-                type="button"
+              <Button
+                variant="secondary"
+                size="xs"
                 onClick={() => {
                   void detail.refetch();
                 }}
               >
                 إعادة المحاولة
-              </button>
+              </Button>
             </p>
           ) : current === undefined && !unavailable ? (
             <p role="status">جارٍ تحميل تفاصيل التعليق…</p>
@@ -1024,32 +1022,28 @@ function QuickHideComment({
         </div>
         <div className={styles["modalFooter"]}>
           {needsReview && !disabled ? (
-            <button
-              type="button"
-              className={styles["actionBtn"]}
+            <Button
+              variant="subtle"
+              size="sm"
               onClick={() => {
                 setReviewedVersion(comment.version);
                 setFeedback(null);
               }}
             >
               راجعت أحدث نسخة
-            </button>
+            </Button>
           ) : null}
-          <button
-            type="button"
-            ref={cancel}
-            className={styles["cancelBtn"]}
-            onClick={onClose}
-          >
+          <Button ref={cancel} variant="secondary" size="md" onClick={onClose}>
             إلغاء
-          </button>
-          <button
+          </Button>
+          <Button
             type="submit"
-            className={cn(styles["confirmBtn"], styles["actionBtnHide"])}
+            variant="dangerSolid"
+            size="md"
             disabled={disabled || needsReview}
           >
             إخفاء التعليق
-          </button>
+          </Button>
         </div>
       </form>
     </div>

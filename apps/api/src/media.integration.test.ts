@@ -145,10 +145,12 @@ describe("private media HTTP boundary", () => {
     const listed = await request(app)
       .get("/api/v1/media/assets?scope=mine&mediaClass=user_avatar")
       .set("Authorization", `Bearer ${ownerToken}`);
-    expect(listed.status).toBe(200);
-    expect(mediaAssetListResponseSchema.parse(listed.body).data.items).toEqual([
-      avatar,
-    ]);
+    expect(listed.status).toBe(400);
+    const ownerPreview = await request(app)
+      .get(avatar.contentPath)
+      .set("Authorization", `Bearer ${ownerToken}`);
+    expect(ownerPreview.status).toBe(200);
+    expect(ownerPreview.headers["content-type"]).toBe("image/png");
     for (const token of [otherToken, adminToken]) {
       const metadata = await request(app)
         .get(`/api/v1/media/assets/${avatar.id}`)

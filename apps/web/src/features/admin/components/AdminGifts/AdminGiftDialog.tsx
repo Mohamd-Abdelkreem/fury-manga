@@ -2,6 +2,9 @@
 
 import React, { useState, type SyntheticEvent } from "react";
 import { Sparkles, X } from "lucide-react";
+import { Button } from "@/components/ui/Button/Button";
+import { TextAreaInput, TextInput } from "@/components/ui/FormInput/FormInput";
+import { SelectMenu } from "@/components/ui/SelectMenu/SelectMenu";
 import { cn } from "@/lib/utils";
 import { AdminMediaCandidatePicker } from "@/features/media/components/AdminMediaCandidatePicker";
 import type {
@@ -103,103 +106,78 @@ function GiftFormInner({ gift, onClose, onSave }: InnerFormProps) {
             {isEdit ? `تعديل تصميم: ${gift.name}` : "إضافة تصميم هدية جديد"}
           </h3>
         </div>
-        <button
-          type="button"
+        <Button
+          variant="ghost"
+          size="iconSm"
           onClick={() => {
             onClose();
           }}
-          className={styles["iconBtn"]}
           aria-label="إغلاق"
         >
           <X style={{ width: "1rem", height: "1rem" }} />
-        </button>
+        </Button>
       </div>
 
       <div className={styles["modalBody"]}>
-        <div className={styles["field"]}>
-          <label htmlFor="gift-name" className={styles["label"]}>
-            اسم الهدية
-          </label>
-          <input
-            id="gift-name"
-            type="text"
-            className={styles["input"]}
-            value={name}
-            onChange={(e) => {
-              setName(e.target.value);
-            }}
-            placeholder="مثال: حلقة اللهب أو تاج الكهرمان"
-          />
-          {errors.name && (
-            <span style={{ fontSize: "0.75rem", color: "#ef4444" }}>
-              {errors.name}
-            </span>
-          )}
-        </div>
+        <TextInput
+          id="gift-name"
+          type="text"
+          label="اسم الهدية"
+          value={name}
+          onChange={(e) => {
+            setName(e.target.value);
+          }}
+          placeholder="مثال: حلقة اللهب أو تاج الكهرمان"
+          {...(errors.name !== undefined ? { error: errors.name } : {})}
+        />
 
-        <div className={styles["field"]}>
-          <label htmlFor="gift-desc" className={styles["label"]}>
-            وصف الهدية
-          </label>
-          <textarea
-            id="gift-desc"
-            className={styles["textarea"]}
-            style={{ minHeight: "75px" }}
-            value={description}
-            onChange={(e) => {
-              setDescription(e.target.value);
-            }}
-            placeholder="وصف مختصر لمظهر الهدية وأثرها الجمالي..."
-          />
-          {errors.description && (
-            <span style={{ fontSize: "0.75rem", color: "#ef4444" }}>
-              {errors.description}
-            </span>
-          )}
-        </div>
+        <TextAreaInput
+          id="gift-desc"
+          label="وصف الهدية"
+          style={{ minHeight: "75px" }}
+          value={description}
+          onChange={(e) => {
+            setDescription(e.target.value);
+          }}
+          placeholder="وصف مختصر لمظهر الهدية وأثرها الجمالي..."
+          {...(errors.description !== undefined
+            ? { error: errors.description }
+            : {})}
+        />
 
         <div
           style={{
             display: "grid",
             gridTemplateColumns: "1fr 1fr",
             gap: "1rem",
+            alignItems: "start",
           }}
         >
-          <div className={styles["field"]}>
-            <label htmlFor="gift-type" className={styles["label"]}>
-              نوع الهدية
-            </label>
-            <select
-              id="gift-type"
-              className={styles["select"]}
-              value={type}
-              onChange={(e) => {
-                setType(e.target.value as AdminGiftType);
-              }}
-              disabled={isEdit}
-            >
-              <option value="avatar_frame">إطار صورة شخصية</option>
-              <option value="comment_decoration">زخرفة تعليق</option>
-            </select>
-          </div>
+          <SelectMenu
+            id="gift-type"
+            label="نوع الهدية"
+            value={type}
+            onChange={(e) => {
+              setType(e.target.value as AdminGiftType);
+            }}
+            disabled={isEdit}
+          >
+            <option value="avatar_frame">إطار صورة شخصية</option>
+            <option value="comment_decoration">زخرفة تعليق</option>
+          </SelectMenu>
 
-          <div className={styles["field"]}>
-            <label htmlFor="gift-status" className={styles["label"]}>
-              حالة الهدية
-            </label>
-            <select
-              id="gift-status"
-              className={styles["select"]}
-              value={status}
-              onChange={(e) => {
-                setStatus(e.target.value as AdminGiftStatus);
-              }}
-            >
-              <option value="active">نشطة (متاحة للمنح)</option>
-              <option value="disabled">معطلة مؤقتاً</option>
-              <option value="archived">مؤرشفة</option>
-            </select>
-          </div>
+          <SelectMenu
+            id="gift-status"
+            label="حالة الهدية"
+            value={status}
+            onChange={(e) => {
+              setStatus(e.target.value as AdminGiftStatus);
+            }}
+          >
+            <option value="active">نشطة (متاحة للمنح)</option>
+            <option value="disabled">معطلة مؤقتاً</option>
+            <option value="archived">مؤرشفة</option>
+          </SelectMenu>
         </div>
 
         <div className={styles["field"]}>
@@ -236,59 +214,49 @@ function GiftFormInner({ gift, onClose, onSave }: InnerFormProps) {
                 aria-label={preset.label}
               />
             ))}
-            <input
+            <TextInput
               type="text"
-              className={styles["input"]}
-              style={{
-                width: "100px",
-                minHeight: "2rem",
-                padding: "0.25rem 0.5rem",
-              }}
+              size="sm"
+              style={{ width: "110px" }}
               value={accentColor}
               onChange={(e) => {
                 setAccentColor(e.target.value);
               }}
               placeholder="#hex"
+              aria-label="رمز اللون المميز"
             />
           </div>
         </div>
 
         {type === "comment_decoration" && (
-          <div className={styles["field"]}>
-            <label htmlFor="comment-tone" className={styles["label"]}>
-              نبرة الزخرفة (Tone)
-            </label>
-            <select
-              id="comment-tone"
-              className={styles["select"]}
-              value={tone}
-              onChange={(e) => {
-                setTone(e.target.value as "ember" | "gold" | "midnight");
-              }}
-            >
-              <option value="ember">جمر (Ember - أحمر دافئ)</option>
-              <option value="gold">ذهب (Gold - ذهبي فاخر)</option>
-              <option value="midnight">
-                منتصف الليل (Midnight - فضي داكن)
-              </option>
-            </select>
-          </div>
+          <SelectMenu
+            id="comment-tone"
+            label="نبرة الزخرفة (Tone)"
+            value={tone}
+            onChange={(e) => {
+              setTone(e.target.value as "ember" | "gold" | "midnight");
+            }}
+          >
+            <option value="ember">جمر (Ember - أحمر دافئ)</option>
+            <option value="gold">ذهب (Gold - ذهبي فاخر)</option>
+            <option value="midnight">منتصف الليل (Midnight - فضي داكن)</option>
+          </SelectMenu>
         )}
       </div>
 
       <div className={styles["modalFooter"]}>
-        <button
-          type="button"
+        <Button
+          variant="secondary"
+          size="md"
           onClick={() => {
             onClose();
           }}
-          className={styles["btnSecondary"]}
         >
           إلغاء
-        </button>
-        <button type="submit" className={styles["btnPrimary"]}>
+        </Button>
+        <Button type="submit" variant="primary" size="md">
           {isEdit ? "حفظ التعديلات" : "إنشاء التصميم"}
-        </button>
+        </Button>
       </div>
     </form>
   );

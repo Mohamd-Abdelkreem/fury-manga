@@ -3,6 +3,7 @@
 import { Check, Gift, MessageCircle, UserRound } from "lucide-react";
 import { useState, type CSSProperties } from "react";
 
+import { Button } from "@/components/ui/Button/Button";
 import { FeatureState } from "@/components/ui/FeatureState/FeatureState";
 import {
   AVATAR_FRAMES,
@@ -202,9 +203,9 @@ export function AppearanceSettings({
             أتمنى فقط أن نعرف سبب الرسالة الغامضة في الفصل القادم.
           </p>
           <div className={styles["commentActions"]}>
-            <button type="button" disabled>
+            <Button variant="ghost" size="xs" disabled>
               إعجاب · 24
-            </button>
+            </Button>
           </div>
         </article>
         {decorations.length === 0 ? (

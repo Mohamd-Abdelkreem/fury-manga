@@ -12,9 +12,11 @@ import {
   MessageSquare,
   Plus,
   Power,
-  Search,
   Users,
 } from "lucide-react";
+import { Button } from "@/components/ui/Button/Button";
+import { SearchBar } from "@/components/ui/SearchBar/SearchBar";
+import { SelectMenu } from "@/components/ui/SelectMenu/SelectMenu";
 import { useAdminData } from "../../context/admin-context";
 import {
   ADMIN_GIFT_STATUS_LABELS,
@@ -150,23 +152,19 @@ export function AdminGifts() {
 
       {/* Controls Bar */}
       <div className={styles["controlsCard"]}>
-        <div className={styles["searchField"]}>
-          <Search className={styles["searchIcon"]} />
-          <input
-            type="text"
-            className={styles["searchInput"]}
-            value={search}
-            onChange={(e) => {
-              setSearch(e.target.value);
-            }}
-            placeholder="البحث باسم الهدية أو الوصف..."
-            aria-label="البحث عن هدية"
-          />
-        </div>
+        <SearchBar
+          type="text"
+          containerClassName={styles["searchField"]}
+          value={search}
+          onChange={(e) => {
+            setSearch(e.target.value);
+          }}
+          placeholder="البحث باسم الهدية أو الوصف..."
+          aria-label="البحث عن هدية"
+        />
 
         <div className={styles["filtersRow"]}>
-          <select
-            className={styles["filterSelect"]}
+          <SelectMenu
             value={typeFilter}
             onChange={(e) => {
               setTypeFilter(e.target.value);
@@ -176,10 +174,9 @@ export function AdminGifts() {
             <option value="all">كل الأنواع</option>
             <option value="avatar_frame">إطارات صور شخصية</option>
             <option value="comment_decoration">زخارف تعليقات</option>
-          </select>
+          </SelectMenu>
 
-          <select
-            className={styles["filterSelect"]}
+          <SelectMenu
             value={statusFilter}
             onChange={(e) => {
               setStatusFilter(e.target.value);
@@ -190,18 +187,18 @@ export function AdminGifts() {
             <option value="active">نشطة</option>
             <option value="disabled">معطلة</option>
             <option value="archived">مؤرشفة</option>
-          </select>
+          </SelectMenu>
 
-          <button
-            type="button"
+          <Button
+            variant="primary"
+            size="md"
             onClick={() => {
               setDialogState({ isOpen: true, gift: undefined });
             }}
-            className={styles["btnPrimary"]}
           >
             <Plus style={{ width: "1rem", height: "1rem" }} />
             إضافة تصميم جديد
-          </button>
+          </Button>
         </div>
       </div>
 
@@ -353,36 +350,36 @@ export function AdminGifts() {
                 {/* Footer Actions */}
                 <div className={styles["giftCardFooter"]}>
                   <div className={styles["giftActionsGroup"]}>
-                    <button
-                      type="button"
+                    <Button
+                      variant="secondary"
+                      size="iconSm"
                       onClick={() => {
                         setPreviewGift(g);
                       }}
-                      className={styles["iconBtn"]}
                       title="معاينة حية للمظهر"
                       aria-label={`معاينة ${g.name}`}
                     >
                       <Eye style={{ width: "0.875rem", height: "0.875rem" }} />
-                    </button>
+                    </Button>
 
-                    <button
-                      type="button"
+                    <Button
+                      variant="secondary"
+                      size="iconSm"
                       onClick={() => {
                         setDialogState({ isOpen: true, gift: g });
                       }}
-                      className={styles["iconBtn"]}
                       title="تعديل بيانات التصميم"
                       aria-label={`تعديل ${g.name}`}
                     >
                       <Edit style={{ width: "0.875rem", height: "0.875rem" }} />
-                    </button>
+                    </Button>
 
-                    <button
-                      type="button"
+                    <Button
+                      variant="secondary"
+                      size="iconSm"
                       onClick={() => {
                         handleToggleStatus(g);
                       }}
-                      className={styles["iconBtn"]}
                       title={isActive ? "تعطيل التصميم" : "تفعيل التصميم"}
                       aria-label={`تغيير حالة ${g.name}`}
                     >
@@ -393,7 +390,7 @@ export function AdminGifts() {
                           color: isActive ? "#4ade80" : "#ef4444",
                         }}
                       />
-                    </button>
+                    </Button>
                   </div>
 
                   <Link

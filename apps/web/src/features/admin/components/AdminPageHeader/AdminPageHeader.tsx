@@ -2,6 +2,7 @@ import React from "react";
 import Link from "next/link";
 import type { Route } from "next";
 import type { LucideIcon } from "lucide-react";
+import { Button, ButtonLink } from "@/components/ui/Button/Button";
 import styles from "./AdminPageHeader.module.css";
 
 export interface BreadcrumbItem {
@@ -81,9 +82,10 @@ export function AdminPageHeader({
         <div className={styles["actionsSide"]}>
           {secondaryAction ? (
             secondaryAction.href ? (
-              <Link
+              <ButtonLink
                 href={secondaryAction.href as Route}
-                className={styles["secondaryBtn"]}
+                variant="secondary"
+                size="md"
               >
                 {secondaryAction.icon ? (
                   <secondaryAction.icon
@@ -92,12 +94,12 @@ export function AdminPageHeader({
                   />
                 ) : null}
                 <span>{secondaryAction.label}</span>
-              </Link>
+              </ButtonLink>
             ) : (
-              <button
-                type="button"
+              <Button
+                variant="secondary"
+                size="md"
                 onClick={secondaryAction.onClick}
-                className={styles["secondaryBtn"]}
               >
                 {secondaryAction.icon ? (
                   <secondaryAction.icon
@@ -106,15 +108,16 @@ export function AdminPageHeader({
                   />
                 ) : null}
                 <span>{secondaryAction.label}</span>
-              </button>
+              </Button>
             )
           ) : null}
 
           {primaryAction ? (
             primaryAction.href ? (
-              <Link
+              <ButtonLink
                 href={primaryAction.href as Route}
-                className={styles["primaryBtn"]}
+                variant="primary"
+                size="md"
               >
                 {primaryAction.icon ? (
                   <primaryAction.icon
@@ -123,12 +126,12 @@ export function AdminPageHeader({
                   />
                 ) : null}
                 <span>{primaryAction.label}</span>
-              </Link>
+              </ButtonLink>
             ) : (
-              <button
-                type="button"
+              <Button
+                variant="primary"
+                size="md"
                 onClick={primaryAction.onClick}
-                className={styles["primaryBtn"]}
               >
                 {primaryAction.icon ? (
                   <primaryAction.icon
@@ -137,7 +140,7 @@ export function AdminPageHeader({
                   />
                 ) : null}
                 <span>{primaryAction.label}</span>
-              </button>
+              </Button>
             )
           ) : null}
         </div>

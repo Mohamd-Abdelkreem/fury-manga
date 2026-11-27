@@ -1,15 +1,14 @@
 "use client";
 
 import { MEDIA_SOURCE_BYTE_LIMITS } from "@fury/contracts";
-import { ImagePlus, RotateCcw, UserRound } from "lucide-react";
+import { RotateCcw, UserRound } from "lucide-react";
 import Image from "next/image";
 import { useEffect, useRef, useState, type ChangeEvent } from "react";
 
+import { Button } from "@/components/ui/Button/Button";
+import { FileUploadControl } from "@/components/ui/FileUpload/FileUpload";
 import { useSession } from "@/features/auth/hooks/auth.hooks";
-import {
-  useAvatarMediaCandidate,
-  useOwnAvatarMediaList,
-} from "@/features/media/hooks/media.hooks";
+import { useAvatarMediaCandidate } from "@/features/media/hooks/media.hooks";
 
 import styles from "./AvatarPicker.module.css";
 
@@ -42,7 +41,6 @@ const mediaErrorMessage = (code: string | null): string | null => {
 export function AvatarPicker() {
   const user = useSession().data?.user ?? null;
   const candidate = useAvatarMediaCandidate();
-  const list = useOwnAvatarMediaList();
   const [fileName, setFileName] = useState<string | null>(null);
   const [localError, setLocalError] = useState<string | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -52,7 +50,6 @@ export function AvatarPicker() {
     candidate.state.phase === "uploading" ||
     candidate.state.phase === "processing" ||
     candidate.state.phase === "pending";
-  const savedCandidates = list.data?.items ?? [];
   const previewUrl = candidate.state.previewUrl;
   const error = !candidate.available
     ? "يلزم حساب نشط وموثق لرفع صورة الحساب."
@@ -104,7 +101,7 @@ export function AvatarPicker() {
       case "pending":
         return "لم تصل نتيجة نهائية بعد. الصورة غير محفوظة حاليًا.";
       case "accepted":
-        return "تم حفظ الصورة كمرشح خاص. لم تُحدد بعد كصورة الحساب.";
+        return "تم رفع الصورة للمعاينة. تعيينها كصورة للحساب غير متاح حاليًا.";
       case "error":
         return "لم تُحفظ الصورة الجديدة.";
       default:
@@ -129,7 +126,7 @@ export function AvatarPicker() {
             alt={
               candidate.state.previewKind === "temporary"
                 ? "معاينة مؤقتة لصورة الحساب"
-                : "معاينة مرشح صورة الحساب المحفوظ"
+                : "معاينة الصورة المرفوعة"
             }
             fill
             unoptimized
@@ -141,67 +138,63 @@ export function AvatarPicker() {
         <div>
           <p className="eyebrow">صورة الحساب</p>
           <h3 id="avatar-picker-title">صورة الحساب</h3>
-          <p>ارفع صورة خاصة لمعاينتها قبل اختيارها ضمن إعدادات المظهر.</p>
+          <p>ارفع صورة خاصة لمعاينتها هنا.</p>
         </div>
         <div className={styles["actions"]}>
-          <label
-            className="button button--small"
-            htmlFor="avatar-upload"
-            aria-disabled={!candidate.available || busy}
-          >
-            <ImagePlus aria-hidden="true" />
-            اختيار صورة
-          </label>
-          <input
-            ref={inputRef}
-            className="sr-only"
-            id="avatar-upload"
-            type="file"
+          <FileUploadControl
+            inputId="avatar-upload"
+            inputRef={inputRef}
+            label="اختيار صورة"
             accept="image/jpeg,image/png,image/webp"
-            aria-describedby="avatar-upload-hint avatar-upload-status"
+            ariaDescribedBy="avatar-upload-hint avatar-upload-status"
             disabled={!candidate.available || busy}
             onChange={chooseAvatar}
+            variant="button"
+            secondaryActions={
+              <>
+                <Button
+                  variant="secondary"
+                  size="md"
+                  onClick={resetAvatar}
+                  disabled={previewUrl === null || busy}
+                >
+                  <RotateCcw aria-hidden="true" />
+                  إزالة الصورة المختارة
+                </Button>
+                {candidate.state.phase === "pending" ? (
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    onClick={() => void candidate.checkAttempt()}
+                  >
+                    التحقق من نتيجة الرفع
+                  </Button>
+                ) : null}
+                {candidate.state.phase === "error" &&
+                candidate.state.retryMode !== null ? (
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    onClick={() => void candidate.retry()}
+                  >
+                    {candidate.state.retryMode === "check_attempt"
+                      ? "التحقق من المحاولة مجددًا"
+                      : "إعادة رفع الصورة المختارة"}
+                  </Button>
+                ) : null}
+                {candidate.state.phase === "uploading" ||
+                candidate.state.phase === "processing" ? (
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    onClick={candidate.cancel}
+                  >
+                    إلغاء الرفع
+                  </Button>
+                ) : null}
+              </>
+            }
           />
-          <button
-            className="button button--small button--ghost"
-            type="button"
-            onClick={resetAvatar}
-            disabled={previewUrl === null || busy}
-          >
-            <RotateCcw aria-hidden="true" />
-            إزالة الصورة المختارة
-          </button>
-          {candidate.state.phase === "pending" ? (
-            <button
-              className="button button--small button--ghost"
-              type="button"
-              onClick={() => void candidate.checkAttempt()}
-            >
-              التحقق من نتيجة الرفع
-            </button>
-          ) : null}
-          {candidate.state.phase === "error" &&
-          candidate.state.retryMode !== null ? (
-            <button
-              className="button button--small button--ghost"
-              type="button"
-              onClick={() => void candidate.retry()}
-            >
-              {candidate.state.retryMode === "check_attempt"
-                ? "التحقق من المحاولة مجددًا"
-                : "إعادة رفع الصورة المختارة"}
-            </button>
-          ) : null}
-          {candidate.state.phase === "uploading" ||
-          candidate.state.phase === "processing" ? (
-            <button
-              className="button button--small button--ghost"
-              type="button"
-              onClick={candidate.cancel}
-            >
-              إلغاء الرفع
-            </button>
-          ) : null}
         </div>
         <small id="avatar-upload-hint">
           JPG أو PNG أو WebP، بحد أقصى 4 ميجابايت.
@@ -227,41 +220,6 @@ export function AvatarPicker() {
             {error}
           </p>
         )}
-        <section aria-label="مرشحات صورة الحساب المحفوظة">
-          <h4>مرشحات محفوظة</h4>
-          {list.isPending ? <p role="status">جارٍ تحميل المرشحات…</p> : null}
-          {list.isError ? (
-            <div role="alert">
-              <p>تعذر تحميل مرشحات صورة الحساب.</p>
-              <button type="button" onClick={() => void list.refetch()}>
-                إعادة المحاولة
-              </button>
-            </div>
-          ) : null}
-          {!list.isPending && !list.isError && savedCandidates.length === 0 ? (
-            <p>لا توجد مرشحات محفوظة.</p>
-          ) : null}
-          {savedCandidates.length > 0 ? (
-            <ul>
-              {savedCandidates.map((asset) => (
-                <li key={asset.id}>
-                  <span dir="ltr">
-                    {asset.width} × {asset.height}
-                  </span>{" "}
-                  <button
-                    type="button"
-                    onClick={() => void candidate.load(asset.id)}
-                  >
-                    معاينة المرشح
-                  </button>
-                </li>
-              ))}
-            </ul>
-          ) : null}
-          {list.isFetching && !list.isPending ? (
-            <p role="status">جارٍ تحديث المرشحات…</p>
-          ) : null}
-        </section>
       </div>
     </section>
   );

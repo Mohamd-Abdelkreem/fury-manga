@@ -3,13 +3,14 @@ import {
   ImageIcon,
   LayoutGrid,
   List,
-  Search,
   SlidersHorizontal,
   X,
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 
-import { cn } from "@/lib/utils";
+import { Button } from "@/components/ui/Button/Button";
+import { SearchBar } from "@/components/ui/SearchBar/SearchBar";
+import { SelectMenu } from "@/components/ui/SelectMenu/SelectMenu";
 import type {
   ContentTypeFilter,
   SortOption,
@@ -92,56 +93,36 @@ export function LibraryToolbar({
           {refreshState === "failed" ? (
             <>
               <p role="status">{libraryCopy.backgroundFailure.message}</p>
-              <button
-                type="button"
-                className={styles["resetQuickBtn"]}
-                onClick={onRetryRefresh}
-              >
+              <Button variant="subtle" size="xs" onClick={onRetryRefresh}>
                 {libraryCopy.error.retry}
-              </button>
+              </Button>
             </>
           ) : null}
           {hasActiveFilters && (
-            <button
-              type="button"
-              className={styles["resetQuickBtn"]}
-              onClick={onResetFilters}
-            >
+            <Button variant="subtle" size="xs" onClick={onResetFilters}>
               <X aria-hidden="true" />
               إعادة تعيين الفلاتر
-            </button>
+            </Button>
           )}
         </div>
       </div>
 
       <div className={styles["toolbarControls"]}>
-        <label className={styles["searchField"]}>
-          <span>ابحث داخل المكتبة</span>
-          <span className={styles["searchWrap"]}>
-            <Search aria-hidden="true" />
-            <input
-              type="search"
-              value={query}
-              maxLength={LIBRARY_SEARCH_MAX_LENGTH}
-              onChange={(event) => {
-                onQueryChange(event.target.value);
-              }}
-              placeholder="اكتب عنوان العمل"
-            />
-            {query.length > 0 && (
-              <button
-                type="button"
-                className={styles["clearSearchBtn"]}
-                aria-label="مسح حقل البحث"
-                onClick={() => {
-                  onQueryChange("");
-                }}
-              >
-                <X aria-hidden="true" />
-              </button>
-            )}
-          </span>
-        </label>
+        <SearchBar
+          type="search"
+          label="ابحث داخل المكتبة"
+          value={query}
+          maxLength={LIBRARY_SEARCH_MAX_LENGTH}
+          onChange={(event) => {
+            onQueryChange(event.target.value);
+          }}
+          onClear={() => {
+            onQueryChange("");
+          }}
+          clearAriaLabel="مسح حقل البحث"
+          placeholder="اكتب عنوان العمل"
+          containerClassName={styles["searchField"]}
+        />
 
         <div
           className={styles["filters"]}
@@ -151,9 +132,11 @@ export function LibraryToolbar({
           {CONTENT_TYPE_OPTIONS.map((option) => {
             const Icon = option.icon;
             return (
-              <button
+              <Button
                 key={option.value}
-                type="button"
+                variant={contentType === option.value ? "subtle" : "secondary"}
+                size="md"
+                active={contentType === option.value}
                 aria-pressed={contentType === option.value}
                 onClick={() => {
                   onContentTypeChange(option.value);
@@ -161,7 +144,7 @@ export function LibraryToolbar({
               >
                 {Icon === undefined ? null : <Icon aria-hidden="true" />}
                 {option.label}
-              </button>
+              </Button>
             );
           })}
         </div>
@@ -169,41 +152,40 @@ export function LibraryToolbar({
 
       <div className={styles["secondaryControls"]}>
         <div className={styles["selectorsGroup"]}>
-          <label className={styles["selectField"]}>
-            <span>
-              <SlidersHorizontal aria-hidden="true" /> حالة العمل:
-            </span>
-            <select
-              value={statusFilter}
-              onChange={(e) => {
-                onStatusFilterChange(e.target.value as StatusFilter);
-              }}
-              aria-label="تصفية بحسب حالة العمل"
-            >
-              <option value="all">جميع الحالات</option>
-              <option value="ongoing">مستمر</option>
-              <option value="completed">مكتمل</option>
-              <option value="hiatus">متوقف مؤقتًا</option>
-              <option value="cancelled">ملغى</option>
-              <option value="unavailable">غير متاح حاليًا</option>
-            </select>
-          </label>
+          <SelectMenu
+            label="حالة العمل:"
+            labelPlacement="inline"
+            labelIcon={<SlidersHorizontal aria-hidden="true" />}
+            size="sm"
+            value={statusFilter}
+            onChange={(e) => {
+              onStatusFilterChange(e.target.value as StatusFilter);
+            }}
+            aria-label="تصفية بحسب حالة العمل"
+          >
+            <option value="all">جميع الحالات</option>
+            <option value="ongoing">مستمر</option>
+            <option value="completed">مكتمل</option>
+            <option value="hiatus">متوقف مؤقتًا</option>
+            <option value="cancelled">ملغى</option>
+            <option value="unavailable">غير متاح حاليًا</option>
+          </SelectMenu>
 
-          <label className={styles["selectField"]}>
-            <span>الترتيب:</span>
-            <select
-              value={sortOption}
-              onChange={(e) => {
-                onSortChange(e.target.value as SortOption);
-              }}
-              aria-label="ترتيب الأعمال"
-            >
-              <option value="default">الافتراضي</option>
-              <option value="title-asc">العنوان (أ - ي)</option>
-              <option value="title-desc">العنوان (ي - أ)</option>
-              <option value="status">بحسب الحالة</option>
-            </select>
-          </label>
+          <SelectMenu
+            label="الترتيب:"
+            labelPlacement="inline"
+            size="sm"
+            value={sortOption}
+            onChange={(e) => {
+              onSortChange(e.target.value as SortOption);
+            }}
+            aria-label="ترتيب الأعمال"
+          >
+            <option value="default">الافتراضي</option>
+            <option value="title-asc">العنوان (أ - ي)</option>
+            <option value="title-desc">العنوان (ي - أ)</option>
+            <option value="status">بحسب الحالة</option>
+          </SelectMenu>
         </div>
 
         <div
@@ -211,28 +193,30 @@ export function LibraryToolbar({
           role="group"
           aria-label="طريقة العرض"
         >
-          <button
-            type="button"
+          <Button
+            variant={viewMode === "grid" ? "subtle" : "secondary"}
+            size="iconSm"
+            active={viewMode === "grid"}
             aria-pressed={viewMode === "grid"}
             aria-label="عرض شبكي"
             onClick={() => {
               onViewModeChange("grid");
             }}
-            className={cn(viewMode === "grid" && styles["activeMode"])}
           >
             <LayoutGrid aria-hidden="true" />
-          </button>
-          <button
-            type="button"
+          </Button>
+          <Button
+            variant={viewMode === "list" ? "subtle" : "secondary"}
+            size="iconSm"
+            active={viewMode === "list"}
             aria-pressed={viewMode === "list"}
             aria-label="عرض قائمة"
             onClick={() => {
               onViewModeChange("list");
             }}
-            className={cn(viewMode === "list" && styles["activeMode"])}
           >
             <List aria-hidden="true" />
-          </button>
+          </Button>
         </div>
       </div>
     </section>

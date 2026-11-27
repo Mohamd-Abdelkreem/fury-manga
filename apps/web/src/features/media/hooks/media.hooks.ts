@@ -46,16 +46,6 @@ export const useAdminMediaList = (mediaClass: AdminClass, page = 1) => {
   });
 };
 
-export const useOwnAvatarMediaList = (page = 1) => {
-  const actorId = useOwnerActor();
-  return useQuery({
-    queryKey: mediaKeys.list(actorId ?? "anonymous", "user_avatar", page),
-    queryFn: () => mediaApi.listMine(page),
-    enabled: actorId !== null,
-    retry: false,
-  });
-};
-
 export const useAdminMediaAttempt = (attemptId: string | null) => {
   const actorId = useAdminActor();
   return useQuery({

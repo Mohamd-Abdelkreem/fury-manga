@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
 
 import { SessionLoader } from "@/components/auth/session-loader";
+import { Button } from "@/components/ui/Button/Button";
 import { useLogout, useSession } from "@/features/auth/hooks/auth.hooks";
 import { replaceWithLogin } from "@/features/auth/utils/session-navigation";
 import { getApiError } from "@/services/api/api-client";
@@ -89,8 +90,9 @@ export function WorkspaceShell({
         {/* Top Bar */}
         <header className={styles["topBar"]}>
           <div className={styles["topBarRight"]}>
-            <button
-              type="button"
+            <Button
+              variant="secondary"
+              size="icon"
               className={styles["menuTrigger"]}
               onClick={() => {
                 setMobileDrawerOpen(true);
@@ -98,7 +100,7 @@ export function WorkspaceShell({
               aria-label="فتح القائمة الجانبية"
             >
               <Menu size={20} />
-            </button>
+            </Button>
             <h1 className={styles["topBarTitle"]}>{pageTitle}</h1>
           </div>
 

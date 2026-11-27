@@ -9,6 +9,7 @@ import {
 import type { Route } from "next";
 import Link from "next/link";
 
+import { Button, ButtonLink } from "@/components/ui/Button/Button";
 import { PublicWorkImage } from "@/features/public-catalog/components/PublicWorkImage";
 import { cn } from "@/lib/utils";
 
@@ -124,22 +125,23 @@ export function LibraryCard({ work, viewMode, onRemoved }: LibraryCardProps) {
 
         <div className={styles["actions"]}>
           {unavailable ? (
-            <button type="button" disabled className={styles["primaryAction"]}>
+            <Button variant="secondary" size="sm" disabled>
               <BookOpen aria-hidden="true" />
               القراءة غير متاحة
-            </button>
+            </Button>
           ) : (
-            <Link
-              className={styles["secondaryAction"]}
+            <ButtonLink
+              variant="secondary"
+              size="sm"
               href={`/story/${work.slug ?? ""}` as Route}
             >
               <ArrowUpLeft aria-hidden="true" />
               التفاصيل
-            </Link>
+            </ButtonLink>
           )}
-          <button
-            type="button"
-            className={styles["removeAction"]}
+          <Button
+            variant="danger"
+            size="sm"
             aria-label={`إزالة ${title} من المكتبة`}
             disabled={removal.state.pending || !canRemove}
             onClick={() => {
@@ -149,7 +151,7 @@ export function LibraryCard({ work, viewMode, onRemoved }: LibraryCardProps) {
           >
             <BookmarkMinus aria-hidden="true" />
             إزالة
-          </button>
+          </Button>
           {removal.state.outcome !== null &&
           removal.state.outcome !== "confirmed" &&
           removal.state.message !== null ? (
@@ -161,16 +163,16 @@ export function LibraryCard({ work, viewMode, onRemoved }: LibraryCardProps) {
             </p>
           ) : null}
           {removal.state.recovery ? (
-            <button
-              type="button"
-              className={styles["removeAction"]}
+            <Button
+              variant="secondary"
+              size="xs"
               disabled={removal.state.pending}
               onClick={() => {
                 void removal.retry();
               }}
             >
               {libraryCopy.uncertain.retry}
-            </button>
+            </Button>
           ) : null}
         </div>
       </div>

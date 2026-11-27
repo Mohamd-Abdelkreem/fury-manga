@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import type { Route } from "next";
 import {
   Archive,
@@ -10,7 +9,6 @@ import {
   EyeOff,
   Plus,
   RotateCcw,
-  Search,
 } from "lucide-react";
 import { useMemo, useState } from "react";
 import type {
@@ -21,6 +19,9 @@ import type {
   WorkType,
 } from "@fury/contracts";
 
+import { Button, ButtonLink } from "@/components/ui/Button/Button";
+import { SearchBar } from "@/components/ui/SearchBar/SearchBar";
+import { SelectMenu } from "@/components/ui/SelectMenu/SelectMenu";
 import {
   useAdminWorkList,
   useTransitionAdminWork,
@@ -113,116 +114,95 @@ export function AdminWorks() {
       />
       <section aria-label="أدوات تصفية الأعمال" className={styles["toolbar"]}>
         <div className={styles["searchAndSortRow"]}>
-          <div className={styles["searchBox"]}>
-            <Search className={styles["searchIcon"]} aria-hidden="true" />
-            <input
-              type="search"
-              className={styles["searchInput"]}
-              value={search}
-              maxLength={200}
-              placeholder="ابحث بالعنوان أو العنوان البديل"
-              aria-label="البحث عن عمل"
-              onChange={(event) => {
-                setSearch(event.target.value);
-                setPage(1);
-              }}
-            />
-          </div>
-          <div className={styles["filterGroup"]}>
-            <label htmlFor="work-sort" className={styles["filterLabel"]}>
-              الترتيب:
-            </label>
-            <select
-              id="work-sort"
-              className={styles["filterSelect"]}
-              value={sort}
-              onChange={(event) => {
-                setSort(event.target.value as AdminWorkListQuery["sort"]);
-                setPage(1);
-              }}
-            >
-              <option value="updated">الأحدث تحديثًا</option>
-              <option value="oldest">الأقدم تاريخًا</option>
-              <option value="title">أبجديًا بالعنوان</option>
-              <option value="chapters">الأكثر فصولًا</option>
-            </select>
-          </div>
+          <SearchBar
+            type="search"
+            containerClassName={styles["searchBox"]}
+            value={search}
+            maxLength={200}
+            placeholder="ابحث بالعنوان أو العنوان البديل"
+            aria-label="البحث عن عمل"
+            onChange={(event) => {
+              setSearch(event.target.value);
+              setPage(1);
+            }}
+          />
+          <SelectMenu
+            id="work-sort"
+            label="الترتيب:"
+            labelPlacement="inline"
+            value={sort}
+            onChange={(event) => {
+              setSort(event.target.value as AdminWorkListQuery["sort"]);
+              setPage(1);
+            }}
+          >
+            <option value="updated">الأحدث تحديثًا</option>
+            <option value="oldest">الأقدم تاريخًا</option>
+            <option value="title">أبجديًا بالعنوان</option>
+            <option value="chapters">الأكثر فصولًا</option>
+          </SelectMenu>
         </div>
         <div className={styles["filtersRow"]}>
-          <div className={styles["filterGroup"]}>
-            <label htmlFor="work-type" className={styles["filterLabel"]}>
-              نوع العمل:
-            </label>
-            <select
-              id="work-type"
-              className={styles["filterSelect"]}
-              value={type}
-              onChange={(event) => {
-                setType(event.target.value as Filter<WorkType>);
-                setPage(1);
-              }}
-            >
-              <option value="all">كل الأنواع</option>
-              <option value="manga">مانغا</option>
-              <option value="manhwa">مانهوا</option>
-              <option value="manhua">مانهوا صينية</option>
-              <option value="comics">كوميكس</option>
-              <option value="novel">رواية</option>
-              <option value="text-story">قصة نصية</option>
-            </select>
-          </div>
-          <div className={styles["filterGroup"]}>
-            <label htmlFor="story-status" className={styles["filterLabel"]}>
-              حالة القصة:
-            </label>
-            <select
-              id="story-status"
-              className={styles["filterSelect"]}
-              value={storyStatus}
-              onChange={(event) => {
-                setStoryStatus(event.target.value as Filter<StoryStatus>);
-                setPage(1);
-              }}
-            >
-              <option value="all">كل الحالات</option>
-              <option value="ongoing">مستمرة</option>
-              <option value="completed">مكتملة</option>
-              <option value="hiatus">متوقفة مؤقتًا</option>
-              <option value="cancelled">ملغاة</option>
-            </select>
-          </div>
-          <div className={styles["filterGroup"]}>
-            <label
-              htmlFor="publication-status"
-              className={styles["filterLabel"]}
-            >
-              حالة النشر:
-            </label>
-            <select
-              id="publication-status"
-              className={styles["filterSelect"]}
-              value={publicationStatus}
-              onChange={(event) => {
-                setPublicationStatus(
-                  event.target.value as Filter<PublicationStatus>,
-                );
-                setPage(1);
-              }}
-            >
-              <option value="all">الكل</option>
-              <option value="published">منشور</option>
-              <option value="draft">مسودة</option>
-              <option value="archived">مؤرشف</option>
-            </select>
-          </div>
+          <SelectMenu
+            id="work-type"
+            label="نوع العمل:"
+            labelPlacement="inline"
+            value={type}
+            onChange={(event) => {
+              setType(event.target.value as Filter<WorkType>);
+              setPage(1);
+            }}
+          >
+            <option value="all">كل الأنواع</option>
+            <option value="manga">مانغا</option>
+            <option value="manhwa">مانهوا</option>
+            <option value="manhua">مانهوا صينية</option>
+            <option value="comics">كوميكس</option>
+            <option value="novel">رواية</option>
+            <option value="text-story">قصة نصية</option>
+          </SelectMenu>
+          <SelectMenu
+            id="story-status"
+            label="حالة القصة:"
+            labelPlacement="inline"
+            value={storyStatus}
+            onChange={(event) => {
+              setStoryStatus(event.target.value as Filter<StoryStatus>);
+              setPage(1);
+            }}
+          >
+            <option value="all">كل الحالات</option>
+            <option value="ongoing">مستمرة</option>
+            <option value="completed">مكتملة</option>
+            <option value="hiatus">متوقفة مؤقتًا</option>
+            <option value="cancelled">ملغاة</option>
+          </SelectMenu>
+          <SelectMenu
+            id="publication-status"
+            label="حالة النشر:"
+            labelPlacement="inline"
+            value={publicationStatus}
+            onChange={(event) => {
+              setPublicationStatus(
+                event.target.value as Filter<PublicationStatus>,
+              );
+              setPage(1);
+            }}
+          >
+            <option value="all">الكل</option>
+            <option value="published">منشور</option>
+            <option value="draft">مسودة</option>
+            <option value="archived">مؤرشف</option>
+          </SelectMenu>
           {hasFilters && (
-            <button
-              type="button"
+            <Button
+              variant="ghost"
+              size="md"
               className={styles["resetBtn"]}
               onClick={resetFilters}
             >
               إعادة ضبط التصفية
-            </button>
+            </Button>
           )}
         </div>
       </section>
@@ -233,18 +213,26 @@ export function AdminWorks() {
       ) : works.denied ? (
         <section role="alert">
           <p>تعذّر التحقق من صلاحية الإدارة.</p>
-          <button type="button" onClick={() => void works.retryAccess()}>
+          <Button
+            variant="secondary"
+            size="sm"
+            onClick={() => void works.retryAccess()}
+          >
             إعادة التحقق
-          </button>
+          </Button>
         </section>
       ) : works.isPending ? (
         <p role="status">جارٍ تحميل الأعمال المحفوظة…</p>
       ) : works.isError && works.data === undefined ? (
         <section role="alert">
           <p>{adminWorkErrorMessage(works.error)}</p>
-          <button type="button" onClick={() => void works.refetch()}>
+          <Button
+            variant="secondary"
+            size="sm"
+            onClick={() => void works.refetch()}
+          >
             إعادة المحاولة
-          </button>
+          </Button>
         </section>
       ) : (
         <div className={styles["tableCard"]}>
@@ -254,9 +242,13 @@ export function AdminWorks() {
           {works.isError && (
             <div role="alert">
               <p>تعذّر تحديث النتائج. المعروض آخر بيانات مؤكدة.</p>
-              <button type="button" onClick={() => void works.refetch()}>
+              <Button
+                variant="secondary"
+                size="sm"
+                onClick={() => void works.refetch()}
+              >
                 إعادة المحاولة
-              </button>
+              </Button>
             </div>
           )}
           {works.data.items.length === 0 ? (
@@ -271,13 +263,9 @@ export function AdminWorks() {
                   : "أنشئ أول عمل لتظهر بياناته المحفوظة هنا."}
               </p>
               {hasFilters && (
-                <button
-                  type="button"
-                  className="button button--small"
-                  onClick={resetFilters}
-                >
+                <Button variant="secondary" size="sm" onClick={resetFilters}>
                   إعادة تعيين البحث والتصفية
-                </button>
+                </Button>
               )}
             </div>
           ) : (
@@ -341,60 +329,61 @@ export function AdminWorks() {
                       </td>
                       <td className={styles["td"]}>
                         <div className={styles["rowActions"]}>
-                          <Link
+                          <ButtonLink
                             href={`/admin/works/${work.id}/edit` as Route}
-                            className={styles["iconActionBtn"]}
+                            variant="secondary"
+                            size="iconSm"
                             aria-label={`فتح بيانات ${work.title}`}
                             title="فتح العمل المحفوظ"
                           >
                             <Edit size={16} aria-hidden="true" />
-                          </Link>
+                          </ButtonLink>
                           {work.publicationStatus === "published" && (
-                            <button
-                              type="button"
-                              className={styles["iconActionBtn"]}
+                            <Button
+                              variant="secondary"
+                              size="iconSm"
                               aria-label={`إلغاء نشر ${work.title}`}
                               onClick={() => {
                                 setAction({ work, targetState: "draft" });
                               }}
                             >
                               <EyeOff size={16} aria-hidden="true" />
-                            </button>
+                            </Button>
                           )}
                           {work.publicationStatus === "draft" && (
-                            <button
-                              type="button"
-                              className={styles["iconActionBtn"]}
+                            <Button
+                              variant="secondary"
+                              size="iconSm"
                               aria-label={`نشر ${work.title}`}
                               onClick={() => {
                                 setAction({ work, targetState: "published" });
                               }}
                             >
                               <Eye size={16} aria-hidden="true" />
-                            </button>
+                            </Button>
                           )}
                           {work.publicationStatus !== "archived" ? (
-                            <button
-                              type="button"
-                              className={styles["iconActionBtn"]}
+                            <Button
+                              variant="secondary"
+                              size="iconSm"
                               aria-label={`أرشفة ${work.title}`}
                               onClick={() => {
                                 setAction({ work, targetState: "archived" });
                               }}
                             >
                               <Archive size={16} aria-hidden="true" />
-                            </button>
+                            </Button>
                           ) : (
-                            <button
-                              type="button"
-                              className={styles["iconActionBtn"]}
+                            <Button
+                              variant="secondary"
+                              size="iconSm"
                               aria-label={`استعادة ${work.title}`}
                               onClick={() => {
                                 setAction({ work, targetState: "draft" });
                               }}
                             >
                               <RotateCcw size={16} aria-hidden="true" />
-                            </button>
+                            </Button>
                           )}
                         </div>
                       </td>
@@ -419,15 +408,16 @@ export function AdminWorks() {
       {actionError !== null && (
         <div role="alert">
           <p>{adminWorkErrorMessage(actionError)}</p>
-          <button
-            type="button"
+          <Button
+            variant="secondary"
+            size="sm"
             onClick={() => {
               setActionError(null);
               void works.refetch();
             }}
           >
             تحديث القائمة
-          </button>
+          </Button>
         </div>
       )}
       <AdminConfirmDialog

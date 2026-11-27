@@ -40,26 +40,13 @@ export class MediaController {
   };
 
   list = async (request: Request, response: Response): Promise<Response> => {
-    const actorUserId = this.actorId(request);
     const query = mediaListQuerySchema.parse(request.query);
-    let listed;
-    if (query.scope === "mine") {
-      listed = await this.service.listMine(
-        actorUserId,
-        query.page,
-        query.limit,
-      );
-    } else {
-      if (query.mediaClass === "user_avatar") {
-        throw new AppError("Media scope is unavailable.", 403, "FORBIDDEN");
-      }
-      listed = await this.service.listAdmin(
-        actorUserId,
-        query.page,
-        query.limit,
-        query.mediaClass,
-      );
-    }
+    const listed = await this.service.listAdmin(
+      this.actorId(request),
+      query.page,
+      query.limit,
+      query.mediaClass,
+    );
     return ResponseHelper.ok(
       response,
       listed,

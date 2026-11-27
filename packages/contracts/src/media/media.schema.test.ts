@@ -140,7 +140,9 @@ describe("private media wire contracts", () => {
       { scope: "admin", limit: "101" },
       { scope: "admin", page: "0" },
       { scope: "admin", ownerUserId: asset.id },
-      { scope: "mine", mediaClass: "work_cover" },
+      { scope: "mine" },
+      { scope: "mine", mediaClass: "user_avatar" },
+      { scope: "admin", mediaClass: "user_avatar" },
       { scope: "admin", mediaClass: null },
       { scope: "admin", mediaClass: "" },
       { scope: "admin", page: "100001" },
@@ -168,22 +170,6 @@ describe("private media wire contracts", () => {
         path: "/api/v1/media/assets",
       }).success,
     ).toBe(true);
-  });
-
-  it("accepts only owner-avatar filters for mine scope", () => {
-    expect(mediaListQuerySchema.parse({ scope: "mine" })).toMatchObject({
-      scope: "mine",
-    });
-    expect(
-      mediaListQuerySchema.parse({ scope: "mine", mediaClass: "user_avatar" }),
-    ).toMatchObject({ scope: "mine", mediaClass: "user_avatar" });
-    for (const query of [
-      { scope: "mine", mediaClass: "avatar_frame" },
-      { scope: "mine", mediaClass: "user_avatar", ownerUserId: asset.id },
-      { scope: "admin", mediaClass: "user_avatar" },
-    ]) {
-      expect(mediaListQuerySchema.safeParse(query).success).toBe(false);
-    }
   });
 
   it("keeps avatar and removal projections private and strict", () => {

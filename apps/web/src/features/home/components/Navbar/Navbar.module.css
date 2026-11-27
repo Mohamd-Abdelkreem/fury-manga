@@ -47,6 +47,8 @@
 .logoText {
   display: flex;
   align-items: center;
+  direction: ltr;
+  unicode-bidi: isolate;
   user-select: none;
   color: var(--foreground);
   font-family: "Cairo Play", "Cairo", sans-serif;

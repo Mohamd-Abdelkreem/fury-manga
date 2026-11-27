@@ -1,12 +1,12 @@
 .section {
   display: grid;
-  gap: 1.1rem;
+  gap: 1.25rem;
   scroll-margin-top: 5.5rem;
-  border: 1px solid var(--border);
-  border-radius: 0.8rem;
-  padding: clamp(1rem, 3vw, 1.5rem);
-  background: rgba(18, 18, 18, 0.76);
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 0.875rem;
+  padding: 1.25rem;
+  background: rgba(22, 22, 22, 0.8);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.2);
 }
 
 .heading {
@@ -14,8 +14,15 @@
   align-items: flex-start;
   justify-content: space-between;
   gap: 1rem;
-  border-bottom: 1px solid var(--border);
-  padding-bottom: 0.9rem;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+  padding-bottom: 0.75rem;
+}
+
+.heading :global(.eyebrow) {
+  margin: 0 0 0.25rem;
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.09em;
 }
 
 .heading h2,
@@ -24,22 +31,24 @@
 }
 
 .heading h2 {
-  font-size: 1.2rem;
+  color: #ffffff;
+  font-size: 1.0625rem;
+  font-weight: 700;
 }
 
 .heading p:last-child {
   max-width: 46rem;
-  margin-top: 0.5rem;
-  color: var(--muted-foreground);
-  font-size: 0.875rem;
-  line-height: 1.7;
+  margin-top: 0.35rem;
+  color: rgba(255, 255, 255, 0.5);
+  font-size: 0.8125rem;
+  line-height: 1.6;
 }
 
 .heading > svg {
-  width: 1.25rem;
-  height: 1.25rem;
+  width: 1.5rem;
+  height: 1.5rem;
   flex: 0 0 auto;
-  color: var(--primary);
+  color: var(--primary, #ff4747);
 }
 
 .frameLayout {
@@ -98,8 +107,8 @@
 .decorationChoices legend {
   margin-bottom: 0.55rem;
   color: var(--foreground);
-  font-size: 0.9rem;
-  font-weight: 800;
+  font-size: 0.875rem;
+  font-weight: 700;
 }
 
 .choice,
@@ -169,10 +178,17 @@
   overflow-wrap: anywhere;
 }
 
+.choice strong,
+.decorationChoice strong {
+  color: #ffffff;
+  font-size: 0.875rem;
+  font-weight: 700;
+}
+
 .choice small,
 .decorationChoice small {
-  color: var(--muted-foreground);
-  font-size: 0.8rem;
+  color: rgba(255, 255, 255, 0.5);
+  font-size: 0.75rem;
   line-height: 1.6;
 }
 
@@ -308,10 +324,10 @@
   margin: 0;
   border-radius: 0.75rem;
   padding: 0.7rem 0.85rem;
-  color: var(--muted-foreground);
+  color: rgba(255, 255, 255, 0.55);
   background: rgba(255, 255, 255, 0.025);
-  font-size: 0.85rem;
-  line-height: 1.7;
+  font-size: 0.8125rem;
+  line-height: 1.6;
 }
 
 @media (max-width: 768px) {

@@ -6,6 +6,7 @@ import {
   Image as ImageIcon,
   Trash2,
 } from "lucide-react";
+import { Button } from "@/components/ui/Button/Button";
 import { AdminMediaCandidatePicker } from "@/features/media/components/AdminMediaCandidatePicker";
 import {
   appendChapterPage,
@@ -63,9 +64,9 @@ export function IllustratedChapterEditor({
                 </span>
               </div>
               <div className={styles["pageActions"]}>
-                <button
-                  type="button"
-                  className={styles["pageBtn"]}
+                <Button
+                  variant="secondary"
+                  size="iconSm"
                   disabled={index === 0}
                   aria-label={`تحريك الصفحة ${String(index + 1)} للأعلى`}
                   onClick={() => {
@@ -73,10 +74,10 @@ export function IllustratedChapterEditor({
                   }}
                 >
                   <ChevronUp aria-hidden="true" />
-                </button>
-                <button
-                  type="button"
-                  className={styles["pageBtn"]}
+                </Button>
+                <Button
+                  variant="secondary"
+                  size="iconSm"
                   disabled={index === pages.length - 1}
                   aria-label={`تحريك الصفحة ${String(index + 1)} للأسفل`}
                   onClick={() => {
@@ -84,10 +85,10 @@ export function IllustratedChapterEditor({
                   }}
                 >
                   <ChevronDown aria-hidden="true" />
-                </button>
-                <button
-                  type="button"
-                  className={styles["deletePageBtn"]}
+                </Button>
+                <Button
+                  variant="danger"
+                  size="iconSm"
                   aria-label={`إزالة الصفحة ${String(index + 1)}`}
                   onClick={() => {
                     onChange(
@@ -96,7 +97,7 @@ export function IllustratedChapterEditor({
                   }}
                 >
                   <Trash2 aria-hidden="true" />
-                </button>
+                </Button>
               </div>
             </li>
           ))}

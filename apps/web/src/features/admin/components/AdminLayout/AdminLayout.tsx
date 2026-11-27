@@ -21,6 +21,7 @@ import {
   Users,
   X,
 } from "lucide-react";
+import { Button } from "@/components/ui/Button/Button";
 import { cn } from "@/lib/utils";
 import { useModerationQueue } from "@/features/community/hooks/moderation.hooks";
 import { INITIAL_ADMIN_REPORT_PREVIEW_COUNT } from "../../data/adminFixtures";
@@ -177,7 +178,11 @@ export function AdminLayout({ children }: { children: ReactNode }) {
       >
         <div className={styles["sidebarHeader"]}>
           <div className={styles["brandArea"]}>
-            <Link href={"/admin/dashboard"} className={styles["brandWordmark"]}>
+            <Link
+              href={"/admin/dashboard"}
+              dir="ltr"
+              className={styles["brandWordmark"]}
+            >
               <span className={styles["brandF"]}>F</span>
               <span className={styles["brandUry"]}>URY</span>
             </Link>
@@ -248,15 +253,16 @@ export function AdminLayout({ children }: { children: ReactNode }) {
                 <span className={styles["adminRole"]}>{user.role}</span>
               </div>
             </div>
-            <button
-              type="button"
+            <Button
+              variant="ghost"
+              size="iconSm"
               onClick={handleLogout}
               className={styles["logoutBtn"]}
               aria-label="تسجيل الخروج من لوحة الإدارة"
               title="تسجيل الخروج"
             >
               <LogOut size={16} aria-hidden="true" />
-            </button>
+            </Button>
           </div>
         </div>
       </aside>
@@ -266,8 +272,9 @@ export function AdminLayout({ children }: { children: ReactNode }) {
         {/* Top Header */}
         <header className={styles["topHeader"]}>
           <div className={styles["headerRight"]}>
-            <button
-              type="button"
+            <Button
+              variant="secondary"
+              size="icon"
               className={styles["menuToggle"]}
               onClick={() => {
                 setSidebarOpen(!sidebarOpen);
@@ -277,15 +284,16 @@ export function AdminLayout({ children }: { children: ReactNode }) {
               aria-controls="admin-sidebar"
             >
               {sidebarOpen ? <X size={20} /> : <Menu size={20} />}
-            </button>
+            </Button>
             <span className={styles["headerTitle"]}>
               منصة Fury — إدارة المحتوى
             </span>
           </div>
 
           <div className={styles["headerLeft"]}>
-            <button
-              type="button"
+            <Button
+              variant="secondary"
+              size="icon"
               className={styles["notificationBtn"]}
               onClick={() => {
                 setNotifOpen(!notifOpen);
@@ -301,7 +309,7 @@ export function AdminLayout({ children }: { children: ReactNode }) {
                   aria-label={`${String(metrics.openReports)} بلاغات جديدة`}
                 />
               ) : null}
-            </button>
+            </Button>
 
             {notifOpen ? (
               <div
@@ -311,8 +319,9 @@ export function AdminLayout({ children }: { children: ReactNode }) {
               >
                 <div className={styles["popoverHeader"]}>
                   <h4>التنبيهات الإدارية</h4>
-                  <button
-                    type="button"
+                  <Button
+                    variant="ghost"
+                    size="iconSm"
                     onClick={() => {
                       setNotifOpen(false);
                     }}
@@ -320,7 +329,7 @@ export function AdminLayout({ children }: { children: ReactNode }) {
                     aria-label="إغلاق التنبيهات"
                   >
                     <X size={14} />
-                  </button>
+                  </Button>
                 </div>
                 <div className={styles["notificationList"]}>
                   {activities.slice(0, 4).map((act) => (

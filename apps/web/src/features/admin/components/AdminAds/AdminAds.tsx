@@ -3,6 +3,7 @@
 import { Eye, Megaphone, Monitor, Power, ShieldCheck } from "lucide-react";
 import { useState } from "react";
 
+import { Button } from "@/components/ui/Button/Button";
 import { AdvertisementSlot } from "@/features/advertising/components/AdvertisementSlot/AdvertisementSlot";
 import { useAdminData } from "../../context/admin-context";
 import { ADMIN_AD_PLACEMENT_LABELS } from "../../types/admin.types";
@@ -43,9 +44,9 @@ export function AdminAds() {
               : "معطلة في هذه المعاينة وعلى صفحات الموقع."}
           </p>
         </div>
-        <button
-          type="button"
-          className={styles["primaryAction"]}
+        <Button
+          variant="primary"
+          size="md"
           onClick={() => {
             setConfirmGlobalToggle(true);
           }}
@@ -53,7 +54,7 @@ export function AdminAds() {
           {globalAdsEnabled
             ? "تعطيل الإعلانات العامة"
             : "تفعيل الإعلانات العامة"}
-        </button>
+        </Button>
       </section>
 
       <section className={styles["providerCard"]}>
@@ -89,9 +90,10 @@ export function AdminAds() {
                   <h3>{ADMIN_AD_PLACEMENT_LABELS[placement.type]}</h3>
                   <span>{placement.routes.join(" · ")}</span>
                 </div>
-                <button
-                  type="button"
-                  className={styles["toggle"]}
+                <Button
+                  variant={placement.enabled ? "subtle" : "secondary"}
+                  size="sm"
+                  active={placement.enabled}
                   aria-pressed={placement.enabled}
                   onClick={() =>
                     updateAdPlacement(placement.id, {
@@ -100,7 +102,7 @@ export function AdminAds() {
                   }
                 >
                   {placement.enabled ? "تعطيل الموضع" : "تفعيل الموضع"}
-                </button>
+                </Button>
               </div>
               <dl>
                 <div>
@@ -117,15 +119,15 @@ export function AdminAds() {
                 </div>
               </dl>
               <p>{placement.location}</p>
-              <button
-                type="button"
-                className={styles["previewAction"]}
+              <Button
+                variant="secondary"
+                size="sm"
                 onClick={() => {
                   setPreviewPlacement(placement.type);
                 }}
               >
                 <Eye aria-hidden="true" /> معاينة الموضع
-              </button>
+              </Button>
             </article>
           ))}
         </div>
@@ -136,29 +138,30 @@ export function AdminAds() {
           <h2>رسالة دعم Fury عند حجب الإعلان</h2>
           <p>رسالة غير منبثقة ولا تمنع الوصول إلى المحتوى.</p>
         </div>
-        <button
-          type="button"
-          className={styles["previewAction"]}
+        <Button
+          variant="secondary"
+          size="md"
           onClick={() => {
             setAdBlockPreviewOpen(true);
           }}
         >
           <Eye aria-hidden="true" /> معاينة تنبيه مانع الإعلانات
-        </button>
+        </Button>
       </section>
 
       {previewPlacement === null ? null : (
         <div className={styles["previewPanel"]}>
           <div className={styles["previewHeading"]}>
             <h2>معاينة {ADMIN_AD_PLACEMENT_LABELS[previewPlacement]}</h2>
-            <button
-              type="button"
+            <Button
+              variant="secondary"
+              size="sm"
               onClick={() => {
                 setPreviewPlacement(null);
               }}
             >
               إغلاق المعاينة
-            </button>
+            </Button>
           </div>
           <AdvertisementSlot placement={previewPlacement} preview />
         </div>

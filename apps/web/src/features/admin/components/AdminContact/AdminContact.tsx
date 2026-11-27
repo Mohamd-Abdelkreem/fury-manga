@@ -10,8 +10,10 @@ import {
   Inbox,
   Mail,
   MailCheck,
-  Search,
 } from "lucide-react";
+import { Button, ButtonLink } from "@/components/ui/Button/Button";
+import { SearchBar } from "@/components/ui/SearchBar/SearchBar";
+import { SelectMenu } from "@/components/ui/SelectMenu/SelectMenu";
 import { cn } from "@/lib/utils";
 import { useAdminData } from "../../context/admin-context";
 import { useAdminPagination } from "../../hooks/use-admin-pagination";
@@ -224,23 +226,19 @@ export function AdminContact() {
 
       {/* Controls Card */}
       <div className={styles["controlsCard"]}>
-        <div className={styles["searchField"]}>
-          <Search className={styles["searchIcon"]} />
-          <input
-            type="text"
-            className={styles["searchInput"]}
-            placeholder="بحث بالمرسل، البريد، العنوان أو المحتوى..."
-            value={searchQuery}
-            onChange={(e) => {
-              setSearchQuery(e.target.value);
-            }}
-            aria-label="بحث في رسائل التواصل"
-          />
-        </div>
+        <SearchBar
+          type="text"
+          containerClassName={styles["searchField"]}
+          placeholder="بحث بالمرسل، البريد، العنوان أو المحتوى..."
+          value={searchQuery}
+          onChange={(e) => {
+            setSearchQuery(e.target.value);
+          }}
+          aria-label="بحث في رسائل التواصل"
+        />
 
         <div className={styles["filtersRow"]}>
-          <select
-            className={styles["filterSelect"]}
+          <SelectMenu
             value={statusFilter}
             onChange={(e) => {
               setStatusFilter(e.target.value);
@@ -252,10 +250,9 @@ export function AdminContact() {
             <option value="open">قيد المتابعة</option>
             <option value="resolved">تمت المعالجة</option>
             <option value="archived">مؤرشفة</option>
-          </select>
+          </SelectMenu>
 
-          <select
-            className={styles["filterSelect"]}
+          <SelectMenu
             value={senderFilter}
             onChange={(e) => {
               setSenderFilter(e.target.value);
@@ -265,10 +262,9 @@ export function AdminContact() {
             <option value="all">جميع المرسلين</option>
             <option value="visitor">زوار فقط</option>
             <option value="registered">أعضاء مسجلين فقط</option>
-          </select>
+          </SelectMenu>
 
-          <select
-            className={styles["filterSelect"]}
+          <SelectMenu
             value={categoryFilter}
             onChange={(e) => {
               setCategoryFilter(e.target.value);
@@ -281,16 +277,17 @@ export function AdminContact() {
                 {CATEGORY_LABELS[cat] ?? cat}
               </option>
             ))}
-          </select>
+          </SelectMenu>
 
           {hasActiveFilters && (
-            <button
-              type="button"
+            <Button
+              variant="ghost"
+              size="md"
               className={styles["resetBtn"]}
               onClick={handleResetFilters}
             >
               إعادة الضبط
-            </button>
+            </Button>
           )}
         </div>
       </div>
@@ -305,13 +302,13 @@ export function AdminContact() {
               لم نتمكن من العثور على أي رسائل تطابق معايير البحث والتصفية.
             </div>
             {hasActiveFilters && (
-              <button
-                type="button"
-                className={styles["actionBtn"]}
+              <Button
+                variant="secondary"
+                size="sm"
                 onClick={handleResetFilters}
               >
                 مسح التصفية
-              </button>
+              </Button>
             )}
           </div>
         ) : (
@@ -420,17 +417,18 @@ export function AdminContact() {
                         {/* Actions */}
                         <td className={styles["td"]}>
                           <div className={styles["actionsCell"]}>
-                            <Link
+                            <ButtonLink
                               href={`/admin/contact/${msg.id}` as Route}
-                              className={styles["actionBtn"]}
+                              variant="secondary"
+                              size="xs"
                               title="عرض تفاصيل الرسالة والرد"
                             >
                               <span>عرض</span>
-                            </Link>
+                            </ButtonLink>
 
-                            <button
-                              type="button"
-                              className={styles["actionBtn"]}
+                            <Button
+                              variant="secondary"
+                              size="iconSm"
                               onClick={() => {
                                 handleToggleRead(msg);
                               }}
@@ -443,19 +441,19 @@ export function AdminContact() {
                               ) : (
                                 <Mail size={13} />
                               )}
-                            </button>
+                            </Button>
 
                             {msg.status !== "archived" && (
-                              <button
-                                type="button"
-                                className={styles["actionBtn"]}
+                              <Button
+                                variant="secondary"
+                                size="iconSm"
                                 onClick={() => {
                                   handleArchive(msg.id);
                                 }}
                                 title="أرشفة الرسالة"
                               >
                                 <Archive size={13} />
-                              </button>
+                              </Button>
                             )}
                           </div>
                         </td>

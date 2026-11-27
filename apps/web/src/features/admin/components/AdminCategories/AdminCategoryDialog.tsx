@@ -2,6 +2,8 @@
 
 import { useEffect, useRef } from "react";
 
+import { Button } from "@/components/ui/Button/Button";
+import { TextInput } from "@/components/ui/FormInput/FormInput";
 import type { CategoryFieldErrors } from "../../model/admin-content.errors";
 import { useAdminDialogFocus } from "../../hooks/use-admin-dialog-focus";
 import styles from "./AdminCategories.module.css";
@@ -76,83 +78,95 @@ export function AdminCategoryDialog({
         <h2 id="category-dialog-title">
           {mode === "create" ? "إنشاء تصنيف" : "تعديل التصنيف"}
         </h2>
-        <label>
-          اسم التصنيف
-          <input
-            ref={nameInputRef}
-            value={draft.name}
-            onChange={(event) => {
-              onDraftChange({ ...draft, name: event.target.value });
-            }}
-            aria-invalid={fieldErrors.name === undefined ? undefined : true}
-            aria-describedby={
-              fieldErrors.name === undefined ? undefined : "category-name-error"
-            }
-            maxLength={100}
-            readOnly={lockDraft}
-            required
-          />
-          {fieldErrors.name === undefined ? null : (
-            <span id="category-name-error" role="alert">
-              {fieldErrors.name}
-            </span>
-          )}
-        </label>
-        <label>
-          الرابط المختصر
-          <input
-            ref={slugInputRef}
-            dir="ltr"
-            value={draft.slug}
-            onChange={(event) => {
-              onDraftChange({ ...draft, slug: event.target.value });
-            }}
-            readOnly={mode === "edit" || lockDraft}
-            maxLength={120}
-            pattern="[A-Za-z0-9\-]+"
-            aria-invalid={fieldErrors.slug === undefined ? undefined : true}
-            aria-describedby={
-              fieldErrors.slug === undefined ? undefined : "category-slug-error"
-            }
-            required
-          />
-          {fieldErrors.slug === undefined ? null : (
-            <span id="category-slug-error" role="alert">
-              {fieldErrors.slug}
-            </span>
-          )}
-        </label>
-        {mode === "edit" ? (
-          <p>لا يمكن تغيير الرابط المختصر بعد إنشاء التصنيف.</p>
-        ) : (
-          <p>راجع الاسم والرابط المختصر قبل حفظ التصنيف.</p>
-        )}
+        <TextInput
+          ref={nameInputRef}
+          label="اسم التصنيف"
+          requiredMark
+          value={draft.name}
+          onChange={(event) => {
+            onDraftChange({ ...draft, name: event.target.value });
+          }}
+          aria-invalid={fieldErrors.name === undefined ? undefined : true}
+          aria-describedby={
+            fieldErrors.name === undefined ? undefined : "category-name-error"
+          }
+          errorId="category-name-error"
+          {...(fieldErrors.name !== undefined
+            ? { error: fieldErrors.name }
+            : {})}
+          maxLength={100}
+          readOnly={lockDraft}
+          required
+        />
+        <TextInput
+          ref={slugInputRef}
+          label="الرابط المختصر"
+          requiredMark
+          dir="ltr"
+          value={draft.slug}
+          onChange={(event) => {
+            onDraftChange({ ...draft, slug: event.target.value });
+          }}
+          readOnly={mode === "edit" || lockDraft}
+          maxLength={120}
+          pattern="[A-Za-z0-9\-]+"
+          aria-invalid={fieldErrors.slug === undefined ? undefined : true}
+          aria-describedby={
+            fieldErrors.slug === undefined ? undefined : "category-slug-error"
+          }
+          errorId="category-slug-error"
+          {...(fieldErrors.slug !== undefined
+            ? { error: fieldErrors.slug }
+            : {})}
+          hint={
+            mode === "edit"
+              ? "لا يمكن تغيير الرابط المختصر بعد إنشاء التصنيف."
+              : "راجع الاسم والرابط المختصر قبل حفظ التصنيف."
+          }
+          required
+        />
         {errorMessage === null ? null : (
           <p role="alert" aria-live="assertive">
             {errorMessage}
           </p>
         )}
         {retryDetail === null ? null : (
-          <button type="button" onClick={retryDetail} disabled={isPending}>
+          <Button
+            variant="secondary"
+            size="sm"
+            onClick={retryDetail}
+            disabled={isPending}
+          >
             إعادة تحميل التصنيف
-          </button>
+          </Button>
         )}
         {checkCreate === null ? null : (
-          <button type="button" onClick={checkCreate} disabled={isPending}>
+          <Button
+            variant="secondary"
+            size="sm"
+            onClick={checkCreate}
+            disabled={isPending}
+          >
             التحقق من نتيجة الحفظ
-          </button>
+          </Button>
         )}
         <div>
-          <button type="button" onClick={closeWhenIdle} disabled={isPending}>
+          <Button
+            variant="secondary"
+            size="md"
+            onClick={closeWhenIdle}
+            disabled={isPending}
+          >
             إلغاء
-          </button>
-          <button
+          </Button>
+          <Button
             type="submit"
-            className={styles["primary"]}
+            variant="primary"
+            size="md"
             disabled={isPending || !canSave}
           >
             {isPending ? "جارٍ الحفظ…" : "حفظ التصنيف"}
-          </button>
+          </Button>
         </div>
       </form>
     </div>

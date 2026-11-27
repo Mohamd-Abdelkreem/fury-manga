@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import Link from "next/link";
 import type { Route } from "next";
 import { Archive, Edit, Eye, EyeOff, Plus, RotateCcw } from "lucide-react";
 import type {
@@ -9,6 +8,9 @@ import type {
   AdminChapterSummary,
   PublicationStatus,
 } from "@fury/contracts";
+import { Button, ButtonLink } from "@/components/ui/Button/Button";
+import { SearchBar } from "@/components/ui/SearchBar/SearchBar";
+import { SelectMenu } from "@/components/ui/SelectMenu/SelectMenu";
 import { useAdminWorkDetail } from "../../hooks/admin-content.hooks";
 import {
   useAdminChapterList,
@@ -177,15 +179,15 @@ export function AdminChapters({ workId }: { workId: string }) {
       {work.denied || work.isError ? (
         <div role="alert" className={styles["emptyState"]}>
           <p>تعذّر تحميل العمل المطلوب.</p>
-          <button
-            type="button"
-            className="button button--small"
+          <Button
+            variant="secondary"
+            size="sm"
             onClick={() => {
               void retryWork();
             }}
           >
             إعادة المحاولة
-          </button>
+          </Button>
           {message && <p role="status">{message}</p>}
         </div>
       ) : workLoading ? (
@@ -207,18 +209,19 @@ export function AdminChapters({ workId }: { workId: string }) {
                 />
               </div>
             </div>
-            <Link
+            <ButtonLink
               href={`/admin/works/${workId}/edit` as Route}
-              className="button button--small button--ghost"
+              variant="secondary"
+              size="sm"
             >
               تعديل العمل
-            </Link>
+            </ButtonLink>
           </section>
           <section aria-label="تصفية الفصول" className={styles["toolbar"]}>
             <div className={styles["searchAndFilters"]}>
-              <input
+              <SearchBar
                 type="search"
-                className={styles["searchInput"]}
+                containerClassName={styles["searchBox"]}
                 aria-label="البحث عن فصل"
                 placeholder="ابحث بالعنوان أو رقم الفصل"
                 maxLength={200}
@@ -228,8 +231,7 @@ export function AdminChapters({ workId }: { workId: string }) {
                   setPage(1);
                 }}
               />
-              <select
-                className={styles["select"]}
+              <SelectMenu
                 aria-label="تصفية الفصول حسب الحالة"
                 value={status}
                 onChange={(event) => {
@@ -241,9 +243,8 @@ export function AdminChapters({ workId }: { workId: string }) {
                 <option value="draft">مسودة</option>
                 <option value="published">منشور</option>
                 <option value="archived">مؤرشف</option>
-              </select>
-              <select
-                className={styles["select"]}
+              </SelectMenu>
+              <SelectMenu
                 aria-label="ترتيب الفصول"
                 value={sort}
                 onChange={(event) => {
@@ -259,15 +260,16 @@ export function AdminChapters({ workId }: { workId: string }) {
                 <option value="number_desc">رقم الفصل (تنازلي)</option>
                 <option value="published_desc">الأحدث نشرًا</option>
                 <option value="updated_desc">الأحدث تحديثًا</option>
-              </select>
+              </SelectMenu>
             </div>
-            <Link
+            <ButtonLink
               href={`/admin/works/${workId}/chapters/new` as Route}
-              className={styles["addChapterBtn"]}
+              variant="primary"
+              size="md"
             >
               <Plus size={16} aria-hidden="true" />
               إضافة فصل جديد
-            </Link>
+            </ButtonLink>
           </section>
           {message && <p role="status">{message}</p>}
           {list.isFetching && list.data && (
@@ -277,15 +279,15 @@ export function AdminChapters({ workId }: { workId: string }) {
             {list.denied || list.isError ? (
               <div className={styles["emptyState"]} role="alert">
                 <p>تعذّر تحميل الفصول.</p>
-                <button
-                  type="button"
-                  className="button button--small"
+                <Button
+                  variant="secondary"
+                  size="sm"
                   onClick={() => {
                     void retryList();
                   }}
                 >
                   إعادة المحاولة
-                </button>
+                </Button>
               </div>
             ) : !list.sessionReady || list.isPending ? (
               <div className={styles["emptyState"]} role="status">
@@ -299,9 +301,9 @@ export function AdminChapters({ workId }: { workId: string }) {
                     : "لا توجد فصول مضافة بعد"}
                 </h2>
                 {filtered || page > 1 ? (
-                  <button
-                    type="button"
-                    className="button button--small button--ghost"
+                  <Button
+                    variant="secondary"
+                    size="sm"
                     onClick={() => {
                       setSearch("");
                       setStatus("all");
@@ -309,14 +311,15 @@ export function AdminChapters({ workId }: { workId: string }) {
                     }}
                   >
                     إعادة ضبط التصفية
-                  </button>
+                  </Button>
                 ) : (
-                  <Link
+                  <ButtonLink
                     href={`/admin/works/${workId}/chapters/new` as Route}
-                    className="button button--small"
+                    variant="primary"
+                    size="sm"
                   >
                     إضافة الفصل الأول
-                  </Link>
+                  </ButtonLink>
                 )}
               </div>
             ) : (
@@ -370,20 +373,21 @@ export function AdminChapters({ workId }: { workId: string }) {
                         </td>
                         <td className={styles["td"]}>
                           <div className={styles["rowActions"]}>
-                            <Link
+                            <ButtonLink
                               href={
                                 `/admin/works/${workId}/chapters/${chapter.id}/edit` as Route
                               }
-                              className={styles["iconBtn"]}
+                              variant="secondary"
+                              size="iconSm"
                               aria-label={`تعديل الفصل ${String(chapter.number)}`}
                               title="تعديل الفصل"
                             >
                               <Edit size={16} aria-hidden="true" />
-                            </Link>
+                            </ButtonLink>
                             {chapter.publicationStatus === "draft" && (
-                              <button
-                                type="button"
-                                className={styles["iconBtn"]}
+                              <Button
+                                variant="secondary"
+                                size="iconSm"
                                 disabled={
                                   !chapter.readyForPublication ||
                                   publication.isPending
@@ -399,12 +403,12 @@ export function AdminChapters({ workId }: { workId: string }) {
                                 }}
                               >
                                 <Eye size={16} aria-hidden="true" />
-                              </button>
+                              </Button>
                             )}
                             {chapter.publicationStatus === "published" && (
-                              <button
-                                type="button"
-                                className={styles["iconBtn"]}
+                              <Button
+                                variant="secondary"
+                                size="iconSm"
                                 disabled={publication.isPending}
                                 aria-label={`إلغاء نشر الفصل ${String(chapter.number)}`}
                                 title="إلغاء النشر"
@@ -413,11 +417,11 @@ export function AdminChapters({ workId }: { workId: string }) {
                                 }}
                               >
                                 <EyeOff size={16} aria-hidden="true" />
-                              </button>
+                              </Button>
                             )}
-                            <button
-                              type="button"
-                              className={styles["iconBtn"]}
+                            <Button
+                              variant="secondary"
+                              size="iconSm"
                               disabled={publication.isPending}
                               aria-label={`${chapter.publicationStatus === "archived" ? "استعادة" : "أرشفة"} الفصل ${String(chapter.number)}`}
                               title={
@@ -439,7 +443,7 @@ export function AdminChapters({ workId }: { workId: string }) {
                               ) : (
                                 <Archive size={16} aria-hidden="true" />
                               )}
-                            </button>
+                            </Button>
                           </div>
                         </td>
                       </tr>

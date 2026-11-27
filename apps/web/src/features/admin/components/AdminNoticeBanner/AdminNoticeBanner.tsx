@@ -1,7 +1,7 @@
 import React from "react";
-import Link from "next/link";
 import type { Route } from "next";
 import { AlertTriangle, CheckCircle, Info, X } from "lucide-react";
+import { Button, ButtonLink } from "@/components/ui/Button/Button";
 import { cn } from "@/lib/utils";
 import styles from "./AdminNoticeBanner.module.css";
 
@@ -51,32 +51,29 @@ export function AdminNoticeBanner({
 
       <div className={styles["actions"]}>
         {actionLabel !== undefined && actionHref !== undefined ? (
-          <Link href={actionHref as Route} className={styles["actionBtn"]}>
+          <ButtonLink href={actionHref as Route} variant="primary" size="sm">
             {actionLabel}
-          </Link>
+          </ButtonLink>
         ) : null}
 
         {actionLabel !== undefined &&
         actionHref === undefined &&
         onAction !== undefined ? (
-          <button
-            type="button"
-            onClick={onAction}
-            className={styles["actionBtn"]}
-          >
+          <Button variant="primary" size="sm" onClick={onAction}>
             {actionLabel}
-          </button>
+          </Button>
         ) : null}
 
         {onDismiss !== undefined ? (
-          <button
-            type="button"
+          <Button
+            variant="ghost"
+            size="iconSm"
             onClick={onDismiss}
             className={styles["dismissBtn"]}
             aria-label="إغلاق التنبيه"
           >
             <X size={16} aria-hidden="true" />
-          </button>
+          </Button>
         ) : null}
       </div>
     </div>

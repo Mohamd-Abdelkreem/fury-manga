@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 
+import { Button } from "@/components/ui/Button/Button";
 import { useLogout, useLogoutAll } from "@/features/auth/hooks/auth.hooks";
 import { localizeAuthMessage } from "@/features/auth/utils/auth-messages";
 import { replaceWithLogin } from "@/features/auth/utils/session-navigation";
@@ -50,24 +51,24 @@ export function SessionControls() {
         <p>اختر إنهاء الجلسة الحالية أو كل الجلسات المرتبطة بالحساب.</p>
       </div>
       <div className="session-actions">
-        <button
-          className="button button--ghost"
-          type="button"
+        <Button
+          variant="secondary"
+          size="md"
           onClick={endCurrentSession}
           disabled={logout.isPending || logoutAll.isPending}
         >
           {logout.isPending ? "جارٍ تسجيل الخروج…" : "تسجيل خروج هذه الجلسة"}
-        </button>
-        <button
-          className="button button--danger"
-          type="button"
+        </Button>
+        <Button
+          variant="danger"
+          size="md"
           onClick={endEverySession}
           disabled={logout.isPending || logoutAll.isPending}
         >
           {logoutAll.isPending
             ? "جارٍ إنهاء الجلسات…"
             : "تسجيل الخروج من كل الأجهزة"}
-        </button>
+        </Button>
       </div>
       {sessionError === null ? null : (
         <p role="alert" className="form-error">

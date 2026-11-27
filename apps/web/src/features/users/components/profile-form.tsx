@@ -9,7 +9,8 @@ import { useState } from "react";
 import { useForm } from "react-hook-form";
 import type { z } from "zod";
 
-import { FormField } from "@/components/forms/form-field";
+import { Button } from "@/components/ui/Button/Button";
+import { TextInput } from "@/components/ui/FormInput/FormInput";
 import { useSession } from "@/features/auth/hooks/auth.hooks";
 import { localizeAuthMessage } from "@/features/auth/utils/auth-messages";
 import { useUpdateProfile } from "@/features/users/hooks/users.hooks";
@@ -60,18 +61,17 @@ export function ProfileForm() {
         <p>يمكن تعديل اسم العرض فقط. لا يتوفر تغيير البريد الإلكتروني هنا.</p>
       </div>
       <div className="settings-form__fields">
-        <FormField
+        <TextInput
           id="fullName"
           label="اسم العرض"
           autoComplete="name"
-          error={
-            errors.fullName === undefined
-              ? undefined
-              : "أدخل اسمًا صالحًا لا يتجاوز 150 حرفًا."
-          }
+          aria-invalid={errors.fullName !== undefined ? true : undefined}
+          {...(errors.fullName !== undefined
+            ? { error: "أدخل اسمًا صالحًا لا يتجاوز 150 حرفًا." }
+            : {})}
           {...register("fullName")}
         />
-        <FormField
+        <TextInput
           id="profileEmail"
           label="البريد الإلكتروني"
           type="email"
@@ -86,9 +86,15 @@ export function ProfileForm() {
           {localizeAuthMessage(message)}
         </p>
       )}
-      <button className="button" type="submit" disabled={isSubmitting}>
+      <Button
+        variant="primary"
+        size="md"
+        fullWidth
+        type="submit"
+        disabled={isSubmitting}
+      >
         {isSubmitting ? "جارٍ حفظ الاسم…" : "حفظ اسم العرض"}
-      </button>
+      </Button>
     </form>
   );
 }

@@ -13,6 +13,7 @@ import {
 import Link from "next/link";
 import type { Route } from "next";
 
+import { Button } from "@/components/ui/Button/Button";
 import { FeatureState } from "@/components/ui/FeatureState/FeatureState";
 import { useSession } from "@/features/auth/hooks/auth.hooks";
 import {
@@ -105,14 +106,15 @@ export function DashboardOverview() {
             لم يكتمل تحديث ملخص الحساب. المحفوظات المعروضة هي الأحدث ما تم
             تأكيده.
           </p>
-          <button
-            type="button"
+          <Button
+            variant="secondary"
+            size="sm"
             onClick={() => {
               void summary.refetch();
             }}
           >
             إعادة المحاولة
-          </button>
+          </Button>
         </div>
       ) : null}
       {summaryRefreshing ? (

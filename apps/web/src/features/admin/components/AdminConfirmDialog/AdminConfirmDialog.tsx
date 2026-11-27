@@ -1,5 +1,6 @@
 import React, { useEffect, useRef } from "react";
 import { AlertCircle } from "lucide-react";
+import { Button } from "@/components/ui/Button/Button";
 import styles from "./AdminConfirmDialog.module.css";
 
 interface AdminConfirmDialogProps {
@@ -109,23 +110,23 @@ export function AdminConfirmDialog({
         {busy ? <p role="status">جارٍ تأكيد الطلب…</p> : null}
 
         <div className={styles["footer"]}>
-          <button
-            type="button"
+          <Button
+            variant="secondary"
+            size="md"
             onClick={onCancel}
             disabled={busy}
-            className={styles["cancelBtn"]}
           >
             {cancelLabel}
-          </button>
-          <button
+          </Button>
+          <Button
             ref={confirmBtnRef}
-            type="button"
+            variant="dangerSolid"
+            size="md"
             onClick={onConfirm}
             disabled={busy}
-            className={styles["confirmBtn"]}
           >
             {confirmLabel}
-          </button>
+          </Button>
         </div>
       </div>
     </div>

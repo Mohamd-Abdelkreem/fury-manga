@@ -7,7 +7,8 @@ import type { Route } from "next";
 import { Eye, Save } from "lucide-react";
 import { ZodError } from "zod";
 import type { PublicationStatus } from "@fury/contracts";
-import { cn } from "@/lib/utils";
+import { Button } from "@/components/ui/Button/Button";
+import { TextInput } from "@/components/ui/FormInput/FormInput";
 
 import { SafeAdminContentError } from "../../api/admin-content.api";
 import {
@@ -339,9 +340,9 @@ export function AdminChapterForm({ workId, chapterId }: AdminChapterFormProps) {
     return (
       <section className={styles["card"]} role="alert">
         <p>تعذر تحميل العمل أو الفصل. تحقق من الصلاحية وأعد المحاولة.</p>
-        <button
-          type="button"
-          className={cn(styles["btn"], styles["btnSecondary"])}
+        <Button
+          variant="secondary"
+          size="md"
           onClick={() => {
             void work.retryAccess().catch((error: unknown) => {
               setMessage(adminChapterErrorMessage(error));
@@ -354,7 +355,7 @@ export function AdminChapterForm({ workId, chapterId }: AdminChapterFormProps) {
           }}
         >
           إعادة المحاولة
-        </button>
+        </Button>
         {message && <p role="status">{message}</p>}
       </section>
     );
@@ -399,9 +400,9 @@ export function AdminChapterForm({ workId, chapterId }: AdminChapterFormProps) {
             {chapterId !== undefined && chapterState !== undefined ? (
               <>
                 {chapterState === "draft" ? (
-                  <button
-                    type="button"
-                    className={cn(styles["btn"], styles["btnSecondary"])}
+                  <Button
+                    variant="secondary"
+                    size="md"
                     disabled={
                       publication.isPending ||
                       save.isPending ||
@@ -414,11 +415,11 @@ export function AdminChapterForm({ workId, chapterId }: AdminChapterFormProps) {
                     }}
                   >
                     نشر الفصل
-                  </button>
+                  </Button>
                 ) : chapterState === "published" ? (
-                  <button
-                    type="button"
-                    className={cn(styles["btn"], styles["btnSecondary"])}
+                  <Button
+                    variant="secondary"
+                    size="md"
                     disabled={
                       publication.isPending ||
                       save.isPending ||
@@ -430,11 +431,11 @@ export function AdminChapterForm({ workId, chapterId }: AdminChapterFormProps) {
                     }}
                   >
                     إلغاء النشر
-                  </button>
+                  </Button>
                 ) : (
-                  <button
-                    type="button"
-                    className={cn(styles["btn"], styles["btnSecondary"])}
+                  <Button
+                    variant="subtle"
+                    size="md"
                     disabled={
                       publication.isPending ||
                       save.isPending ||
@@ -446,12 +447,12 @@ export function AdminChapterForm({ workId, chapterId }: AdminChapterFormProps) {
                     }}
                   >
                     استعادة الفصل
-                  </button>
+                  </Button>
                 )}
                 {chapterState !== "archived" ? (
-                  <button
-                    type="button"
-                    className={cn(styles["btn"], styles["btnSecondary"])}
+                  <Button
+                    variant="danger"
+                    size="md"
                     disabled={
                       publication.isPending ||
                       save.isPending ||
@@ -463,22 +464,22 @@ export function AdminChapterForm({ workId, chapterId }: AdminChapterFormProps) {
                     }}
                   >
                     أرشفة الفصل
-                  </button>
+                  </Button>
                 ) : null}
               </>
             ) : null}
-            <button
-              type="button"
-              className={cn(styles["btn"], styles["btnSecondary"])}
+            <Button
+              variant="secondary"
+              size="md"
               onClick={() => {
                 setPreviewOpen(true);
               }}
             >
               <Eye aria-hidden="true" /> معاينة خاصة
-            </button>
-            <button
-              type="button"
-              className={cn(styles["btn"], styles["btnPrimary"])}
+            </Button>
+            <Button
+              variant="primary"
+              size="md"
               disabled={
                 save.isPending || publication.isPending || requiresComparison
               }
@@ -488,7 +489,7 @@ export function AdminChapterForm({ workId, chapterId }: AdminChapterFormProps) {
             >
               <Save aria-hidden="true" />{" "}
               {save.isPending ? "جارٍ الحفظ…" : "حفظ المسودة"}
-            </button>
+            </Button>
           </div>
         </div>
       </div>
@@ -500,62 +501,46 @@ export function AdminChapterForm({ workId, chapterId }: AdminChapterFormProps) {
               <h2 className={styles["cardTitle"]}>بيانات الفصل</h2>
             </div>
             <div className={styles["fieldsGrid2"]}>
-              <div className={styles["field"]}>
-                <label className={styles["label"]} htmlFor="chapter-number">
-                  رقم الفصل
-                </label>
-                <input
-                  id="chapter-number"
-                  className={styles["input"]}
-                  type="number"
-                  min={1}
-                  max={2147483647}
-                  step={1}
-                  aria-invalid={fieldErrors.number !== undefined}
-                  aria-describedby={
-                    fieldErrors.number === undefined
-                      ? undefined
-                      : "chapter-number-error"
-                  }
-                  value={Number.isNaN(number) ? "" : number}
-                  onChange={(event) => {
-                    editRevision.current += 1;
-                    setNumber(Number(event.target.value));
-                  }}
-                />
-                {fieldErrors.number ? (
-                  <p id="chapter-number-error" className={styles["errorText"]}>
-                    {fieldErrors.number}
-                  </p>
-                ) : null}
-              </div>
-              <div className={styles["field"]}>
-                <label className={styles["label"]} htmlFor="chapter-title">
-                  عنوان الفصل
-                </label>
-                <input
-                  id="chapter-title"
-                  className={styles["input"]}
-                  type="text"
-                  maxLength={200}
-                  aria-invalid={fieldErrors.title !== undefined}
-                  aria-describedby={
-                    fieldErrors.title === undefined
-                      ? undefined
-                      : "chapter-title-error"
-                  }
-                  value={title}
-                  onChange={(event) => {
-                    editRevision.current += 1;
-                    setTitle(event.target.value);
-                  }}
-                />
-                {fieldErrors.title ? (
-                  <p id="chapter-title-error" className={styles["errorText"]}>
-                    {fieldErrors.title}
-                  </p>
-                ) : null}
-              </div>
+              <TextInput
+                id="chapter-number"
+                label="رقم الفصل"
+                type="number"
+                min={1}
+                max={2147483647}
+                step={1}
+                aria-invalid={fieldErrors.number !== undefined}
+                aria-describedby={
+                  fieldErrors.number === undefined
+                    ? undefined
+                    : "chapter-number-error"
+                }
+                errorId="chapter-number-error"
+                {...(fieldErrors.number ? { error: fieldErrors.number } : {})}
+                value={Number.isNaN(number) ? "" : number}
+                onChange={(event) => {
+                  editRevision.current += 1;
+                  setNumber(Number(event.target.value));
+                }}
+              />
+              <TextInput
+                id="chapter-title"
+                label="عنوان الفصل"
+                type="text"
+                maxLength={200}
+                aria-invalid={fieldErrors.title !== undefined}
+                aria-describedby={
+                  fieldErrors.title === undefined
+                    ? undefined
+                    : "chapter-title-error"
+                }
+                errorId="chapter-title-error"
+                {...(fieldErrors.title ? { error: fieldErrors.title } : {})}
+                value={title}
+                onChange={(event) => {
+                  editRevision.current += 1;
+                  setTitle(event.target.value);
+                }}
+              />
             </div>
           </section>
           {illustrated ? (
@@ -603,15 +588,15 @@ export function AdminChapterForm({ workId, chapterId }: AdminChapterFormProps) {
         </p>
       ) : null}
       {requiresComparison && chapterId !== undefined ? (
-        <button
-          type="button"
-          className={cn(styles["btn"], styles["btnSecondary"])}
+        <Button
+          variant="secondary"
+          size="md"
           onClick={() => {
             void reconcileSavedChapter();
           }}
         >
           تحميل النسخة المحفوظة للمقارنة
-        </button>
+        </Button>
       ) : null}
       <ChapterPreviewModal
         scopeKey={`${workId}:${chapterId ?? "new"}`}

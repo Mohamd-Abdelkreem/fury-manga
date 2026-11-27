@@ -98,66 +98,44 @@ describe("private media API adapter", () => {
     ).resolves.toBe(bytes);
   });
 
-  it("uses owner scope for avatar lists and CSRF transport for removal", async () => {
+  it("sends the owner's credentials and CSRF token when removing an avatar", async () => {
     setAccessToken("owner-access-token");
     document.cookie = "csrfToken=owner-csrf-token";
+    const assetId = "43afae94-0e94-45e9-ab76-100f889d0777";
     const requests: InternalAxiosRequestConfig[] = [];
     apiClient.defaults.adapter = (
       config: InternalAxiosRequestConfig,
     ): Promise<AxiosResponse> => {
       requests.push(config);
-      const removing = config.method === "delete";
       return Promise.resolve({
         config,
         headers: new AxiosHeaders(),
         status: 200,
         statusText: "OK",
-        data: removing
-          ? {
-              success: true,
-              statusCode: 200,
-              message: "Removed",
-              data: {
-                id: "43afae94-0e94-45e9-ab76-100f889d0777",
-                status: "removed",
-              },
-              requestId: "req-remove",
-              timestamp: "2026-09-23T10:00:00.000Z",
-              path: "/api/v1/media/assets/43afae94-0e94-45e9-ab76-100f889d0777",
-            }
-          : {
-              success: true,
-              statusCode: 200,
-              message: "Listed",
-              data: {
-                items: [],
-                pagination: {
-                  page: 1,
-                  limit: 25,
-                  total: 0,
-                  totalPages: 0,
-                  hasNextPage: false,
-                  hasPreviousPage: false,
-                },
-              },
-              requestId: "req-list",
-              timestamp: "2026-09-23T10:00:00.000Z",
-              path: "/api/v1/media/assets",
-            },
+        data: {
+          success: true,
+          statusCode: 200,
+          message: "Removed",
+          data: { id: assetId, status: "removed" },
+          requestId: "req-remove",
+          timestamp: "2026-09-23T10:00:00.000Z",
+          path: `/api/v1/media/assets/${assetId}`,
+        },
       });
     };
 
-    await mediaApi.listMine();
-    await mediaApi.removeAvatar("43afae94-0e94-45e9-ab76-100f889d0777");
-    expect(requests[0]?.params).toEqual({
-      scope: "mine",
-      mediaClass: "user_avatar",
-      page: 1,
+    await expect(mediaApi.removeAvatar(assetId)).resolves.toEqual({
+      id: assetId,
+      status: "removed",
     });
-    expect(requests[1]?.headers.get("Authorization")).toBe(
+    expect(requests[0]).toMatchObject({
+      method: "delete",
+      url: `/media/assets/${assetId}`,
+    });
+    expect(requests[0]?.headers.get("Authorization")).toBe(
       "Bearer owner-access-token",
     );
-    expect(requests[1]?.headers.get("x-csrf-token")).toBe("owner-csrf-token");
+    expect(requests[0]?.headers.get("x-csrf-token")).toBe("owner-csrf-token");
   });
 
   it("projects denied and unavailable responses to an allowlisted error", async () => {

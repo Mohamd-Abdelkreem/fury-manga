@@ -1,23 +1,33 @@
 .container {
   display: flex;
   flex-direction: column;
-  gap: 1.75rem;
-  max-width: 1400px;
-  margin: 0 auto;
+  gap: 1.5rem;
 }
 
 .metricsGrid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
-  gap: 1.25rem;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 1rem;
+}
+
+@media (max-width: 1100px) {
+  .metricsGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 768px) {
+  .metricsGrid {
+    grid-template-columns: 1fr;
+  }
 }
 
 .controlsCard {
-  background: var(--card);
-  border: 1px solid var(--border);
+  background: rgba(22, 22, 22, 0.8);
+  border: 1px solid rgba(255, 255, 255, 0.08);
   border-radius: 0.875rem;
-  padding: 1.25rem 1.5rem;
-  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.25);
+  padding: 1.25rem;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.2);
   display: flex;
   flex-direction: column;
   gap: 1rem;
@@ -29,12 +39,17 @@
     align-items: center;
     justify-content: space-between;
   }
+
+  .controlsCard:has(.emptyIcon) {
+    flex-direction: column;
+    justify-content: center;
+    min-height: 14rem;
+  }
 }
 
 .searchField {
   position: relative;
-  flex: 1;
-  max-width: 400px;
+  flex: 1 1 16rem;
 }
 
 .searchIcon {
@@ -45,13 +60,14 @@
   color: rgba(255, 255, 255, 0.4);
   width: 1rem;
   height: 1rem;
+  pointer-events: none;
 }
 
 .searchInput {
   width: 100%;
-  min-height: 2.625rem;
+  min-height: 2.75rem;
   border-radius: 0.625rem;
-  border: 1px solid var(--border);
+  border: 1px solid rgba(255, 255, 255, 0.08);
   background: rgba(255, 255, 255, 0.03);
   padding: 0.5rem 2.5rem 0.5rem 1rem;
   color: #ffffff;
@@ -63,6 +79,7 @@
 .searchInput:focus {
   border-color: var(--primary);
   background: rgba(255, 255, 255, 0.06);
+  box-shadow: 0 0 0 3px rgba(255, 71, 71, 0.15);
 }
 
 .filtersRow {
@@ -73,16 +90,23 @@
 }
 
 .filterSelect {
-  min-height: 2.625rem;
+  min-height: 2.5rem;
   border-radius: 0.625rem;
-  border: 1px solid var(--border);
+  border: 1px solid rgba(255, 255, 255, 0.08);
   background: rgba(255, 255, 255, 0.03);
-  padding: 0.5rem 1rem;
+  padding: 0.5rem 0.875rem;
   color: #ffffff;
   font-size: 0.8125rem;
+  font-weight: 700;
   outline: none;
   cursor: pointer;
   transition: all 150ms ease;
+}
+
+.filterSelect option,
+.select option {
+  background: #1e1e1e;
+  color: #ffffff;
 }
 
 .filterSelect:focus {
@@ -91,16 +115,16 @@
 
 .giftsGrid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
-  gap: 1.5rem;
+  grid-template-columns: repeat(auto-fill, minmax(270px, 1fr));
+  gap: 1rem;
 }
 
 .giftCard {
-  background: var(--card);
-  border: 1px solid var(--border);
+  background: rgba(22, 22, 22, 0.8);
+  border: 1px solid rgba(255, 255, 255, 0.08);
   border-radius: 0.875rem;
   overflow: hidden;
-  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.25);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.2);
   display: flex;
   flex-direction: column;
   transition:
@@ -256,7 +280,7 @@
 
 .modalContent {
   background: #161616;
-  border: 1px solid var(--border);
+  border: 1px solid rgba(255, 255, 255, 0.08);
   border-radius: 1rem;
   width: 100%;
   max-width: 540px;
@@ -264,7 +288,7 @@
   display: flex;
   flex-direction: column;
   overflow: hidden;
-  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.6);
+  box-shadow: 0 20px 40px rgba(0, 0, 0, 0.6);
 }
 
 .modalHeader {
@@ -336,6 +360,7 @@
 .textarea:focus {
   border-color: var(--primary);
   background: rgba(255, 255, 255, 0.06);
+  box-shadow: 0 0 0 3px rgba(255, 71, 71, 0.15);
 }
 
 .colorPresetsRow {
@@ -360,33 +385,37 @@
 }
 
 .btnPrimary {
-  background: var(--primary);
+  min-height: 2.5rem;
+  background: linear-gradient(135deg, #e02828, #b71f2a);
   color: #ffffff;
-  padding: 0.5rem 1rem;
-  border-radius: 0.5rem;
+  padding: 0.5rem 1.125rem;
+  border-radius: 0.75rem;
   font-weight: 700;
-  font-size: 0.8125rem;
+  font-size: 0.875rem;
   text-decoration: none;
   display: inline-flex;
   align-items: center;
   gap: 0.4rem;
   border: none;
+  box-shadow: 0 4px 14px rgba(255, 71, 71, 0.3);
   cursor: pointer;
   transition: all 150ms ease;
 }
 
 .btnPrimary:hover {
-  background: #ff5c5c;
+  filter: brightness(1.08);
+  box-shadow: 0 6px 20px rgba(255, 71, 71, 0.45);
 }
 
 .btnSecondary {
-  background: rgba(255, 255, 255, 0.05);
-  border: 1px solid var(--border);
-  color: #ffffff;
-  padding: 0.5rem 1rem;
-  border-radius: 0.5rem;
+  min-height: 2.5rem;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  color: rgba(255, 255, 255, 0.85);
+  padding: 0.5rem 1.125rem;
+  border-radius: 0.75rem;
   font-weight: 700;
-  font-size: 0.8125rem;
+  font-size: 0.875rem;
   text-decoration: none;
   display: inline-flex;
   align-items: center;
@@ -396,34 +425,39 @@
 }
 
 .btnSecondary:hover {
-  background: rgba(255, 255, 255, 0.1);
+  background: rgba(255, 255, 255, 0.08);
+  border-color: rgba(255, 255, 255, 0.2);
+  color: #ffffff;
 }
 
 .emptyState {
-  padding: 3.5rem 1.5rem;
+  min-height: 14rem;
+  padding: 2.5rem 1.25rem;
   text-align: center;
   display: flex;
   flex-direction: column;
   align-items: center;
+  justify-content: center;
   gap: 0.75rem;
 }
 
 .emptyIcon {
-  width: 3rem;
-  height: 3rem;
-  color: rgba(255, 255, 255, 0.2);
+  width: 1.75rem;
+  height: 1.75rem;
+  color: var(--primary, #ff4747);
 }
 
 .emptyTitle {
-  font-size: 1.125rem;
-  font-weight: 750;
+  font-size: 1.0625rem;
+  font-weight: 700;
   color: #ffffff;
   margin: 0;
 }
 
 .emptyText {
-  font-size: 0.8125rem;
+  font-size: 0.875rem;
   color: rgba(255, 255, 255, 0.5);
   margin: 0;
   max-width: 360px;
+  line-height: 1.6;
 }

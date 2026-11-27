@@ -28,8 +28,12 @@ pnpm-debug.log*
 yarn-debug.log*
 yarn-error.log*
 
-# Local browser automation output (curated acceptance evidence is retained separately)
+# Local browser automation, screenshots, and generated code exports
 .playwright-cli/
+/output/
+/screenshots/
+/ALL_GIT_CHANGES.md
+/ALL_PROJECT_CODE.txt
 
 # TypeScript
 *.tsbuildinfo

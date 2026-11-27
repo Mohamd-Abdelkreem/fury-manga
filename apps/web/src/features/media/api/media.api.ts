@@ -136,15 +136,6 @@ export const mediaApi = {
     });
   },
 
-  listMine(page = 1) {
-    return safeRequest(async () => {
-      const response = await apiClient.get("/media/assets", {
-        params: { scope: "mine", mediaClass: "user_avatar", page },
-      });
-      return mediaAssetListResponseSchema.parse(response.data).data;
-    });
-  },
-
   removeAvatar(assetId: string) {
     return safeRequest(async () => {
       const response = await apiClient.delete(`/media/assets/${assetId}`);

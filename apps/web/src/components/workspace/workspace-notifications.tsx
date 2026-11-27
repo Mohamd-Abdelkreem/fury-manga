@@ -5,6 +5,7 @@ import type { Route } from "next";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 
+import { Button } from "@/components/ui/Button/Button";
 import { cn } from "@/lib/utils";
 
 import styles from "./workspace-shell.module.css";
@@ -93,9 +94,10 @@ export function WorkspaceNotifications() {
 
   return (
     <div className={styles["bellWrapper"]} ref={wrapperRef}>
-      <button
+      <Button
         ref={buttonRef}
-        type="button"
+        variant="secondary"
+        size="icon"
         className={cn(styles["bellBtn"], isOpen && styles["bellBtnActive"])}
         aria-label={`الإشعارات${
           unreadCount > 0 ? `، ${String(unreadCount)} غير مقروءة` : ""
@@ -108,7 +110,7 @@ export function WorkspaceNotifications() {
       >
         <Bell size={18} aria-hidden="true" />
         {unreadCount > 0 && <span className={styles["pulseDot"]} />}
-      </button>
+      </Button>
 
       {isOpen && (
         <div
@@ -122,13 +124,14 @@ export function WorkspaceNotifications() {
               الإشعارات ({unreadCount})
             </span>
             {unreadCount > 0 && (
-              <button
-                type="button"
+              <Button
+                variant="subtle"
+                size="xs"
                 className={styles["markAllBtn"]}
                 onClick={handleMarkAllRead}
               >
                 تحديد الكل كمقروء
-              </button>
+              </Button>
             )}
           </div>
 

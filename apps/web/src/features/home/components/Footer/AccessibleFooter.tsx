@@ -44,6 +44,7 @@ export function Footer({
           <div className={styles["brandCol"]}>
             <Link
               href="/"
+              dir="ltr"
               className={styles["brandLogo"]}
               aria-label="Fury — الرئيسية"
             >

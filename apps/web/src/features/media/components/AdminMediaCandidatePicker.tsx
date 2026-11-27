@@ -2,8 +2,15 @@
 
 import { MEDIA_SOURCE_TYPES, type MediaClass } from "@fury/contracts";
 import Image from "next/image";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 
+import { Button } from "@/components/ui/Button/Button";
+import {
+  FileUploadCard,
+  FileUploadControl,
+  FileUploadFeedback,
+  fileUploadStyles,
+} from "@/components/ui/FileUpload/FileUpload";
 import {
   useAdminMediaCandidate,
   useAdminMediaList,
@@ -97,180 +104,244 @@ export function AdminMediaCandidatePicker({
     }
   }, [onAssetSelected, state.assetId, state.phase]);
 
+  const inputId = useId();
+
   return (
-    <div dir="rtl">
-      <label>
-        <span>{label}</span>
-        <input
-          ref={inputRef}
-          type="file"
-          accept={MEDIA_SOURCE_TYPES[mediaClass].join(",")}
-          disabled={!available || busy}
-          onChange={(event) => {
-            const file = event.currentTarget.files?.[0];
-            if (file !== undefined) {
-              candidateSelectionPending.current = true;
-              setPreviewSource("candidate");
-              void select(file);
-            }
-            event.currentTarget.value = "";
-          }}
-        />
-      </label>
+    <FileUploadCard dir="rtl">
+      <FileUploadControl
+        inputId={inputId}
+        inputRef={inputRef}
+        label={label}
+        accept={MEDIA_SOURCE_TYPES[mediaClass].join(",")}
+        disabled={!available || busy}
+        variant="dropzone"
+        triggerLabel="اختر صورة"
+        onChange={(event) => {
+          const file = event.currentTarget.files?.[0];
+          if (file !== undefined) {
+            candidateSelectionPending.current = true;
+            setPreviewSource("candidate");
+            void select(file);
+          }
+          event.currentTarget.value = "";
+        }}
+      />
 
       {preview.pending ? <p role="status">جارٍ تجهيز معاينة الصورة…</p> : null}
-      {preview.error ? <p role="alert">تعذّر عرض معاينة الصورة.</p> : null}
+      {preview.error ? (
+        <FileUploadFeedback tone="error" role="alert">
+          تعذّر عرض معاينة الصورة.
+        </FileUploadFeedback>
+      ) : null}
       {preview.url !== null ? (
-        <Image
-          src={preview.url}
-          alt={
-            state.previewKind === "temporary"
-              ? `معاينة مؤقتة ${label}`
-              : `معاينة ${label}`
-          }
-          width={160}
-          height={180}
-          unoptimized
-          style={{ maxWidth: "100%", height: "auto", objectFit: "contain" }}
-        />
+        <div className={fileUploadStyles["previewCard"]}>
+          <div className={fileUploadStyles["previewMedia"]}>
+            <Image
+              src={preview.url}
+              alt={
+                state.previewKind === "temporary"
+                  ? `معاينة مؤقتة ${label}`
+                  : `معاينة ${label}`
+              }
+              width={160}
+              height={180}
+              unoptimized
+              style={{
+                maxWidth: "100%",
+                height: "auto",
+                objectFit: "contain",
+              }}
+            />
+          </div>
+        </div>
       ) : null}
 
       {state.phase === "uploading" ? (
-        <div>
-          <p role="status" aria-live="polite">
+        <FileUploadFeedback
+          tone="status"
+          actions={
+            <Button variant="secondary" size="xs" onClick={cancel}>
+              إلغاء الرفع
+            </Button>
+          }
+        >
+          <p role="status" aria-live="polite" style={{ margin: 0 }}>
             جارٍ نقل الصورة… {state.progress}%
           </p>
-          <button type="button" onClick={cancel}>
-            إلغاء الرفع
-          </button>
-        </div>
+        </FileUploadFeedback>
       ) : null}
 
       {state.phase === "processing" ? (
-        <div>
-          <p role="status" aria-live="polite">
+        <FileUploadFeedback
+          tone="status"
+          actions={
+            <Button variant="secondary" size="xs" onClick={cancel}>
+              إلغاء الرفع
+            </Button>
+          }
+        >
+          <p role="status" aria-live="polite" style={{ margin: 0 }}>
             اكتمل نقل الملف. يعالج الخادم الصورة الآن، ولم تُحفظ بعد.
           </p>
-          <button type="button" onClick={cancel}>
-            إلغاء الرفع
-          </button>
-        </div>
+        </FileUploadFeedback>
       ) : null}
 
       {state.phase === "pending" ? (
-        <div ref={statusRef} role="status" aria-live="polite" tabIndex={-1}>
-          <p>نتيجة الرفع غير مؤكدة بعد. لا تبدأ محاولة أخرى قبل التحقق.</p>
-          <button
-            type="button"
-            onClick={() => {
-              void checkAttempt();
-            }}
-          >
-            تحقق من المحاولة
-          </button>
-        </div>
+        <FileUploadFeedback
+          ref={statusRef}
+          tone="status"
+          role="status"
+          aria-live="polite"
+          tabIndex={-1}
+          actions={
+            <Button
+              variant="secondary"
+              size="xs"
+              onClick={() => {
+                void checkAttempt();
+              }}
+            >
+              تحقق من المحاولة
+            </Button>
+          }
+        >
+          <p style={{ margin: 0 }}>
+            نتيجة الرفع غير مؤكدة بعد. لا تبدأ محاولة أخرى قبل التحقق.
+          </p>
+        </FileUploadFeedback>
       ) : null}
 
       {state.phase === "error" ? (
-        <div>
-          <p ref={messageRef} role="alert" tabIndex={-1}>
+        <FileUploadFeedback
+          tone="error"
+          {...(state.retryMode !== null
+            ? {
+                actions: (
+                  <Button
+                    variant="secondary"
+                    size="xs"
+                    onClick={() => {
+                      void retry();
+                    }}
+                  >
+                    {state.retryMode === "check_attempt"
+                      ? "تحقق من المحاولة مجددًا"
+                      : "إعادة رفع الصورة المختارة"}
+                  </Button>
+                ),
+              }
+            : {})}
+        >
+          <p ref={messageRef} role="alert" tabIndex={-1} style={{ margin: 0 }}>
             {messageForError(state.errorCode)}
           </p>
-          {state.retryMode !== null ? (
-            <button
-              type="button"
-              onClick={() => {
-                void retry();
-              }}
-            >
-              {state.retryMode === "check_attempt"
-                ? "تحقق من المحاولة مجددًا"
-                : "إعادة رفع الصورة المختارة"}
-            </button>
-          ) : null}
-        </div>
+        </FileUploadFeedback>
       ) : null}
 
       {state.phase === "accepted" ? (
-        <div role="status" aria-live="polite">
-          <p ref={messageRef} tabIndex={-1}>
+        <FileUploadFeedback
+          tone="status"
+          role="status"
+          aria-live="polite"
+          actions={
+            <Button
+              variant="secondary"
+              size="xs"
+              onClick={() => {
+                candidateSelectionPending.current = false;
+                const hadCandidate = lastSelectedCandidate.current !== null;
+                lastSelectedCandidate.current = null;
+                setPreviewSource("none");
+                clear();
+                if (hadCandidate) onAssetSelected?.(null);
+                inputRef.current?.focus();
+              }}
+            >
+              إزالة المعاينة المحلية
+            </Button>
+          }
+        >
+          <p ref={messageRef} tabIndex={-1} style={{ margin: 0 }}>
             {previewSource === "candidate"
               ? "حُفظت الصورة في الوسائط فقط. لم تُحفظ بيانات العمل أو الفصل أو الهدية."
               : previewSource === "attached"
                 ? "هذه معاينة خاصة للوسيط المرتبط بالعمل المحفوظ؛ لم يتغير الربط."
                 : "هذه معاينة خاصة للوسيط؛ لم يتغير الربط المحفوظ."}
           </p>
-          <button
-            type="button"
-            onClick={() => {
-              candidateSelectionPending.current = false;
-              const hadCandidate = lastSelectedCandidate.current !== null;
-              lastSelectedCandidate.current = null;
-              setPreviewSource("none");
-              clear();
-              if (hadCandidate) onAssetSelected?.(null);
-              inputRef.current?.focus();
-            }}
-          >
-            إزالة المعاينة المحلية
-          </button>
-        </div>
+        </FileUploadFeedback>
       ) : null}
 
       {available ? (
-        <section aria-label={`الوسائط المحفوظة: ${label}`}>
-          <h4>وسائط محفوظة لهذا النوع</h4>
+        <section
+          aria-label={`الوسائط المحفوظة: ${label}`}
+          className={fileUploadStyles["assetsSection"]}
+        >
+          <h4 className={fileUploadStyles["assetsHeading"]}>
+            وسائط محفوظة لهذا النوع
+          </h4>
           {list.isPending ? (
             <p role="status" aria-live="polite">
               جارٍ تحميل الوسائط المحفوظة…
             </p>
           ) : null}
           {list.isError ? (
-            <div role="alert">
-              <p>تعذر تحميل الوسائط المحفوظة بأمان.</p>
-              <button
-                type="button"
-                onClick={() => {
-                  void list.refetch();
-                }}
-              >
-                إعادة المحاولة
-              </button>
-            </div>
+            <FileUploadFeedback
+              tone="error"
+              role="alert"
+              actions={
+                <Button
+                  variant="secondary"
+                  size="xs"
+                  onClick={() => {
+                    void list.refetch();
+                  }}
+                >
+                  إعادة المحاولة
+                </Button>
+              }
+            >
+              <p style={{ margin: 0 }}>تعذر تحميل الوسائط المحفوظة بأمان.</p>
+            </FileUploadFeedback>
           ) : null}
           {!list.isPending && !list.isError && savedAssets.length === 0 ? (
-            <p>لا توجد وسائط محفوظة لهذا النوع.</p>
+            <p className={fileUploadStyles["assetMeta"]}>
+              لا توجد وسائط محفوظة لهذا النوع.
+            </p>
           ) : null}
           {savedAssets.length > 0 ? (
-            <ul>
+            <ul className={fileUploadStyles["assetsList"]}>
               {savedAssets.map((asset) => (
-                <li key={asset.id}>
-                  <span dir="ltr">
+                <li key={asset.id} className={fileUploadStyles["assetItem"]}>
+                  <span dir="ltr" className={fileUploadStyles["assetMeta"]}>
                     {asset.width} × {asset.height}
-                  </span>{" "}
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setPreviewSource("preview");
-                      void load(asset.id);
-                    }}
-                  >
-                    معاينة الوسيط
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setPreviewSource("candidate");
-                      void load(asset.id).then((loaded) => {
-                        if (loaded) {
-                          lastSelectedCandidate.current = asset.id;
-                          onAssetSelected?.(asset.id);
-                        }
-                      });
-                    }}
-                  >
-                    اختيار هذا الوسيط
-                  </button>
+                  </span>
+                  <div className={fileUploadStyles["assetActions"]}>
+                    <Button
+                      variant="secondary"
+                      size="xs"
+                      onClick={() => {
+                        setPreviewSource("preview");
+                        void load(asset.id);
+                      }}
+                    >
+                      معاينة الوسيط
+                    </Button>
+                    <Button
+                      variant="subtle"
+                      size="xs"
+                      onClick={() => {
+                        setPreviewSource("candidate");
+                        void load(asset.id).then((loaded) => {
+                          if (loaded) {
+                            lastSelectedCandidate.current = asset.id;
+                            onAssetSelected?.(asset.id);
+                          }
+                        });
+                      }}
+                    >
+                      اختيار هذا الوسيط
+                    </Button>
+                  </div>
                 </li>
               ))}
             </ul>
@@ -284,6 +355,6 @@ export function AdminMediaCandidatePicker({
       ) : (
         <p role="status">يلزم حساب مدير نشط وموثق لرفع الصورة.</p>
       )}
-    </div>
+    </FileUploadCard>
   );
 }

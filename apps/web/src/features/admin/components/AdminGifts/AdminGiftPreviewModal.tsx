@@ -3,6 +3,7 @@
 import React, { useState } from "react";
 import Image from "next/image";
 import { Sparkles, X } from "lucide-react";
+import { Button } from "@/components/ui/Button/Button";
 import type { AdminGiftDesign } from "../../types/admin.types";
 import { useAdminDialogFocus } from "../../hooks/use-admin-dialog-focus";
 import styles from "./AdminGifts.module.css";
@@ -77,14 +78,14 @@ export function AdminGiftPreviewModal({
               </span>
             </div>
           </div>
-          <button
-            type="button"
+          <Button
+            variant="ghost"
+            size="iconSm"
             onClick={onClose}
-            className={styles["iconBtn"]}
             aria-label="إغلاق"
           >
             <X style={{ width: "1rem", height: "1rem" }} />
-          </button>
+          </Button>
         </div>
 
         <div className={styles["modalBody"]}>
@@ -342,13 +343,9 @@ export function AdminGiftPreviewModal({
         </div>
 
         <div className={styles["modalFooter"]}>
-          <button
-            type="button"
-            onClick={onClose}
-            className={styles["btnSecondary"]}
-          >
+          <Button variant="secondary" size="md" onClick={onClose}>
             إغلاق المعاينة
-          </button>
+          </Button>
         </div>
       </div>
     </div>

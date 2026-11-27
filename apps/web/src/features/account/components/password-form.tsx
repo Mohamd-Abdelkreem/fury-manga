@@ -10,7 +10,8 @@ import { useState } from "react";
 import { useForm } from "react-hook-form";
 import type { z } from "zod";
 
-import { FormField } from "@/components/forms/form-field";
+import { Button } from "@/components/ui/Button/Button";
+import { TextInput } from "@/components/ui/FormInput/FormInput";
 import { useChangePassword } from "@/features/auth/hooks/auth.hooks";
 import { localizeAuthMessage } from "@/features/auth/utils/auth-messages";
 import { applyApiFormError } from "@/shared/forms/form";
@@ -44,6 +45,14 @@ export function PasswordForm() {
     }
   });
 
+  const currentPasswordError = localizeAuthMessage(
+    errors.currentPassword?.message,
+  );
+  const newPasswordError = localizeAuthMessage(errors.newPassword?.message);
+  const confirmPasswordError = localizeAuthMessage(
+    errors.passwordConfirmation?.message,
+  );
+
   return (
     <form
       className="settings-form"
@@ -60,29 +69,38 @@ export function PasswordForm() {
         <p>يؤدي التغيير الناجح إلى إنهاء كل الجلسات النشطة.</p>
       </div>
       <div className="settings-form__fields">
-        <FormField
+        <TextInput
           id="currentPassword"
           label="كلمة المرور الحالية"
           type="password"
           autoComplete="current-password"
-          error={localizeAuthMessage(errors.currentPassword?.message)}
+          aria-invalid={currentPasswordError !== undefined ? true : undefined}
+          {...(currentPasswordError !== undefined
+            ? { error: currentPasswordError }
+            : {})}
           {...register("currentPassword")}
         />
-        <FormField
+        <TextInput
           id="newPassword"
           label="كلمة المرور الجديدة"
           type="password"
           autoComplete="new-password"
           hint={`يجب ألا تقل عن ${String(PASSWORD_MIN_LENGTH)} أحرف.`}
-          error={localizeAuthMessage(errors.newPassword?.message)}
+          aria-invalid={newPasswordError !== undefined ? true : undefined}
+          {...(newPasswordError !== undefined
+            ? { error: newPasswordError }
+            : {})}
           {...register("newPassword")}
         />
-        <FormField
+        <TextInput
           id="passwordConfirmation"
           label="تأكيد كلمة المرور الجديدة"
           type="password"
           autoComplete="new-password"
-          error={localizeAuthMessage(errors.passwordConfirmation?.message)}
+          aria-invalid={confirmPasswordError !== undefined ? true : undefined}
+          {...(confirmPasswordError !== undefined
+            ? { error: confirmPasswordError }
+            : {})}
           {...register("passwordConfirmation")}
         />
       </div>
@@ -91,9 +109,15 @@ export function PasswordForm() {
           {localizeAuthMessage(message)}
         </p>
       )}
-      <button className="button" type="submit" disabled={isSubmitting}>
+      <Button
+        variant="primary"
+        size="md"
+        fullWidth
+        type="submit"
+        disabled={isSubmitting}
+      >
         {isSubmitting ? "جارٍ تغيير كلمة المرور…" : "تغيير كلمة المرور"}
-      </button>
+      </Button>
     </form>
   );
 }

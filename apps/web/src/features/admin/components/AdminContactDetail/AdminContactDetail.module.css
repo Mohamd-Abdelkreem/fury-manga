@@ -1,9 +1,11 @@
 .container {
   display: flex;
   flex-direction: column;
-  gap: 1.75rem;
-  max-width: 1200px;
-  margin: 0 auto;
+  gap: 1.5rem;
+}
+
+.container > header {
+  margin-bottom: 0;
 }
 
 .navRow {
@@ -11,6 +13,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 1rem;
+  flex-wrap: wrap;
 }
 
 .backBtn {
@@ -18,8 +21,8 @@
   align-items: center;
   gap: 0.5rem;
   font-size: 0.875rem;
-  font-weight: 600;
-  color: rgba(255, 255, 255, 0.7);
+  font-weight: 700;
+  color: rgba(255, 255, 255, 0.75);
   text-decoration: none;
   transition: color 150ms ease;
 }
@@ -38,13 +41,14 @@
   display: inline-flex;
   align-items: center;
   gap: 0.35rem;
-  padding: 0.4rem 0.75rem;
-  border-radius: 0.5rem;
+  min-height: 2.25rem;
+  padding: 0.4rem 0.875rem;
+  border-radius: 0.625rem;
   background: rgba(255, 255, 255, 0.04);
-  border: 1px solid var(--border);
+  border: 1px solid rgba(255, 255, 255, 0.08);
   color: #ffffff;
   font-size: 0.8125rem;
-  font-weight: 600;
+  font-weight: 700;
   text-decoration: none;
   transition: all 150ms ease;
 }
@@ -62,7 +66,7 @@
 .contentGrid {
   display: grid;
   grid-template-columns: 1fr;
-  gap: 1.5rem;
+  gap: 1.25rem;
 }
 
 @media (min-width: 960px) {
@@ -74,41 +78,46 @@
 .mainColumn {
   display: flex;
   flex-direction: column;
-  gap: 1.5rem;
+  gap: 1.25rem;
 }
 
 .sidebarColumn {
   display: flex;
   flex-direction: column;
-  gap: 1.5rem;
+  gap: 1.25rem;
 }
 
 .card {
-  background: var(--card);
-  border: 1px solid var(--border);
+  background: rgba(22, 22, 22, 0.8);
+  border: 1px solid rgba(255, 255, 255, 0.08);
   border-radius: 0.875rem;
-  padding: 1.5rem;
-  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.25);
+  padding: 1.25rem;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.2);
   display: flex;
   flex-direction: column;
-  gap: 1.25rem;
+  gap: 1.125rem;
 }
 
 .cardHeader {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  border-bottom: 1px solid var(--border);
-  padding-bottom: 1rem;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+  padding-bottom: 0.875rem;
 }
 
 .cardTitle {
-  font-size: 1rem;
+  font-size: 1.0625rem;
   font-weight: 700;
   color: #ffffff;
   display: flex;
   align-items: center;
   gap: 0.5rem;
+}
+
+.cardTitle svg {
+  color: var(--primary, #ff4747);
+  flex-shrink: 0;
 }
 
 .senderHeader {
@@ -188,8 +197,8 @@
 }
 
 .subjectTitle {
-  font-size: 1.25rem;
-  font-weight: 800;
+  font-size: 1.0625rem;
+  font-weight: 700;
   color: #ffffff;
   margin: 0;
   line-height: 1.4;
@@ -199,7 +208,7 @@
   background: rgba(255, 255, 255, 0.02);
   border: 1px solid rgba(255, 255, 255, 0.06);
   border-radius: 0.75rem;
-  padding: 1.5rem;
+  padding: 1.25rem;
   font-size: 0.9375rem;
   line-height: 1.8;
   color: rgba(255, 255, 255, 0.9);
@@ -208,26 +217,31 @@
 }
 
 .fieldLabel {
+  display: block;
   font-size: 0.8125rem;
   font-weight: 700;
-  color: rgba(255, 255, 255, 0.7);
-  margin-bottom: 0.35rem;
+  color: rgba(255, 255, 255, 0.8);
+  margin-bottom: 0.45rem;
 }
 
 .fieldSelect {
   width: 100%;
-  min-height: 2.625rem;
-  border-radius: 0.5rem;
-  border: 1px solid var(--border);
+  min-height: 2.75rem;
+  border-radius: 0.625rem;
+  border: 1px solid rgba(255, 255, 255, 0.08);
   background: rgba(255, 255, 255, 0.03);
-  padding: 0.5rem 0.75rem;
+  padding: 0.5rem 0.875rem;
   color: #ffffff;
   font-size: 0.875rem;
+  font-weight: 700;
   outline: none;
+  cursor: pointer;
+  transition: all 150ms ease;
 }
 
 .fieldSelect:focus {
   border-color: var(--primary);
+  box-shadow: 0 0 0 3px rgba(255, 71, 71, 0.15);
 }
 
 .fieldSelect option {
@@ -238,70 +252,79 @@
 .textareaInput {
   width: 100%;
   min-height: 6rem;
-  border-radius: 0.5rem;
-  border: 1px solid var(--border);
+  border-radius: 0.625rem;
+  border: 1px solid rgba(255, 255, 255, 0.08);
   background: rgba(255, 255, 255, 0.03);
   padding: 0.75rem;
   color: #ffffff;
+  font-family: inherit;
   font-size: 0.875rem;
   outline: none;
   resize: vertical;
+  transition: all 150ms ease;
 }
 
 .textareaInput:focus {
   border-color: var(--primary);
+  background: rgba(255, 255, 255, 0.05);
+  box-shadow: 0 0 0 3px rgba(255, 71, 71, 0.15);
 }
 
 .saveNoteBtn {
   align-self: flex-end;
-  padding: 0.45rem 1rem;
-  border-radius: 0.5rem;
-  background: rgba(255, 255, 255, 0.08);
-  border: 1px solid var(--border);
+  min-height: 2.5rem;
+  padding: 0.5rem 1.125rem;
+  border-radius: 0.75rem;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.08);
   color: #ffffff;
   font-size: 0.8125rem;
-  font-weight: 600;
+  font-weight: 700;
   cursor: pointer;
   transition: all 150ms ease;
 }
 
 .saveNoteBtn:hover {
-  background: rgba(255, 255, 255, 0.15);
-  border-color: rgba(255, 255, 255, 0.3);
+  background: rgba(255, 255, 255, 0.1);
+  border-color: rgba(255, 255, 255, 0.2);
 }
 
 .replyBtn {
   width: 100%;
+  min-height: 2.65rem;
   display: flex;
   align-items: center;
   justify-content: center;
   gap: 0.5rem;
-  padding: 0.75rem 1rem;
-  border-radius: 0.625rem;
-  background: var(--primary);
+  padding: 0.65rem 1.25rem;
+  border-radius: 0.75rem;
+  background: linear-gradient(135deg, #e02828, #b71f2a);
   color: #ffffff;
   font-size: 0.875rem;
   font-weight: 700;
   text-decoration: none;
-  transition: opacity 150ms ease;
+  box-shadow: 0 4px 14px rgba(255, 71, 71, 0.3);
+  transition: all 150ms ease;
 }
 
 .replyBtn:hover {
-  opacity: 0.9;
+  filter: brightness(1.08);
+  box-shadow: 0 6px 20px rgba(255, 71, 71, 0.45);
 }
 
 .replyDisclaimer {
   font-size: 0.75rem;
   color: rgba(255, 255, 255, 0.45);
-  line-height: 1.5;
+  line-height: 1.6;
   text-align: center;
 }
 
 .notFoundCard {
-  background: var(--card);
-  border: 1px solid var(--border);
+  background: rgba(22, 22, 22, 0.8);
+  border: 1px solid rgba(255, 255, 255, 0.08);
   border-radius: 0.875rem;
-  padding: 4rem 1.5rem;
+  padding: 3.5rem 1.5rem;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.2);
   text-align: center;
   display: flex;
   flex-direction: column;

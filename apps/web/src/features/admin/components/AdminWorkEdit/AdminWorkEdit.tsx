@@ -1,7 +1,6 @@
 "use client";
 
-import Link from "next/link";
-
+import { Button, ButtonLink } from "@/components/ui/Button/Button";
 import { useAdminWorkDetail } from "../../hooks/admin-content.hooks";
 import {
   adminWorkErrorMessage,
@@ -29,9 +28,13 @@ export function AdminWorkEdit({ workId }: AdminWorkEditProps) {
     return (
       <section role="alert" dir="rtl">
         <p>تعذّر الوصول إلى مسودات الأعمال بهذه الجلسة.</p>
-        <button type="button" onClick={() => void detail.retryAccess()}>
+        <Button
+          variant="secondary"
+          size="sm"
+          onClick={() => void detail.retryAccess()}
+        >
           إعادة التحقق من صلاحية الإدارة
-        </button>
+        </Button>
       </section>
     );
   }
@@ -49,10 +52,16 @@ export function AdminWorkEdit({ workId }: AdminWorkEditProps) {
     return (
       <section role="alert" dir="rtl">
         <p>{adminWorkErrorMessage(detail.error)}</p>
-        <button type="button" onClick={() => void detail.refetch()}>
+        <Button
+          variant="secondary"
+          size="sm"
+          onClick={() => void detail.refetch()}
+        >
           إعادة تحميل المسودة
-        </button>
-        <Link href="/admin/works">العودة إلى الأعمال</Link>
+        </Button>
+        <ButtonLink href="/admin/works" variant="ghost" size="sm">
+          العودة إلى الأعمال
+        </ButtonLink>
       </section>
     );
   }
@@ -77,8 +86,9 @@ export function AdminWorkEdit({ workId }: AdminWorkEditProps) {
             البيانات المعروضة قديمة؛ تعذّر التحقق من أحدث نسخة. احتفظ بتعديلاتك
             وأعد تحميل المسودة قبل الحفظ.
           </p>
-          <button
-            type="button"
+          <Button
+            variant="secondary"
+            size="sm"
             onClick={() =>
               void (detail.writeBlocked
                 ? detail.retryAccess()
@@ -86,7 +96,7 @@ export function AdminWorkEdit({ workId }: AdminWorkEditProps) {
             }
           >
             إعادة تحميل المسودة
-          </button>
+          </Button>
         </section>
       ) : null}
       <AdminWorkForm

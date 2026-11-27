@@ -36,7 +36,9 @@ import {
   buildReportResolution,
   type ReviewedSelection,
 } from "@/features/community/model/moderation-decision";
-import { cn } from "@/lib/utils";
+import { Button } from "@/components/ui/Button/Button";
+import { TextAreaInput } from "@/components/ui/FormInput/FormInput";
+import { SelectMenu } from "@/components/ui/SelectMenu/SelectMenu";
 import { useAdminDialogFocus } from "../../hooks/use-admin-dialog-focus";
 import {
   ADMIN_COMMENT_STATUS_LABELS,
@@ -105,27 +107,29 @@ export function AdminReportDetailsModal({
           <h2 className={styles["modalTitle"]} id={heading}>
             <ShieldAlert size={18} aria-hidden="true" /> تفاصيل البلاغ
           </h2>
-          <button
-            type="button"
+          <Button
             ref={closeButton}
+            variant="ghost"
+            size="iconSm"
             className={styles["modalCloseBtn"]}
             onClick={onClose}
             aria-label="إغلاق النافذة"
           >
             <X size={18} />
-          </button>
+          </Button>
         </header>
         {document !== undefined && detail.isError ? (
           <p role="status">
             {communityFeedback(detail.error, "getAdminReport").message}{" "}
-            <button
-              type="button"
+            <Button
+              variant="secondary"
+              size="xs"
               onClick={() => {
                 void detail.refetch();
               }}
             >
               إعادة المحاولة
-            </button>
+            </Button>
           </p>
         ) : null}
         {document === undefined ? (
@@ -138,14 +142,15 @@ export function AdminReportDetailsModal({
                   : "تعذّر عرض تفاصيل البلاغ بهذا الحساب."}
             </p>
             {detail.isError ? (
-              <button
-                type="button"
+              <Button
+                variant="secondary"
+                size="sm"
                 onClick={() => {
                   void detail.refetch();
                 }}
               >
                 إعادة المحاولة
-              </button>
+              </Button>
             ) : null}
           </div>
         ) : (
@@ -182,13 +187,9 @@ export function AdminReportDetailsModal({
           )}
         </section>
         <footer className={styles["modalFooter"]}>
-          <button
-            type="button"
-            className={styles["cancelBtn"]}
-            onClick={onClose}
-          >
+          <Button variant="secondary" size="md" onClick={onClose}>
             إغلاق
-          </button>
+          </Button>
         </footer>
       </div>
     </div>
@@ -480,12 +481,9 @@ function ReportDetailBody({
       <ReportEvidence entry={primary} />
       {canShowDecision && (isOpen(report) || group) ? (
         <section aria-label="اتخاذ إجراء إشرافي">
-          <label className={styles["fieldLabel"]} htmlFor={`${id}-outcome`}>
-            نوع الإجراء:
-          </label>
-          <select
+          <SelectMenu
             id={`${id}-outcome`}
-            className={styles["fieldInput"]}
+            label="نوع الإجراء:"
             value={pendingResolution?.resolutionOutcome ?? resolution}
             disabled={outcomeLocked}
             aria-invalid={feedback?.field === "body.outcome"}
@@ -508,14 +506,11 @@ function ReportDetailBody({
                 {ADMIN_REPORT_RESOLUTION_LABELS[outcome]}
               </option>
             ))}
-          </select>
-          <label className={styles["fieldLabel"]} htmlFor={`${id}-note`}>
-            ملاحظات المشرف (سجل داخلي):
-          </label>
-          <textarea
+          </SelectMenu>
+          <TextAreaInput
             ref={noteRef}
             id={`${id}-note`}
-            className={styles["textareaInput"]}
+            label="ملاحظات المشرف (سجل داخلي):"
             placeholder="سبب اتخاذ هذا الإجراء..."
             value={note.value}
             readOnly={pending.length !== 0}
@@ -561,15 +556,16 @@ function ReportDetailBody({
                   {members.map((member) => (
                     <li key={member.reportId}>
                       <bdi>{member.reportId}</bdi> • النسخة {member.version}
-                      <button
-                        type="button"
+                      <Button
+                        variant="danger"
+                        size="xs"
                         disabled={busy}
                         onClick={() => {
                           removeReviewed(member.reportId);
                         }}
                       >
                         إزالة من القرار
-                      </button>
+                      </Button>
                     </li>
                   ))}
                 </ul>
@@ -585,9 +581,10 @@ function ReportDetailBody({
                           {relatedReport.reporter.name} •{" "}
                           {ADMIN_REPORT_STATUS_LABELS[relatedReport.status]} •{" "}
                           <bdi>{relatedReport.id}</bdi>
-                          <button
-                            type="button"
-                            className={styles["actionBtn"]}
+                          <Button
+                            variant="secondary"
+                            size="xs"
+                            active={inspectedId === relatedReport.id}
                             aria-pressed={inspectedId === relatedReport.id}
                             aria-label={`فحص بلاغ ${relatedReport.reporter.name} ${relatedReport.id}`}
                             onClick={() => {
@@ -595,7 +592,7 @@ function ReportDetailBody({
                             }}
                           >
                             فحص بلاغ {relatedReport.reporter.name}
-                          </button>
+                          </Button>
                         </li>
                       ))}
                     </ul>
@@ -618,14 +615,15 @@ function ReportDetailBody({
                 </p>
               )}
               {related.isError ? (
-                <button
-                  type="button"
+                <Button
+                  variant="secondary"
+                  size="sm"
                   onClick={() => {
                     void related.refetch();
                   }}
                 >
                   إعادة المحاولة
-                </button>
+                </Button>
               ) : null}
               {inspectedId === null ? null : (
                 <section aria-label="البلاغ قيد الفحص">
@@ -643,9 +641,9 @@ function ReportDetailBody({
                       ) : (
                         <ReportEvidence entry={inspected} />
                       )}
-                      <button
-                        type="button"
-                        className={styles["actionBtn"]}
+                      <Button
+                        variant="secondary"
+                        size="sm"
                         disabled={!applicable || busy}
                         onClick={toggleInspected}
                       >
@@ -654,18 +652,19 @@ function ReportDetailBody({
                         )
                           ? "إزالة البلاغ من القرار"
                           : "إضافة البلاغ إلى القرار"}
-                      </button>
+                      </Button>
                     </>
                   )}
                   {inspection.isError ? (
-                    <button
-                      type="button"
+                    <Button
+                      variant="secondary"
+                      size="sm"
                       onClick={() => {
                         void inspection.refetch();
                       }}
                     >
                       إعادة المحاولة
-                    </button>
+                    </Button>
                   ) : null}
                 </section>
               )}
@@ -674,9 +673,9 @@ function ReportDetailBody({
           <div className={styles["modalFooter"]}>
             {resolutionNeedsReview ||
             (group && needsPrimaryReview && isOpen(report)) ? (
-              <button
-                type="button"
-                className={styles["actionBtn"]}
+              <Button
+                variant="subtle"
+                size="sm"
                 disabled={busy}
                 onClick={() => {
                   updateDecision({
@@ -695,12 +694,12 @@ function ReportDetailBody({
                 }}
               >
                 راجعت أحدث نسخة
-              </button>
+              </Button>
             ) : null}
             {report.status === "open" ? (
-              <button
-                type="button"
-                className={styles["cancelBtn"]}
+              <Button
+                variant="secondary"
+                size="md"
                 disabled={busy || needsPrimaryReview}
                 onClick={(event) => {
                   if (busy || needsPrimaryReview || report.status !== "open")
@@ -713,12 +712,12 @@ function ReportDetailBody({
                 }}
               >
                 نقل إلى قيد المراجعة
-              </button>
+              </Button>
             ) : null}
             {isOpen(report) ? (
-              <button
-                type="button"
-                className={cn(styles["actionBtn"], styles["actionBtnDismiss"])}
+              <Button
+                variant="danger"
+                size="md"
                 disabled={busy || needsPrimaryReview}
                 onClick={(event) => {
                   if (busy || needsPrimaryReview || !isOpen(report)) return;
@@ -731,11 +730,11 @@ function ReportDetailBody({
                 }}
               >
                 رفض البلاغ
-              </button>
+              </Button>
             ) : null}
-            <button
-              type="button"
-              className={styles["confirmBtn"]}
+            <Button
+              variant="primary"
+              size="md"
               disabled={
                 busy ||
                 blockedResolution ||
@@ -750,7 +749,7 @@ function ReportDetailBody({
               {group
                 ? `تأكيد معالجة ${members.length.toLocaleString("ar")} بلاغات محددة`
                 : "تنفيذ المعالجة"}
-            </button>
+            </Button>
           </div>
         </section>
       ) : null}

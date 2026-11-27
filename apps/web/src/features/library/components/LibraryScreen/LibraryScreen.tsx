@@ -5,6 +5,7 @@ import { CheckCircle2, Undo2 } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 
 import type { LibraryListQuery } from "@fury/contracts";
+import { Button } from "@/components/ui/Button/Button";
 import { FeatureState } from "@/components/ui/FeatureState/FeatureState";
 import { CatalogPagination } from "@/features/public-catalog/components/CatalogPagination";
 import { cn } from "@/lib/utils";
@@ -210,9 +211,10 @@ export function LibraryScreen() {
             <CheckCircle2 aria-hidden="true" />
             <span>{removalMessage}</span>
           </div>
-          <button
-            type="button"
+          <Button
             ref={undoRef}
+            variant="secondary"
+            size="sm"
             disabled={undo.state.pending || undoBlocked}
             onClick={() => {
               if (undoBlocked) return;
@@ -221,22 +223,23 @@ export function LibraryScreen() {
           >
             <Undo2 aria-hidden="true" />
             {libraryCopy.undo.label}
-          </button>
+          </Button>
           {undo.state.message === null ? null : (
             <p className={styles["undoText"]} role="status">
               {undo.state.message}
             </p>
           )}
           {undo.state.recovery ? (
-            <button
-              type="button"
+            <Button
+              variant="secondary"
+              size="sm"
               disabled={undo.state.pending}
               onClick={() => {
                 void undo.retry();
               }}
             >
               {libraryCopy.uncertain.retry}
-            </button>
+            </Button>
           ) : null}
         </div>
       )}

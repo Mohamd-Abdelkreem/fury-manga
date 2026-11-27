@@ -59,16 +59,10 @@ export const mediaAttemptParamsSchema = z
 
 export const mediaListQuerySchema = paginationQuerySchema
   .safeExtend({
-    scope: z.enum(["mine", "admin"]),
-    mediaClass: mediaClassSchema.optional(),
+    scope: z.literal("admin"),
+    mediaClass: adminMediaClassSchema.optional(),
   })
   .strict()
-  .refine(
-    (query) =>
-      query.mediaClass === undefined ||
-      (query.scope === "mine") === (query.mediaClass === "user_avatar"),
-    { path: ["mediaClass"] },
-  )
   .refine((query) => query.page <= 100_000, {
     path: ["page"],
     message: "Page is out of range",

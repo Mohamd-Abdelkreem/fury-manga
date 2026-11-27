@@ -4,6 +4,7 @@ import React, { useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import type { Route } from "next";
+import { Button, ButtonLink } from "@/components/ui/Button/Button";
 import {
   AlertCircle,
   Award,
@@ -195,40 +196,41 @@ export function AdminUserDetail({ userId }: AdminUserDetailProps) {
         </div>
 
         <div className={styles["profileActions"]}>
-          <Link
+          <ButtonLink
             href={`/admin/gifts/grants?user=${user.id}` as Route}
-            className={styles["btnPrimary"]}
+            variant="primary"
+            size="md"
           >
             <Gift style={{ width: "1rem", height: "1rem" }} />
             منح هدية تقديرية
-          </Link>
+          </ButtonLink>
 
           {isSuspended ? (
-            <button
-              type="button"
+            <Button
+              variant="secondary"
+              size="md"
               onClick={handleConfirmReactivate}
-              className={styles["btnSecondary"]}
             >
               <RotateCcw
                 style={{ width: "1rem", height: "1rem", color: "#4ade80" }}
               />
               إلغاء تعليق الحساب
-            </button>
+            </Button>
           ) : (
-            <button
-              type="button"
+            <Button
+              variant="danger"
+              size="md"
               onClick={() => {
                 setSuspendDialog(true);
               }}
               disabled={isAdmin}
-              className={styles["btnDanger"]}
               title={
                 isAdmin ? "لا يمكن تعليق حسابات الإدارة" : "تعليق حساب المستخدم"
               }
             >
               <Ban style={{ width: "1rem", height: "1rem" }} />
               تعليق الحساب
-            </button>
+            </Button>
           )}
         </div>
       </div>
@@ -379,8 +381,9 @@ export function AdminUserDetail({ userId }: AdminUserDetailProps) {
                     </span>
                   </div>
 
-                  <button
-                    type="button"
+                  <Button
+                    variant="danger"
+                    size="xs"
                     onClick={() => {
                       setRevokeDialog({
                         isOpen: true,
@@ -388,20 +391,16 @@ export function AdminUserDetail({ userId }: AdminUserDetailProps) {
                         giftName: gift.giftName,
                       });
                     }}
-                    className={styles["revokeBtn"]}
                     aria-label={`سحب هدية ${gift.giftName}`}
                   >
                     <Trash2
                       style={{
                         width: "0.75rem",
                         height: "0.75rem",
-                        display: "inline-block",
-                        verticalAlign: "middle",
-                        marginLeft: "0.25rem",
                       }}
                     />
                     سحب الهدية
-                  </button>
+                  </Button>
                 </div>
               ))}
             </div>

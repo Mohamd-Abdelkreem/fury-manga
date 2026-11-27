@@ -17,6 +17,9 @@ import {
   User,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { Button } from "@/components/ui/Button/Button";
+import { TextAreaInput } from "@/components/ui/FormInput/FormInput";
+import { SelectMenu } from "@/components/ui/SelectMenu/SelectMenu";
 import { useAdminData } from "../../context/admin-context";
 import type { AdminContactStatus } from "../../types/admin.types";
 import { ADMIN_CONTACT_SENDER_LABELS } from "../../types/admin.types";
@@ -245,22 +248,19 @@ export function AdminContactDetail({ messageId }: AdminContactDetailProps) {
               <span>حالة الرسالة</span>
             </div>
 
-            <div>
-              <label className={styles["fieldLabel"]}>الحالة الحالية:</label>
-              <select
-                className={styles["fieldSelect"]}
-                value={message.status}
-                onChange={(e) => {
-                  handleStatusChange(e.target.value as AdminContactStatus);
-                }}
-                aria-label="تغيير حالة الرسالة"
-              >
-                <option value="unread">غير مقروءة (Unread)</option>
-                <option value="open">قيد المتابعة (Open)</option>
-                <option value="resolved">تمت المعالجة (Resolved)</option>
-                <option value="archived">مؤرشفة (Archived)</option>
-              </select>
-            </div>
+            <SelectMenu
+              label="الحالة الحالية:"
+              value={message.status}
+              onChange={(e) => {
+                handleStatusChange(e.target.value as AdminContactStatus);
+              }}
+              aria-label="تغيير حالة الرسالة"
+            >
+              <option value="unread">غير مقروءة (Unread)</option>
+              <option value="open">قيد المتابعة (Open)</option>
+              <option value="resolved">تمت المعالجة (Resolved)</option>
+              <option value="archived">مؤرشفة (Archived)</option>
+            </SelectMenu>
           </div>
 
           {/* Internal Notes Card */}
@@ -280,8 +280,7 @@ export function AdminContactDetail({ messageId }: AdminContactDetailProps) {
               هذه الملاحظات سرية وخاصة بفريق الإدارة، ولا تظهر لمرسل الرسالة.
             </p>
 
-            <textarea
-              className={styles["textareaInput"]}
+            <TextAreaInput
               placeholder="اكتب ملاحظات حول متابعة هذه الرسالة..."
               value={internalNote}
               onChange={(e) => {
@@ -290,13 +289,14 @@ export function AdminContactDetail({ messageId }: AdminContactDetailProps) {
               aria-label="ملاحظات المشرف الداخلية"
             />
 
-            <button
-              type="button"
-              className={styles["saveNoteBtn"]}
+            <Button
+              variant="secondary"
+              size="md"
+              fullWidth
               onClick={handleSaveNote}
             >
               {savedSuccess ? "ظهرت الملاحظة محليًا فقط" : "حفظ الملاحظة"}
-            </button>
+            </Button>
           </div>
 
           {/* Reply Action Card */}

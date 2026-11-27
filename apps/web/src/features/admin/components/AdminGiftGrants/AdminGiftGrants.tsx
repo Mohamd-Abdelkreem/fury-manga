@@ -3,11 +3,13 @@
 import React, { useMemo, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { AlertTriangle, Bell, Gift, Info, Send, Users } from "lucide-react";
+import { Button } from "@/components/ui/Button/Button";
+import { TextInput } from "@/components/ui/FormInput/FormInput";
+import { SelectMenu } from "@/components/ui/SelectMenu/SelectMenu";
 import { useAdminData } from "../../context/admin-context";
 import { ADMIN_GIFT_TYPE_LABELS } from "../../types/admin.types";
 import { AdminConfirmDialog } from "../AdminConfirmDialog/AdminConfirmDialog";
 import { AdminNoticeBanner } from "../AdminNoticeBanner/AdminNoticeBanner";
-import { cn } from "@/lib/utils";
 import { AdminGiftGrantHistory } from "./AdminGiftGrantHistory";
 import styles from "./AdminGiftGrants.module.css";
 
@@ -176,78 +178,64 @@ export function AdminGiftGrants() {
       {/* Grant Action Card */}
       <div className={styles["grantCard"]}>
         <div className={styles["tabsRow"]}>
-          <button
-            type="button"
+          <Button
+            variant={mode === "individual" ? "subtle" : "ghost"}
+            size="md"
+            active={mode === "individual"}
             onClick={() => {
               setMode("individual");
             }}
-            className={cn(
-              styles["tabBtn"],
-              mode === "individual" && styles["tabBtnActive"],
-            )}
           >
             <Gift style={{ width: "1rem", height: "1rem" }} />
             منح فردي لمستخدم محدد
-          </button>
-          <button
-            type="button"
+          </Button>
+          <Button
+            variant={mode === "bulk" ? "subtle" : "ghost"}
+            size="md"
+            active={mode === "bulk"}
             onClick={() => {
               setMode("bulk");
             }}
-            className={cn(
-              styles["tabBtn"],
-              mode === "bulk" && styles["tabBtnActive"],
-            )}
           >
             <Users style={{ width: "1rem", height: "1rem" }} />
             منح جماعي عام
-          </button>
+          </Button>
         </div>
 
         {mode === "individual" ? (
           <form onSubmit={handleIndividualGrant} className={styles["formGrid"]}>
             <div className={styles["formGrid2"]}>
-              <div className={styles["field"]}>
-                <label htmlFor="select-gift" className={styles["label"]}>
-                  اختر الهدية المراد منحها
-                  <span className={styles["requiredMark"]}>*</span>
-                </label>
-                <select
-                  id="select-gift"
-                  className={styles["select"]}
-                  value={selectedGiftId}
-                  onChange={(e) => {
-                    handleGiftChange(e.target.value);
-                  }}
-                >
-                  {gifts.map((g) => (
-                    <option key={g.id} value={g.id}>
-                      {g.name} ({ADMIN_GIFT_TYPE_LABELS[g.type]})
-                    </option>
-                  ))}
-                </select>
-              </div>
+              <SelectMenu
+                id="select-gift"
+                label="اختر الهدية المراد منحها"
+                requiredMark
+                value={selectedGiftId}
+                onChange={(e) => {
+                  handleGiftChange(e.target.value);
+                }}
+              >
+                {gifts.map((g) => (
+                  <option key={g.id} value={g.id}>
+                    {g.name} ({ADMIN_GIFT_TYPE_LABELS[g.type]})
+                  </option>
+                ))}
+              </SelectMenu>
 
-              <div className={styles["field"]}>
-                <label htmlFor="select-user" className={styles["label"]}>
-                  المستخدم المستلم
-                  <span className={styles["requiredMark"]}>*</span>
-                </label>
-                <select
-                  id="select-user"
-                  className={styles["select"]}
-                  value={selectedUserId}
-                  onChange={(e) => {
-                    setSelectedUserId(e.target.value);
-                  }}
-                >
-                  {users.map((u) => (
-                    <option key={u.id} value={u.id}>
-                      {u.name} ({u.email})
-                    </option>
-                  ))}
-                </select>
-              </div>
+              <SelectMenu
+                id="select-user"
+                label="المستخدم المستلم"
+                requiredMark
+                value={selectedUserId}
+                onChange={(e) => {
+                  setSelectedUserId(e.target.value);
+                }}
+              >
+                {users.map((u) => (
+                  <option key={u.id} value={u.id}>
+                    {u.name} ({u.email})
+                  </option>
+                ))}
+              </SelectMenu>
             </div>
 
             {/* Duplicate Prevention Warning */}
@@ -264,56 +252,41 @@ export function AdminGiftGrants() {
               </div>
             )}
 
-            <div className={styles["field"]}>
-              <label htmlFor="grant-reason" className={styles["label"]}>
-                سبب المنح (لأغراض التوثيق الإداري)
-                <span className={styles["requiredMark"]}>*</span>
-              </label>
-              <input
-                id="grant-reason"
-                type="text"
-                className={styles["input"]}
-                value={reason}
-                onChange={(e) => {
-                  setReason(e.target.value);
-                }}
-                placeholder="مثال: تكريم القارئ الأكثر تفاعلاً في الشهر"
-              />
-            </div>
+            <TextInput
+              id="grant-reason"
+              type="text"
+              label="سبب المنح (لأغراض التوثيق الإداري)"
+              requiredMark
+              value={reason}
+              onChange={(e) => {
+                setReason(e.target.value);
+              }}
+              placeholder="مثال: تكريم القارئ الأكثر تفاعلاً في الشهر"
+            />
 
             {/* In-app Notification Customization */}
             <div className={styles["formGrid2"]}>
-              <div className={styles["field"]}>
-                <label htmlFor="notif-title" className={styles["label"]}>
-                  عنوان الإشعار داخل التطبيق
-                  <span className={styles["requiredMark"]}>*</span>
-                </label>
-                <input
-                  id="notif-title"
-                  type="text"
-                  className={styles["input"]}
-                  value={notifTitle}
-                  onChange={(e) => {
-                    setNotifTitle(e.target.value);
-                  }}
-                />
-              </div>
+              <TextInput
+                id="notif-title"
+                type="text"
+                label="عنوان الإشعار داخل التطبيق"
+                requiredMark
+                value={notifTitle}
+                onChange={(e) => {
+                  setNotifTitle(e.target.value);
+                }}
+              />
 
-              <div className={styles["field"]}>
-                <label htmlFor="notif-body" className={styles["label"]}>
-                  نص الإشعار المرسل للمستخدم
-                  <span className={styles["requiredMark"]}>*</span>
-                </label>
-                <input
-                  id="notif-body"
-                  type="text"
-                  className={styles["input"]}
-                  value={notifBody}
-                  onChange={(e) => {
-                    setNotifBody(e.target.value);
-                  }}
-                />
-              </div>
+              <TextInput
+                id="notif-body"
+                type="text"
+                label="نص الإشعار المرسل للمستخدم"
+                requiredMark
+                value={notifBody}
+                onChange={(e) => {
+                  setNotifBody(e.target.value);
+                }}
+              />
             </div>
 
             {/* Notification Live Preview Card */}
@@ -349,39 +322,35 @@ export function AdminGiftGrants() {
             </div>
 
             <div style={{ display: "flex", justifyContent: "flex-end" }}>
-              <button
+              <Button
                 type="submit"
+                variant="primary"
+                size="md"
                 disabled={alreadyOwns || !selectedGift || !selectedUser}
-                className={styles["btnPrimary"]}
               >
                 <Send style={{ width: "1rem", height: "1rem" }} />
                 تأكيد ومنح الهدية
-              </button>
+              </Button>
             </div>
           </form>
         ) : (
           /* Bulk Grant Mode */
           <div className={styles["formGrid"]}>
-            <div className={styles["field"]}>
-              <label htmlFor="bulk-gift" className={styles["label"]}>
-                اختر الهدية المراد منحها للجميع
-                <span className={styles["requiredMark"]}>*</span>
-              </label>
-              <select
-                id="bulk-gift"
-                className={styles["select"]}
-                value={selectedGiftId}
-                onChange={(e) => {
-                  handleGiftChange(e.target.value);
-                }}
-              >
-                {gifts.map((g) => (
-                  <option key={g.id} value={g.id}>
-                    {g.name} ({ADMIN_GIFT_TYPE_LABELS[g.type]})
-                  </option>
-                ))}
-              </select>
-            </div>
+            <SelectMenu
+              id="bulk-gift"
+              label="اختر الهدية المراد منحها للجميع"
+              requiredMark
+              value={selectedGiftId}
+              onChange={(e) => {
+                handleGiftChange(e.target.value);
+              }}
+            >
+              {gifts.map((g) => (
+                <option key={g.id} value={g.id}>
+                  {g.name} ({ADMIN_GIFT_TYPE_LABELS[g.type]})
+                </option>
+              ))}
+            </SelectMenu>
 
             {/* Real-time breakdown card */}
             <div className={styles["calcCard"]}>
@@ -457,21 +426,16 @@ export function AdminGiftGrants() {
               </div>
             </div>
 
-            <div className={styles["field"]}>
-              <label htmlFor="bulk-reason" className={styles["label"]}>
-                سبب المنح الجماعي
-              </label>
-              <input
-                id="bulk-reason"
-                type="text"
-                className={styles["input"]}
-                value={reason}
-                onChange={(e) => {
-                  setReason(e.target.value);
-                }}
-                placeholder="مثال: احتفال بمرور عام على المنصة أو فعالية الصيف"
-              />
-            </div>
+            <TextInput
+              id="bulk-reason"
+              type="text"
+              label="سبب المنح الجماعي"
+              value={reason}
+              onChange={(e) => {
+                setReason(e.target.value);
+              }}
+              placeholder="مثال: احتفال بمرور عام على المنصة أو فعالية الصيف"
+            />
 
             {/* Notification Live Preview Card */}
             <div className={styles["notifPreviewBox"]}>
@@ -506,18 +470,18 @@ export function AdminGiftGrants() {
             </div>
 
             <div style={{ display: "flex", justifyContent: "flex-end" }}>
-              <button
-                type="button"
+              <Button
+                variant="primary"
+                size="md"
                 onClick={() => {
                   setBulkConfirmOpen(true);
                 }}
                 disabled={bulkStats.finalRecipientsCount === 0 || !selectedGift}
-                className={styles["btnPrimary"]}
               >
                 <Users style={{ width: "1rem", height: "1rem" }} />
                 بدء المنح الجماعي ({String(bulkStats.finalRecipientsCount)}{" "}
                 مستخدم)
-              </button>
+              </Button>
             </div>
           </div>
         )}

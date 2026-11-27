@@ -25,6 +25,8 @@ import {
   type CommunityFeedback,
 } from "@/features/community/model/community.feedback";
 import { cn } from "@/lib/utils";
+import { Button } from "@/components/ui/Button/Button";
+import { TextAreaInput } from "@/components/ui/FormInput/FormInput";
 import { useAdminDialogFocus } from "../../hooks/use-admin-dialog-focus";
 import {
   ADMIN_COMMENT_STATUS_LABELS,
@@ -113,26 +115,28 @@ export function AdminCommentDetailsModal({
           <h2 className={styles["modalTitle"]} id={heading}>
             <MessageSquare size={18} aria-hidden="true" /> تفاصيل التعليق
           </h2>
-          <button
-            type="button"
+          <Button
+            variant="ghost"
+            size="iconSm"
             className={styles["modalCloseBtn"]}
             onClick={onClose}
             aria-label="إغلاق النافذة"
           >
             <X size={18} />
-          </button>
+          </Button>
         </header>
         {document !== undefined && detail.isError ? (
           <p role="status">
             {communityFeedback(detail.error, "getAdminComment").message}{" "}
-            <button
-              type="button"
+            <Button
+              variant="secondary"
+              size="xs"
               onClick={() => {
                 void detail.refetch();
               }}
             >
               إعادة المحاولة
-            </button>
+            </Button>
           </p>
         ) : null}
         <div className={styles["modalBody"]}>
@@ -160,14 +164,15 @@ export function AdminCommentDetailsModal({
                     : "تعذّر عرض تفاصيل التعليق بهذا الحساب."}
               </p>
               {detail.isError ? (
-                <button
-                  type="button"
+                <Button
+                  variant="secondary"
+                  size="sm"
                   onClick={() => {
                     void detail.refetch();
                   }}
                 >
                   إعادة المحاولة
-                </button>
+                </Button>
               ) : null}
             </>
           )}
@@ -194,13 +199,9 @@ export function AdminCommentDetailsModal({
           ) : null}
         </div>
         <footer className={styles["modalFooter"]}>
-          <button
-            type="button"
-            className={styles["cancelBtn"]}
-            onClick={onClose}
-          >
+          <Button variant="secondary" size="md" onClick={onClose}>
             إغلاق
-          </button>
+          </Button>
         </footer>
       </div>
     </div>
@@ -399,14 +400,15 @@ function CommentDetailBody({
           </p>
         )}
         {related.isError ? (
-          <button
-            type="button"
+          <Button
+            variant="secondary"
+            size="sm"
             onClick={() => {
               void related.refetch();
             }}
           >
             إعادة تحميل البلاغات
-          </button>
+          </Button>
         ) : null}
       </section>
       <section aria-label="سجل الإشراف">
@@ -455,14 +457,15 @@ function CommentDetailBody({
           </p>
         )}
         {historyQuery.isError ? (
-          <button
-            type="button"
+          <Button
+            variant="secondary"
+            size="sm"
             onClick={() => {
               void historyQuery.refetch();
             }}
           >
             إعادة تحميل السجل
-          </button>
+          </Button>
         ) : null}
       </section>
       {comment.status === "visible" && hideVersion !== null ? (
@@ -472,11 +475,10 @@ function CommentDetailBody({
             setVisibility("hidden", event.currentTarget);
           }}
         >
-          <label htmlFor={`${resultId}-reason`}>سبب الإخفاء</label>
-          <textarea
+          <TextAreaInput
             ref={reason}
             id={`${resultId}-reason`}
-            className={styles["reasonInput"]}
+            label="سبب الإخفاء"
             value={draft.value}
             readOnly={pending.length !== 0}
             aria-invalid={feedback?.field === "body.reason"}
@@ -487,17 +489,18 @@ function CommentDetailBody({
               draft.setValue(event.target.value);
             }}
           />
-          <button
+          <Button
             type="submit"
-            className={styles["confirmBtn"]}
+            variant="dangerSolid"
+            size="md"
             disabled={busy || needsReview}
           >
             تأكيد الإخفاء
-          </button>
+          </Button>
           {needsReview ? (
-            <button
-              type="button"
-              className={styles["actionBtn"]}
+            <Button
+              variant="subtle"
+              size="sm"
               disabled={busy}
               onClick={() => {
                 setHideVersion(comment.version);
@@ -505,11 +508,11 @@ function CommentDetailBody({
               }}
             >
               راجعت أحدث نسخة
-            </button>
+            </Button>
           ) : null}
-          <button
-            type="button"
-            className={styles["cancelBtn"]}
+          <Button
+            variant="secondary"
+            size="md"
             onClick={(event) => {
               if (document.activeElement === event.currentTarget) {
                 if (busy) {
@@ -523,13 +526,13 @@ function CommentDetailBody({
             }}
           >
             إلغاء
-          </button>
+          </Button>
         </form>
       ) : comment.status === "visible" ? (
-        <button
-          type="button"
+        <Button
           ref={hideOpener}
-          className={cn(styles["actionBtn"], styles["actionBtnHide"])}
+          variant="danger"
+          size="md"
           disabled={
             pending.length !== 0 || actions.scope === null || readFailed
           }
@@ -542,11 +545,11 @@ function CommentDetailBody({
         >
           <EyeOff size={14} aria-hidden="true" />
           إخفاء التعليق
-        </button>
+        </Button>
       ) : comment.status === "hidden" ? (
-        <button
-          type="button"
-          className={cn(styles["actionBtn"], styles["actionBtnRestore"])}
+        <Button
+          variant="success"
+          size="md"
           disabled={
             pending.length !== 0 || actions.scope === null || readFailed
           }
@@ -556,7 +559,7 @@ function CommentDetailBody({
         >
           <Eye size={14} aria-hidden="true" />
           استعادة التعليق
-        </button>
+        </Button>
       ) : null}
       {needsReview || feedback ? (
         <p id={resultId} role="status" ref={hideStatus} tabIndex={-1}>

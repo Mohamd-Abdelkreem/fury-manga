@@ -18,10 +18,12 @@ import {
   CheckCircle2,
   Clock,
   EyeOff,
-  Search,
   ShieldAlert,
   XCircle,
 } from "lucide-react";
+import { Button } from "@/components/ui/Button/Button";
+import { SearchBar } from "@/components/ui/SearchBar/SearchBar";
+import { SelectMenu } from "@/components/ui/SelectMenu/SelectMenu";
 import { cn } from "@/lib/utils";
 import { CommunityRecovery } from "@/features/community/components/CommunityDiscussion";
 import {
@@ -276,30 +278,26 @@ function AdminReportsQueue({
 
       {/* Controls Card */}
       <div className={styles["controlsCard"]}>
-        <div className={styles["searchField"]}>
-          <Search className={styles["searchIcon"]} />
-          <input
-            type="text"
-            className={styles["searchInput"]}
-            placeholder="بحث بالمبلغ، الكاتب، العمل، أو تفاصيل البلاغ..."
-            ref={search}
-            aria-invalid={filterError?.field === "body.q"}
-            aria-describedby={
-              filterError?.field === "body.q" ? filterStatusId : undefined
-            }
-            value={searchQuery}
-            disabled={actions.scope === null}
-            maxLength={100}
-            onChange={(e) => {
-              updateFilters({ searchQuery: e.target.value, currentPage: 1 });
-            }}
-            aria-label="بحث في البلاغات"
-          />
-        </div>
+        <SearchBar
+          type="text"
+          containerClassName={styles["searchField"]}
+          placeholder="بحث بالمبلغ، الكاتب، العمل، أو تفاصيل البلاغ..."
+          ref={search}
+          aria-invalid={filterError?.field === "body.q"}
+          aria-describedby={
+            filterError?.field === "body.q" ? filterStatusId : undefined
+          }
+          value={searchQuery}
+          disabled={actions.scope === null}
+          maxLength={100}
+          onChange={(e) => {
+            updateFilters({ searchQuery: e.target.value, currentPage: 1 });
+          }}
+          aria-label="بحث في البلاغات"
+        />
 
         <div className={styles["filtersRow"]}>
-          <select
-            className={styles["filterSelect"]}
+          <SelectMenu
             value={statusFilter}
             aria-invalid={filterError?.field === "body.status"}
             aria-describedby={
@@ -316,10 +314,9 @@ function AdminReportsQueue({
             <option value="under_review">قيد المراجعة</option>
             <option value="resolved">تمت المعالجة</option>
             <option value="dismissed">تم الرفض</option>
-          </select>
+          </SelectMenu>
 
-          <select
-            className={styles["filterSelect"]}
+          <SelectMenu
             value={reasonFilter}
             aria-invalid={filterError?.field === "body.reason"}
             aria-describedby={
@@ -337,16 +334,17 @@ function AdminReportsQueue({
             <option value="spam">إعلانات مضللة أو سبام</option>
             <option value="inappropriate">محتوى غير لائق</option>
             <option value="other">أسباب أخرى</option>
-          </select>
+          </SelectMenu>
 
           {hasLocalFilters && (
-            <button
-              type="button"
+            <Button
+              variant="ghost"
+              size="md"
               className={styles["resetBtn"]}
               onClick={handleResetFilters}
             >
               إعادة الضبط
-            </button>
+            </Button>
           )}
         </div>
       </div>
@@ -386,14 +384,15 @@ function AdminReportsQueue({
             {filterError === undefined &&
             queue.canRefetch &&
             (queue.isError || actions.scope === null) ? (
-              <button
-                type="button"
+              <Button
+                variant="secondary"
+                size="sm"
                 onClick={() => {
                   void queue.refetch();
                 }}
               >
                 إعادة المحاولة
-              </button>
+              </Button>
             ) : null}
           </div>
         ) : list.pagination.total === 0 ? (
@@ -408,23 +407,24 @@ function AdminReportsQueue({
               لم نتمكن من إيجاد بلاغات تطابق المعايير المحددة.
             </div>
             {currentPage > 1 ? (
-              <button
-                type="button"
+              <Button
+                variant="secondary"
+                size="sm"
                 onClick={() => {
                   setCurrentPage(1);
                 }}
               >
                 العودة إلى الصفحة الأولى
-              </button>
+              </Button>
             ) : null}
             {hasLocalFilters && (
-              <button
-                type="button"
-                className={styles["actionBtn"]}
+              <Button
+                variant="secondary"
+                size="sm"
                 onClick={handleResetFilters}
               >
                 مسح التصفية
-              </button>
+              </Button>
             )}
           </div>
         ) : (
@@ -539,9 +539,9 @@ function AdminReportsQueue({
                         {/* Actions */}
                         <td className={styles["td"]}>
                           <div className={styles["actionsCell"]}>
-                            <button
-                              type="button"
-                              className={styles["actionBtn"]}
+                            <Button
+                              variant="secondary"
+                              size="xs"
                               onClick={() => {
                                 if (actions.scope !== null)
                                   setSelection({
@@ -553,15 +553,12 @@ function AdminReportsQueue({
                               title="فحص المحتوى وتفاصيل البلاغ"
                             >
                               <span>فحص</span>
-                            </button>
+                            </Button>
 
                             {isOpen && (
-                              <button
-                                type="button"
-                                className={cn(
-                                  styles["actionBtn"],
-                                  styles["actionBtnResolve"],
-                                )}
+                              <Button
+                                variant="danger"
+                                size="xs"
                                 onClick={() => {
                                   if (actions.scope !== null)
                                     setSelection({
@@ -574,7 +571,7 @@ function AdminReportsQueue({
                               >
                                 <EyeOff size={13} />
                                 <span>إخفاء</span>
-                              </button>
+                              </Button>
                             )}
                           </div>
                         </td>
