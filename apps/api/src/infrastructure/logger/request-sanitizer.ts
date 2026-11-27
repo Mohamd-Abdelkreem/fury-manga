@@ -98,6 +98,68 @@ export const readerRouteIdentity = (value: string): string | undefined => {
   return `${prefix}/[unknown]`;
 };
 
+const COMMUNITY_PREFIX = `${appConfig.apiPrefix}/community`;
+
+const COMMUNITY_ROUTE_PATTERNS: ReadonlyArray<readonly [RegExp, string]> = [
+  [/^\/works\/[^/]+\/comments$/u, "/works/:workSlug/comments"],
+  [
+    /^\/works\/[^/]+\/chapters\/[^/]+\/comments$/u,
+    "/works/:workSlug/chapters/:chapterId/comments",
+  ],
+  [/^\/me\/works\/[^/]+\/comments$/u, "/me/works/:workSlug/comments"],
+  [
+    /^\/me\/works\/[^/]+\/chapters\/[^/]+\/comments$/u,
+    "/me/works/:workSlug/chapters/:chapterId/comments",
+  ],
+  [/^\/comments\/[^/]+$/u, "/comments/:commentId"],
+  [/^\/me\/commands\/[^/]+$/u, "/me/commands/:commandId"],
+  [/^\/me\/commands\/[^/]+\/closure$/u, "/me/commands/:commandId/closure"],
+  [/^\/admin\/comments\/search$/u, "/admin/comments/search"],
+  [/^\/admin\/reports\/search$/u, "/admin/reports/search"],
+  [/^\/admin\/choices\/search$/u, "/admin/choices/search"],
+  [/^\/admin\/comments\/[^/]+$/u, "/admin/comments/:commentId"],
+  [/^\/admin\/reports\/[^/]+$/u, "/admin/reports/:reportId"],
+];
+
+export const communityRouteIdentity = (value: string): string | undefined => {
+  const path = (value.split(/[?#]/u, 1)[0] ?? "").toLowerCase();
+  const prefix = COMMUNITY_PREFIX.toLowerCase();
+  if (path !== prefix && !path.startsWith(prefix + "/")) return undefined;
+  const relative = path.slice(prefix.length).replace(/\/$/u, "");
+  const match = COMMUNITY_ROUTE_PATTERNS.find(([pattern]) =>
+    pattern.test(relative),
+  );
+  if (match !== undefined) return COMMUNITY_PREFIX + match[1];
+
+  const commentAction = /^\/comments\/[^/]+\/(deletion|like|reports)$/u.exec(
+    relative,
+  )?.[1];
+  if (commentAction !== undefined)
+    return COMMUNITY_PREFIX + "/comments/:commentId/" + commentAction;
+  const adminCommentAction =
+    /^\/admin\/comments\/[^/]+\/(history|visibility|resolutions)$/u.exec(
+      relative,
+    )?.[1];
+  if (adminCommentAction !== undefined)
+    return (
+      COMMUNITY_PREFIX + "/admin/comments/:commentId/" + adminCommentAction
+    );
+  const adminReportAction =
+    /^\/admin\/reports\/[^/]+\/(review|dismissal)$/u.exec(relative)?.[1];
+  if (adminReportAction !== undefined)
+    return COMMUNITY_PREFIX + "/admin/reports/:reportId/" + adminReportAction;
+  return COMMUNITY_PREFIX + "/[unknown]";
+};
+
+export const isPublicCommunityRequest = (
+  method: string,
+  route: string,
+): boolean =>
+  method === "GET" &&
+  (route === COMMUNITY_PREFIX + "/works/:workSlug/comments" ||
+    route ===
+      COMMUNITY_PREFIX + "/works/:workSlug/chapters/:chapterId/comments");
+
 /**
  * The route identity of every family whose response or log must not retain the raw
  * request path, query, parameters or headers.
@@ -105,7 +167,8 @@ export const readerRouteIdentity = (value: string): string | undefined => {
 export const apiRouteIdentity = (value: string): string | undefined =>
   publicContentRouteIdentity(value) ??
   libraryRouteIdentity(value) ??
-  readerRouteIdentity(value);
+  readerRouteIdentity(value) ??
+  communityRouteIdentity(value);
 
 /**
  * Every protected reader response depends on the caller's credentials and its
@@ -171,6 +234,8 @@ export const sanitizeRequestForLog = (
   const url = value["originalUrl"] ?? value["url"];
   const publicRoute =
     typeof url === "string" ? apiRouteIdentity(url) : undefined;
+  const communityRoute =
+    typeof url === "string" ? communityRouteIdentity(url) : undefined;
   // Same-origin Referer and proxy URL headers can retain the public search or raw path.
   return {
     ...value,
@@ -181,9 +246,10 @@ export const sanitizeRequestForLog = (
           params: undefined,
           headers: undefined,
           path: publicRoute,
+          ...(communityRoute === undefined ? {} : { body: undefined }),
         }),
     ...(typeof value["url"] === "string"
-      ? { url: sanitizeRequestUrl(value["url"]) }
+      ? { url: communityRoute ?? sanitizeRequestUrl(value["url"]) }
       : {}),
     ...(typeof value["originalUrl"] === "string"
       ? { originalUrl: sanitizeRequestUrl(value["originalUrl"]) }

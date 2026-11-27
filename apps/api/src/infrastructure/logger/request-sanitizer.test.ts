@@ -193,3 +193,32 @@ describe("request log sanitization", () => {
     },
   );
 });
+
+describe("community request log privacy", () => {
+  it("replaces the path and strips fields from a private and a public discussion request", () => {
+    const privateRoute =
+      "/api/v1/community/admin/comments/secret-comment/history";
+    const privateLog = sanitizeRequestForLog({
+      originalUrl: privateRoute + "?q=secret-term",
+      url: "/secret-comment/history?q=secret-term",
+      headers: { referer: "secret-referrer", authorization: "secret-token" },
+      query: { q: "secret-term" },
+      params: { commentId: "secret-comment" },
+      body: { text: "secret-comment-body" },
+    });
+    expect(privateLog).toMatchObject({
+      path: "/api/v1/community/admin/comments/:commentId/history",
+      url: "/api/v1/community/admin/comments/:commentId/history",
+      originalUrl: "/api/v1/community/admin/comments/:commentId/history",
+    });
+    expect(JSON.stringify(privateLog)).not.toContain("secret-");
+    expect(
+      sanitizeRequestUrl(
+        "/api/v1/community/works/secret-work/chapters/secret-chapter/comments?page=2",
+      ),
+    ).toBe("/api/v1/community/works/:workSlug/chapters/:chapterId/comments");
+    expect(
+      sanitizeRequestUrl("/api/v1/community/secret-unmatched?note=secret-note"),
+    ).toBe("/api/v1/community/[unknown]");
+  });
+});

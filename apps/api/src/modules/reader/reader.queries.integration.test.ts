@@ -1,9 +1,10 @@
 import { randomUUID } from "node:crypto";
 
-import { createDatabaseClient } from "@fury/database";
+import { createDatabaseClient, Prisma } from "@fury/database";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 
 import { prepareWorkForPublication } from "../../test-support/content-publication-fixture.test-helper.js";
+import { lockDiscussionTargetAuthority } from "../content/content.queries.js";
 import {
   ChapterManagementService,
   PublicationManagementService,
@@ -11,6 +12,7 @@ import {
 } from "../content/index.js";
 import {
   findReaderEligibleChapter,
+  findReaderEligibleChapterById,
   findReaderEligibleWork,
   findReaderNeighborChapter,
   findReaderProgress,
@@ -61,7 +63,7 @@ afterAll(async () => {
 
 const truncateOwnedFixtures = async (): Promise<void> => {
   await database.$executeRawUnsafe(
-    "TRUNCATE media_reference_events, media_references, upload_attempts, media_assets, publication_events, chapter_pages, chapters, work_tags, work_categories, categories, bookmarks, work_ratings, reading_progress, chapter_opens, works",
+    "TRUNCATE community_command_receipts, community_moderation_events, community_comment_reports, community_comment_likes, community_comments, media_reference_events, media_references, upload_attempts, media_assets, publication_events, chapter_pages, chapters, work_tags, work_categories, categories, bookmarks, work_ratings, reading_progress, chapter_opens, works",
   );
 };
 
@@ -172,6 +174,108 @@ describe("Reader queries with PostgreSQL", () => {
 
     expect(await findReaderEligibleWork(database, work.slug)).toBeNull();
     expect(await findReaderEligibleChapter(database, work.id, 1)).toBeNull();
+  });
+
+  it("waits for a contested Chapter withdrawal and rechecks the exact discussion target", async () => {
+    const work = await createEligibleWork();
+    const chapter = await createPublishedChapter(
+      work.id,
+      1,
+      await createPageAsset(),
+    );
+    const sibling = await createPublishedChapter(
+      work.id,
+      2,
+      await createPageAsset(),
+    );
+    const otherWork = await createEligibleWork();
+    let signalWithdrawn!: (pid: number) => void;
+    let releaseWithdrawal!: () => void;
+    const withdrawn = new Promise<number>((resolve) => {
+      signalWithdrawn = resolve;
+    });
+    const released = new Promise<void>((resolve) => {
+      releaseWithdrawal = resolve;
+    });
+    const transactionOptions = {
+      isolationLevel: Prisma.TransactionIsolationLevel.ReadCommitted,
+      timeout: 10_000,
+    };
+
+    const withdrawal = database.$transaction(async (transaction) => {
+      await transaction.chapter.update({
+        where: { id: chapter.id },
+        data: {
+          publicationStatus: "DRAFT",
+          publishedAt: null,
+          currentPublicationEventId: null,
+          version: { increment: 1 },
+        },
+      });
+      const [backend] = await transaction.$queryRaw<{ pid: number }[]>`
+        SELECT pg_backend_pid() AS pid
+      `;
+      if (backend === undefined)
+        throw new Error("Missing withdrawal backend PID.");
+      signalWithdrawn(backend.pid);
+      await released;
+    }, transactionOptions);
+
+    const withdrawalPid = await Promise.race([
+      withdrawn,
+      withdrawal.then(() => {
+        throw new Error("Withdrawal ended before the target was contested.");
+      }),
+    ]);
+    const discussion = database.$transaction(async (transaction) => {
+      await lockDiscussionTargetAuthority(transaction, work.id, {
+        id: chapter.id,
+      });
+      return findReaderEligibleChapterById(transaction, chapter.id);
+    }, transactionOptions);
+    const discussionOutcome = discussion.then(
+      (eligibleChapter) => ({ eligibleChapter }),
+      (error: unknown) => ({ error }),
+    );
+
+    try {
+      await expect(
+        database.$transaction(async (transaction) => {
+          // The other Work must never acquire a lock on this Chapter UUID.
+          await transaction.$executeRaw`SET LOCAL lock_timeout = '1s'`;
+          await lockDiscussionTargetAuthority(transaction, otherWork.id, {
+            id: chapter.id,
+          });
+        }, transactionOptions),
+      ).resolves.toBeUndefined();
+      await expect
+        .poll(
+          async () => {
+            const [activity] = await database.$queryRaw<{ blocked: boolean }[]>`
+          SELECT EXISTS (
+            SELECT 1 FROM pg_stat_activity
+            WHERE ${withdrawalPid} = ANY(pg_blocking_pids(pid))
+          ) AS blocked
+        `;
+            return activity?.blocked;
+          },
+          { timeout: 4_000 },
+        )
+        .toBe(true);
+    } finally {
+      releaseWithdrawal();
+      await Promise.all([withdrawal, discussionOutcome]);
+    }
+
+    expect(await discussionOutcome).toEqual({ eligibleChapter: null });
+    expect(await findReaderEligibleWork(database, work.slug)).toMatchObject({
+      id: work.id,
+    });
+    expect(
+      await findReaderEligibleChapterById(database, sibling.id),
+    ).toMatchObject({ id: sibling.id });
+    expect(await database.chapterOpen.count()).toBe(0);
+    expect(await database.readingProgress.count()).toBe(0);
   });
 
   it("reads the ordered active pages of an eligible Chapter", async () => {

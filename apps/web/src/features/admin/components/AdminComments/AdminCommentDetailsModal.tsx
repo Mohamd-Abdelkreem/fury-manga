@@ -1,94 +1,118 @@
 "use client";
 
-import React, { useState } from "react";
+import { createInterruptedDraftState } from "@/features/community/hooks/community.access";
 import {
-  AlertTriangle,
-  Eye,
-  EyeOff,
-  MessageSquare,
-  ShieldAlert,
-  User,
-  X,
-} from "lucide-react";
+  useId,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type RefObject,
+} from "react";
+import { Eye, EyeOff, MessageSquare, User, X } from "lucide-react";
+import type { CommunityReceipt, ModerationEventView } from "@fury/contracts";
+
+import { CommunityRecovery } from "@/features/community/components/CommunityDiscussion";
+import {
+  useModerationActions,
+  useModerationDetail,
+  useModerationDraft,
+  useModerationQueue,
+} from "@/features/community/hooks/moderation.hooks";
+import {
+  communityFeedback,
+  communityReceiptFeedback,
+  staleCommunityAction,
+  type CommunityFeedback,
+} from "@/features/community/model/community.feedback";
 import { cn } from "@/lib/utils";
-import type { AdminComment, AdminReport } from "../../types/admin.types";
+import { useAdminDialogFocus } from "../../hooks/use-admin-dialog-focus";
 import {
   ADMIN_COMMENT_STATUS_LABELS,
   ADMIN_REPORT_REASON_LABELS,
+  ADMIN_REPORT_RESOLUTION_LABELS,
+  ADMIN_REPORT_STATUS_LABELS,
+  presentAdminComment,
+  presentAdminReport,
 } from "../../types/admin.types";
-import { useAdminDialogFocus } from "../../hooks/use-admin-dialog-focus";
+import { AdminPagination } from "../AdminPagination/AdminPagination";
 import styles from "./AdminComments.module.css";
 
-interface AdminCommentDetailsModalProps {
-  comment: AdminComment | null;
-  reports: AdminReport[];
-  isOpen: boolean;
-  onClose: () => void;
-  onHide: (commentId: string, reason: string) => void;
-  onRestore: (commentId: string) => void;
+const historyLabels: Record<ModerationEventView["kind"], string> = {
+  hide: "إخفاء التعليق",
+  restore: "استعادة التعليق",
+  review: "بدء مراجعة البلاغ",
+  resolve: "حل البلاغ",
+  dismiss: "رفض البلاغ",
+};
+const historyDate = new Intl.DateTimeFormat("ar", {
+  dateStyle: "medium",
+  timeStyle: "short",
+  timeZone: "UTC",
+});
+
+function moderationLabel(
+  status: ModerationEventView["from"] | ModerationEventView["to"],
+) {
+  return status === "visible" || status === "hidden"
+    ? ADMIN_COMMENT_STATUS_LABELS[status]
+    : ADMIN_REPORT_STATUS_LABELS[status];
 }
 
+const useInterruptedDetailHide = createInterruptedDraftState<number | null>();
+
 export function AdminCommentDetailsModal({
-  comment,
-  reports,
-  isOpen,
+  commentId,
   onClose,
-  onHide,
-  onRestore,
-}: AdminCommentDetailsModalProps) {
-  const [hideReason, setHideReason] = useState("");
-  const [isHiding, setIsHiding] = useState(false);
-
+  fallbackFocus,
+}: {
+  commentId: string;
+  fallbackFocus: RefObject<HTMLInputElement | null>;
+  onClose: () => void;
+}) {
+  const context = { kind: "comment", id: commentId } as const;
+  const detail = useModerationDetail(context);
+  const actions = useModerationActions(context);
+  const draft = useModerationDraft(context, "detail-hide");
+  const [hideVersion, setHideVersion] = useInterruptedDetailHide(
+    "admin",
+    `detail-hide:${commentId}`,
+    () => null,
+    `detail:comment:${commentId}`,
+  );
+  const pending = actions.pending.filter(
+    (entry) => entry.operation === "setVisibility",
+  );
+  const [recoveryFeedback, setRecoveryFeedback] = useState("");
+  const recoveryStatus = useRef<HTMLParagraphElement>(null);
   const { dialogRef, onDialogKeyDown } = useAdminDialogFocus({
-    isOpen,
+    isOpen: true,
     onClose,
+    fallbackFocus,
   });
-
-  if (!isOpen || !comment) return null;
-
-  const handleConfirmHide = () => {
-    onHide(comment.id, hideReason.trim() || "مخالف لسياسة التعليقات");
-    setIsHiding(false);
-    onClose();
-  };
-
-  const handleConfirmRestore = () => {
-    onRestore(comment.id);
-    onClose();
-  };
-
+  const heading = useId();
+  const document =
+    detail.data?.kind === "comment" ? detail.data.detail : undefined;
   return (
     <div
       className={styles["modalBackdrop"]}
       onClick={onClose}
       role="dialog"
       aria-modal="true"
-      aria-labelledby="comment-modal-title"
+      aria-labelledby={heading}
     >
       <div
         ref={dialogRef}
         className={styles["modalContent"]}
         onKeyDown={onDialogKeyDown}
         tabIndex={-1}
-        onClick={(e) => {
-          e.stopPropagation();
+        onClick={(event) => {
+          event.stopPropagation();
         }}
       >
-        <div className={styles["modalHeader"]}>
-          <div className={styles["modalTitle"]} id="comment-modal-title">
-            <MessageSquare size={18} className="text-primary" />
-            <span>تفاصيل التعليق</span>
-            <span
-              className={cn(
-                styles["statusBadge"],
-                comment.status === "visible"
-                  ? styles["statusActive"]
-                  : styles["statusHidden"],
-              )}
-            >
-              {ADMIN_COMMENT_STATUS_LABELS[comment.status]}
-            </span>
-          </div>
+        <header className={styles["modalHeader"]}>
+          <h2 className={styles["modalTitle"]} id={heading}>
+            <MessageSquare size={18} aria-hidden="true" /> تفاصيل التعليق
+          </h2>
           <button
             type="button"
             className={styles["modalCloseBtn"]}
@@ -97,268 +121,79 @@ export function AdminCommentDetailsModal({
           >
             <X size={18} />
           </button>
-        </div>
-
+        </header>
+        {document !== undefined && detail.isError ? (
+          <p role="status">
+            {communityFeedback(detail.error, "getAdminComment").message}{" "}
+            <button
+              type="button"
+              onClick={() => {
+                void detail.refetch();
+              }}
+            >
+              إعادة المحاولة
+            </button>
+          </p>
+        ) : null}
         <div className={styles["modalBody"]}>
-          {/* Author & Target Details */}
-          <div
-            style={{
-              display: "grid",
-              gridTemplateColumns: "1fr 1fr",
-              gap: "1rem",
-              background: "rgba(255, 255, 255, 0.02)",
-              padding: "1rem",
-              borderRadius: "0.75rem",
-              border: "1px solid rgba(255, 255, 255, 0.05)",
-            }}
-          >
-            <div>
-              <div
-                style={{
-                  fontSize: "0.75rem",
-                  color: "rgba(255, 255, 255, 0.5)",
-                  marginBottom: "0.25rem",
-                }}
-              >
-                صاحب التعليق:
-              </div>
-              <div
-                style={{
-                  display: "flex",
-                  alignItems: "center",
-                  gap: "0.5rem",
-                }}
-              >
-                <div className={styles["avatar"]}>
-                  <User size={14} />
-                </div>
-                <div>
-                  <div style={{ fontWeight: 700, fontSize: "0.875rem" }}>
-                    {comment.userName}
-                  </div>
-                  <div className={styles["userHandle"]}>@{comment.userId}</div>
-                </div>
-              </div>
-            </div>
-
-            <div>
-              <div
-                style={{
-                  fontSize: "0.75rem",
-                  color: "rgba(255, 255, 255, 0.5)",
-                  marginBottom: "0.25rem",
-                }}
-              >
-                العمل والفصل:
-              </div>
-              <div style={{ fontWeight: 600, fontSize: "0.875rem" }}>
-                {comment.workTitle}
-              </div>
-              <div style={{ fontSize: "0.75rem", color: "var(--primary)" }}>
-                الفصل {comment.chapterNumber}
-              </div>
-            </div>
-          </div>
-
-          {/* Full Comment Text */}
-          <div>
-            <div
-              style={{
-                fontSize: "0.8125rem",
-                fontWeight: 700,
-                color: "rgba(255, 255, 255, 0.8)",
-                marginBottom: "0.5rem",
-              }}
-            >
-              نص التعليق الكامل:
-            </div>
-            <div className={styles["commentFullCard"]}>{comment.content}</div>
-          </div>
-
-          {/* Hidden Info if any */}
-          {comment.status === "hidden" && (
-            <div
-              style={{
-                background: "rgba(239, 68, 68, 0.1)",
-                border: "1px solid rgba(239, 68, 68, 0.3)",
-                padding: "0.875rem 1rem",
-                borderRadius: "0.625rem",
-                fontSize: "0.8125rem",
-                color: "#ff6b6b",
-              }}
-            >
-              <div style={{ fontWeight: 700, marginBottom: "0.25rem" }}>
-                التعليق محجوب حالياً
-              </div>
-              {comment.hiddenReason && (
-                <div>سبب الحجب: {comment.hiddenReason}</div>
+          {document ? (
+            <CommentDetailBody
+              actions={actions}
+              dialogRef={dialogRef}
+              pending={pending}
+              draft={draft}
+              hideVersion={hideVersion}
+              setHideVersion={setHideVersion}
+              readFailed={detail.isError}
+              comment={presentAdminComment(
+                document.comment,
+                document.hiddenReason,
               )}
-            </div>
-          )}
-
-          {/* Related Reports */}
-          {reports.length > 0 && (
-            <div>
-              <div
-                style={{
-                  fontSize: "0.8125rem",
-                  fontWeight: 700,
-                  color: "#fbbf24",
-                  display: "flex",
-                  alignItems: "center",
-                  gap: "0.35rem",
-                  marginBottom: "0.5rem",
-                }}
-              >
-                <ShieldAlert size={15} />
-                <span>البلاغات المقدمة ضد هذا التعليق ({reports.length}):</span>
-              </div>
-              <div
-                style={{
-                  display: "flex",
-                  flexDirection: "column",
-                  gap: "0.5rem",
-                }}
-              >
-                {reports.map((rep) => (
-                  <div
-                    key={rep.id}
-                    style={{
-                      background: "rgba(245, 158, 11, 0.05)",
-                      border: "1px solid rgba(245, 158, 11, 0.15)",
-                      padding: "0.625rem 0.875rem",
-                      borderRadius: "0.5rem",
-                      fontSize: "0.8125rem",
-                    }}
-                  >
-                    <div
-                      style={{
-                        display: "flex",
-                        justifyContent: "space-between",
-                        alignItems: "center",
-                      }}
-                    >
-                      <span style={{ fontWeight: 600 }}>
-                        {ADMIN_REPORT_REASON_LABELS[rep.reason]}
-                      </span>
-                      <span
-                        style={{
-                          fontSize: "0.75rem",
-                          color: "rgba(255, 255, 255, 0.5)",
-                        }}
-                      >
-                        بواسطة {rep.reporterName} • {rep.createdAt}
-                      </span>
-                    </div>
-                    {rep.description && (
-                      <div
-                        style={{
-                          fontSize: "0.75rem",
-                          color: "rgba(255, 255, 255, 0.7)",
-                          marginTop: "0.25rem",
-                        }}
-                      >
-                        تفاصيل البلاغ: {rep.description}
-                      </div>
-                    )}
-                  </div>
-                ))}
-              </div>
-            </div>
-          )}
-
-          {/* In-modal Hide Action Form */}
-          {isHiding && (
-            <div
-              style={{
-                background: "rgba(239, 68, 68, 0.05)",
-                border: "1px solid rgba(239, 68, 68, 0.2)",
-                padding: "1rem",
-                borderRadius: "0.625rem",
-                display: "flex",
-                flexDirection: "column",
-                gap: "0.75rem",
-              }}
-            >
-              <div
-                style={{
-                  fontSize: "0.875rem",
-                  fontWeight: 700,
-                  color: "#ff6b6b",
-                  display: "flex",
-                  alignItems: "center",
-                  gap: "0.35rem",
-                }}
-              >
-                <AlertTriangle size={16} />
-                <span>تأكيد إخفاء التعليق عن الجمهور</span>
-              </div>
-              <textarea
-                className={styles["reasonInput"]}
-                placeholder="اكتب سبب إخفاء هذا التعليق (مخالف، سب، حرق أحداث...)..."
-                value={hideReason}
-                onChange={(e) => {
-                  setHideReason(e.target.value);
-                }}
-                autoFocus
-              />
-              <div
-                style={{
-                  display: "flex",
-                  gap: "0.5rem",
-                  justifyContent: "flex-end",
-                }}
-              >
-                <button
-                  type="button"
-                  className={styles["cancelBtn"]}
-                  onClick={() => {
-                    setIsHiding(false);
-                  }}
-                >
-                  إلغاء
-                </button>
-                <button
-                  type="button"
-                  className={cn(styles["confirmBtn"], styles["actionBtnHide"])}
-                  onClick={handleConfirmHide}
-                >
-                  تأكيد الإخفاء
-                </button>
-              </div>
-            </div>
-          )}
-        </div>
-
-        <div className={styles["modalFooter"]}>
-          {!isHiding && (
+            />
+          ) : (
             <>
-              {comment.status === "visible" ? (
+              <p role="status">
+                {detail.isError
+                  ? communityFeedback(detail.error, "getAdminComment").message
+                  : detail.isFetching
+                    ? "جارٍ تحميل تفاصيل التعليق…"
+                    : "تعذّر عرض تفاصيل التعليق بهذا الحساب."}
+              </p>
+              {detail.isError ? (
                 <button
                   type="button"
-                  className={cn(styles["actionBtn"], styles["actionBtnHide"])}
                   onClick={() => {
-                    setIsHiding(true);
+                    void detail.refetch();
                   }}
                 >
-                  <EyeOff size={14} />
-                  <span>إخفاء التعليق</span>
+                  إعادة المحاولة
                 </button>
-              ) : (
-                <button
-                  type="button"
-                  className={cn(
-                    styles["actionBtn"],
-                    styles["actionBtnRestore"],
-                  )}
-                  onClick={handleConfirmRestore}
-                >
-                  <Eye size={14} />
-                  <span>استعادة التعليق</span>
-                </button>
-              )}
+              ) : null}
             </>
           )}
+          <CommunityRecovery
+            actions={{ ...actions, pending }}
+            focusAfterRecovery={recoveryStatus}
+            onReceipt={(receipt) => {
+              setRecoveryFeedback(communityReceiptFeedback(receipt));
+              if (receipt.state === "committed") {
+                draft.setValue("");
+                setHideVersion(null);
+              }
+            }}
+            onFailure={(failure) => {
+              setRecoveryFeedback(
+                communityFeedback(failure, "getReceipt").message,
+              );
+            }}
+          />
+          {actions.scope !== null && recoveryFeedback !== "" ? (
+            <p role="status" ref={recoveryStatus} tabIndex={-1}>
+              {recoveryFeedback}
+            </p>
+          ) : null}
+        </div>
+        <footer className={styles["modalFooter"]}>
           <button
             type="button"
             className={styles["cancelBtn"]}
@@ -366,8 +201,368 @@ export function AdminCommentDetailsModal({
           >
             إغلاق
           </button>
-        </div>
+        </footer>
       </div>
     </div>
+  );
+}
+
+function CommentDetailBody({
+  actions,
+  dialogRef,
+  pending,
+  draft,
+  hideVersion,
+  setHideVersion,
+  comment,
+  readFailed,
+}: {
+  actions: ReturnType<typeof useModerationActions>;
+  dialogRef: RefObject<HTMLDivElement | null>;
+  pending: ReturnType<typeof useModerationActions>["pending"];
+  draft: ReturnType<typeof useModerationDraft>;
+  hideVersion: number | null;
+  setHideVersion: (version: number | null) => void;
+  readFailed: boolean;
+  comment: ReturnType<typeof presentAdminComment>;
+}) {
+  const [reportsPage, setReportsPage] = useState(1);
+  const [historyPage, setHistoryPage] = useState(1);
+  const [feedback, setFeedback] = useState<CommunityFeedback | null>(null);
+  const related = useModerationQueue({
+    kind: "reports",
+    filter: { commentId: comment.id, page: reportsPage },
+  });
+  const historyQuery = useModerationDetail({
+    kind: "history",
+    id: comment.id,
+    page: historyPage,
+  });
+  const reports =
+    related.data?.kind === "reports" ? related.data.page : undefined;
+  const history =
+    historyQuery.data?.kind === "history"
+      ? historyQuery.data.detail
+      : undefined;
+  const reason = useRef<HTMLTextAreaElement>(null);
+  const hideOpener = useRef<HTMLButtonElement>(null);
+  const hideStatus = useRef<HTMLParagraphElement>(null);
+  const movedToDialog = useRef(false);
+  const focusAfterHideChange = useRef<"reason" | "opener" | "status" | null>(
+    null,
+  );
+  const resultId = useId();
+  const busy = pending.length !== 0 || actions.scope === null || readFailed;
+  const needsReview = hideVersion !== null && hideVersion !== comment.version;
+  useLayoutEffect(() => {
+    const destination = focusAfterHideChange.current;
+    if (destination === null) return;
+    focusAfterHideChange.current = null;
+    if (
+      document.activeElement !== document.body &&
+      !(
+        destination === "status" && document.activeElement === dialogRef.current
+      )
+    )
+      return;
+    const control =
+      destination === "reason"
+        ? reason.current
+        : destination === "opener"
+          ? hideOpener.current
+          : hideStatus.current;
+    control?.focus();
+  });
+  const complete = (receipt: CommunityReceipt) => {
+    setFeedback({ message: communityReceiptFeedback(receipt) });
+    if (receipt.state === "committed") {
+      draft.setValue("");
+      setHideVersion(null);
+    }
+  };
+  const setVisibility = (
+    visibility: "hidden" | "visible",
+    source: HTMLFormElement | HTMLButtonElement,
+  ) => {
+    if (busy) return;
+    if (
+      visibility === "hidden" &&
+      (hideVersion === null || needsReview || comment.status !== "visible")
+    )
+      return;
+    if (visibility === "visible" && comment.status !== "hidden") return;
+    const input =
+      visibility === "hidden"
+        ? {
+            visibility,
+            expectedVersion: hideVersion ?? comment.version,
+            reason: draft.value.trim() || "مخالف لسياسة التعليقات",
+          }
+        : { visibility, expectedVersion: comment.version };
+    const submittedWithFocus = source.contains(document.activeElement);
+    movedToDialog.current = visibility === "visible" && submittedWithFocus;
+    // Native disabling can blur the submit button after the pending render.
+    if (movedToDialog.current) dialogRef.current?.focus();
+    else if (submittedWithFocus) reason.current?.focus();
+    const focusResult = () => {
+      const active = document.activeElement;
+      if (
+        (movedToDialog.current && active === dialogRef.current) ||
+        (submittedWithFocus &&
+          (source.contains(active) ||
+            (!source.isConnected && active === document.body)))
+      ) {
+        focusAfterHideChange.current = "status";
+      }
+      movedToDialog.current = false;
+    };
+    void actions.setVisibility(comment.id, input).then(
+      (receipt) => {
+        focusResult();
+        complete(receipt);
+      },
+      (failure: unknown) => {
+        const correction = communityFeedback(failure, "setVisibility", {
+          reason: draft.value,
+        });
+        if (movedToDialog.current) focusResult();
+        setFeedback(correction);
+        if (correction.field === "body.reason") reason.current?.focus();
+      },
+    );
+  };
+
+  return (
+    <>
+      <div className={styles["userCell"]}>
+        <div className={styles["avatar"]}>
+          <User size={14} aria-hidden="true" />
+        </div>
+        <div>
+          <strong>{comment.userName}</strong>
+          <div className={styles["userHandle"]}>@{comment.userId}</div>
+        </div>
+      </div>
+      <div>
+        {comment.workTitle} •{" "}
+        {comment.chapterNumber === undefined
+          ? "العمل"
+          : `الفصل ${String(comment.chapterNumber)}`}
+      </div>
+      <span
+        className={cn(
+          styles["statusBadge"],
+          comment.status === "visible"
+            ? styles["statusActive"]
+            : styles["statusHidden"],
+        )}
+      >
+        {ADMIN_COMMENT_STATUS_LABELS[comment.status]}
+      </span>
+      <div>
+        <strong>نص التعليق الكامل:</strong>
+        <div className={styles["commentFullCard"]}>{comment.content}</div>
+      </div>
+      {comment.hiddenReason === undefined ? null : (
+        <p>سبب الحجب: {comment.hiddenReason}</p>
+      )}
+      <section aria-label="البلاغات المقدمة ضد هذا التعليق">
+        <h3>البلاغات المقدمة ضد هذا التعليق</h3>
+        {reports ? (
+          <>
+            {reports.items.length === 0 ? (
+              <p>لا توجد بلاغات في هذه الصفحة.</p>
+            ) : (
+              <ul>
+                {reports.items.map(presentAdminReport).map((report) => (
+                  <li key={report.id}>
+                    {ADMIN_REPORT_REASON_LABELS[report.reason]} •{" "}
+                    {report.reporterName} • {report.createdAt}
+                  </li>
+                ))}
+              </ul>
+            )}
+            <AdminPagination
+              currentPage={reportsPage}
+              totalItems={reports.pagination.total}
+              totalPages={reports.pagination.totalPages}
+              itemsPerPage={reports.pagination.limit}
+              onPageChange={setReportsPage}
+              itemName="بلاغ"
+            />
+          </>
+        ) : (
+          <p role="status">
+            {related.isError
+              ? communityFeedback(related.error, "listAdminReports").message
+              : "جارٍ تحميل البلاغات…"}
+          </p>
+        )}
+        {related.isError ? (
+          <button
+            type="button"
+            onClick={() => {
+              void related.refetch();
+            }}
+          >
+            إعادة تحميل البلاغات
+          </button>
+        ) : null}
+      </section>
+      <section aria-label="سجل الإشراف">
+        <h3>سجل الإشراف</h3>
+        {history ? (
+          <>
+            {history.items.length === 0 ? (
+              <p>لا توجد إجراءات إشرافية في هذه الصفحة.</p>
+            ) : (
+              <ul>
+                {history.items.map((event) => (
+                  <li key={event.id}>
+                    {historyLabels[event.kind]} • {event.actor.name} •{" "}
+                    <time dateTime={event.at}>
+                      {historyDate.format(new Date(event.at))}
+                    </time>
+                    <p>
+                      {moderationLabel(event.from)} ←{" "}
+                      {moderationLabel(event.to)}
+                    </p>
+                    {event.reason !== null ? (
+                      <p>السبب: {event.reason}</p>
+                    ) : null}
+                    {event.outcome !== null ? (
+                      <p>{ADMIN_REPORT_RESOLUTION_LABELS[event.outcome]}</p>
+                    ) : null}
+                    {event.note !== null ? <p>الملاحظة: {event.note}</p> : null}
+                  </li>
+                ))}
+              </ul>
+            )}
+            <AdminPagination
+              currentPage={historyPage}
+              totalItems={history.pagination.total}
+              totalPages={history.pagination.totalPages}
+              itemsPerPage={history.pagination.limit}
+              onPageChange={setHistoryPage}
+              itemName="إجراء"
+            />
+          </>
+        ) : (
+          <p role="status">
+            {historyQuery.isError
+              ? communityFeedback(historyQuery.error, "listHistory").message
+              : "جارٍ تحميل سجل الإشراف…"}
+          </p>
+        )}
+        {historyQuery.isError ? (
+          <button
+            type="button"
+            onClick={() => {
+              void historyQuery.refetch();
+            }}
+          >
+            إعادة تحميل السجل
+          </button>
+        ) : null}
+      </section>
+      {comment.status === "visible" && hideVersion !== null ? (
+        <form
+          onSubmit={(event) => {
+            event.preventDefault();
+            setVisibility("hidden", event.currentTarget);
+          }}
+        >
+          <label htmlFor={`${resultId}-reason`}>سبب الإخفاء</label>
+          <textarea
+            ref={reason}
+            id={`${resultId}-reason`}
+            className={styles["reasonInput"]}
+            value={draft.value}
+            readOnly={pending.length !== 0}
+            aria-invalid={feedback?.field === "body.reason"}
+            aria-describedby={
+              feedback?.field === "body.reason" ? resultId : undefined
+            }
+            onChange={(event) => {
+              draft.setValue(event.target.value);
+            }}
+          />
+          <button
+            type="submit"
+            className={styles["confirmBtn"]}
+            disabled={busy || needsReview}
+          >
+            تأكيد الإخفاء
+          </button>
+          {needsReview ? (
+            <button
+              type="button"
+              className={styles["actionBtn"]}
+              disabled={busy}
+              onClick={() => {
+                setHideVersion(comment.version);
+                setFeedback(null);
+              }}
+            >
+              راجعت أحدث نسخة
+            </button>
+          ) : null}
+          <button
+            type="button"
+            className={styles["cancelBtn"]}
+            onClick={(event) => {
+              if (document.activeElement === event.currentTarget) {
+                if (busy) {
+                  movedToDialog.current = pending.length !== 0;
+                  dialogRef.current?.focus();
+                } else {
+                  focusAfterHideChange.current = "opener";
+                }
+              }
+              setHideVersion(null);
+            }}
+          >
+            إلغاء
+          </button>
+        </form>
+      ) : comment.status === "visible" ? (
+        <button
+          type="button"
+          ref={hideOpener}
+          className={cn(styles["actionBtn"], styles["actionBtnHide"])}
+          disabled={
+            pending.length !== 0 || actions.scope === null || readFailed
+          }
+          onClick={(event) => {
+            if (document.activeElement === event.currentTarget)
+              focusAfterHideChange.current = "reason";
+            setHideVersion(comment.version);
+            setFeedback(null);
+          }}
+        >
+          <EyeOff size={14} aria-hidden="true" />
+          إخفاء التعليق
+        </button>
+      ) : comment.status === "hidden" ? (
+        <button
+          type="button"
+          className={cn(styles["actionBtn"], styles["actionBtnRestore"])}
+          disabled={
+            pending.length !== 0 || actions.scope === null || readFailed
+          }
+          onClick={(event) => {
+            setVisibility("visible", event.currentTarget);
+          }}
+        >
+          <Eye size={14} aria-hidden="true" />
+          استعادة التعليق
+        </button>
+      ) : null}
+      {needsReview || feedback ? (
+        <p id={resultId} role="status" ref={hideStatus} tabIndex={-1}>
+          {needsReview ? staleCommunityAction : feedback?.message}
+        </p>
+      ) : null}
+    </>
   );
 }

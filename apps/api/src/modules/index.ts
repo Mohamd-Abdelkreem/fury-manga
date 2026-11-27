@@ -31,3 +31,13 @@ export {
 } from "./reader/index.js";
 export { UsersController, usersRoutes, UsersService } from "./users/index.js";
 export { MediaController, mediaRoutes, MediaService } from "./media/index.js";
+
+export {
+  CommunityController,
+  CommunityReadService,
+  communityRoutes,
+  CommunityService,
+  ModerationController,
+  moderationRoutes,
+  ModerationService,
+} from "./community/index.js";

@@ -1,12 +1,15 @@
 "use client";
 
-import { useState } from "react";
+import { useLayoutEffect, useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
 import { ChevronRight, ChevronLeft, ArrowLeft } from "lucide-react";
 import { Navbar } from "@/features/home/components/Navbar/Navbar";
 import { Footer } from "@/features/home/components/Footer/Footer";
 import { CommentsSection } from "@/features/story/components/CommentsSection/CommentsSection";
+import { DiscussionDraftBoundary } from "@/features/community/components/CommunityDiscussion";
+import { discardInterruptedChapterDraft } from "@/features/community/hooks/community.access";
 import { FeatureState } from "@/components/ui/FeatureState/FeatureState";
 import { TextChapterReader } from "@/features/text-stories/components/TextChapterReader/TextChapterReader";
 import { ProtectedRoute } from "@/components/auth/protected-route";
@@ -230,7 +233,13 @@ function IllustratedChapterRoute({
 
           {/* Comments Section */}
           <div className={styles["commentsWrapper"]}>
-            <CommentsSection contextLabel="الفصل" />
+            <CommentsSection
+              target={{
+                kind: "chapter",
+                workSlug: descriptor.workSlug,
+                chapterId: descriptor.chapterId,
+              }}
+            />
           </div>
         </div>
 
@@ -249,7 +258,6 @@ function IllustratedChapterRoute({
  * Chapter the reader asked for.
  */
 function TextChapterRoute({
-  workSlug,
   descriptor,
   anchor,
   restoredBlockIndex,
@@ -257,7 +265,6 @@ function TextChapterRoute({
   saved,
   fallbackPending,
 }: Readonly<{
-  workSlug: string;
   descriptor: ReaderDescriptor;
   anchor: "valid" | "changed" | "none";
   restoredBlockIndex: number | null;
@@ -272,7 +279,8 @@ function TextChapterRoute({
       <Navbar />
       <TextChapterReader
         identity={{
-          workId: workSlug,
+          workId: descriptor.workSlug,
+          chapterId: descriptor.chapterId,
           workTitle: descriptor.workTitle,
           authorName: descriptor.authorName,
           chapterNumber: descriptor.chapterNumber,
@@ -306,11 +314,15 @@ function ProtectedChapterRoute({
   workSlug,
   chapterNumber,
 }: Readonly<{ workSlug: string; chapterNumber: number }>) {
+  const client = useQueryClient();
   const descriptor = useReaderDescriptor(workSlug, chapterNumber);
   const progress = useReaderProgress(workSlug, chapterNumber);
   const access = useReaderAccess(
     readerDescriptorScope(workSlug, chapterNumber),
   );
+  useLayoutEffect(() => {
+    if (access.denied) discardInterruptedChapterDraft(client);
+  }, [access.denied, client]);
   const id = encodeURIComponent(workSlug);
 
   const failure =
@@ -377,12 +389,20 @@ function ProtectedChapterRoute({
   }
 
   return (
-    <ChapterReaderEntry
-      key={`${current.chapterId}:${current.contentToken}`}
-      workSlug={workSlug}
-      current={current}
-      progress={progress.data}
-    />
+    <DiscussionDraftBoundary
+      target={{
+        kind: "chapter",
+        workSlug: current.workSlug,
+        chapterId: current.chapterId,
+      }}
+    >
+      <ChapterReaderEntry
+        key={`${current.chapterId}:${current.contentToken}`}
+        workSlug={workSlug}
+        current={current}
+        progress={progress.data}
+      />
+    </DiscussionDraftBoundary>
   );
 }
 
@@ -455,7 +475,6 @@ function ChapterReaderEntry({
   if (current.content.contentType === "text") {
     return (
       <TextChapterRoute
-        workSlug={workSlug}
         descriptor={current}
         anchor={textAnchor?.status ?? anchor}
         restoredBlockIndex={restored}

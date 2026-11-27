@@ -62,13 +62,6 @@ export const toCanonicalTextDocument = (
     }),
   });
 
-export type FixtureComment = Readonly<{
-  id: string;
-  author: string;
-  date: string;
-  body: string;
-}>;
-
 export type TextWork = Readonly<{
   id: string;
   title: string;
@@ -89,7 +82,6 @@ export type TextWork = Readonly<{
   ratingCount?: number;
   chapters: readonly TextChapter[];
   similarWorkIds: readonly string[];
-  comments: readonly FixtureComment[];
   progressChapterId?: string;
 }>;
 
@@ -205,21 +197,6 @@ const makeChapters = (count: number, place: string): readonly TextChapter[] =>
     };
   });
 
-const COMMENTS: readonly FixtureComment[] = [
-  {
-    id: "comment-1",
-    author: "سلمى القارئة",
-    date: "منذ ساعتين",
-    body: "الإيقاع هادئ لكنه مشدود، ووصف المدينة جعل المشهد حاضرًا جدًا.",
-  },
-  {
-    id: "comment-2",
-    author: "أحمد نور",
-    date: "أمس",
-    body: "أحببت فكرة الخريطة المتغيرة. أتمنى أن نعرف أصل المفتاح في الفصل القادم.",
-  },
-];
-
 export const TEXT_WORKS: readonly TextWork[] = [
   {
     id: "city-of-amber",
@@ -242,7 +219,6 @@ export const TEXT_WORKS: readonly TextWork[] = [
     ratingCount: 312,
     chapters: makeChapters(6, "مدينة الكهرمان"),
     similarWorkIds: ["paper-moon", "last-lighthouse", "garden-of-echoes"],
-    comments: COMMENTS,
     progressChapterId: "3",
   },
   {
@@ -264,7 +240,6 @@ export const TEXT_WORKS: readonly TextWork[] = [
     ratingCount: 98,
     chapters: makeChapters(3, "حي الورّاقين"),
     similarWorkIds: ["city-of-amber", "garden-of-echoes"],
-    comments: COMMENTS.slice(0, 1),
   },
   {
     id: "last-lighthouse",
@@ -285,7 +260,6 @@ export const TEXT_WORKS: readonly TextWork[] = [
     ratingCount: 151,
     chapters: makeChapters(5, "المنارة الأخيرة"),
     similarWorkIds: ["city-of-amber", "archive-of-ash"],
-    comments: COMMENTS,
   },
   {
     id: "garden-of-echoes",
@@ -305,7 +279,6 @@ export const TEXT_WORKS: readonly TextWork[] = [
     ratingCount: 73,
     chapters: makeChapters(4, "الحديقة الشرقية"),
     similarWorkIds: ["paper-moon", "city-of-amber"],
-    comments: [],
   },
   {
     id: "seventh-window",
@@ -325,7 +298,6 @@ export const TEXT_WORKS: readonly TextWork[] = [
     ratingCount: 47,
     chapters: makeChapters(2, "المبنى السابع"),
     similarWorkIds: ["last-lighthouse"],
-    comments: [],
   },
   {
     id: "clockmakers-daughter",
@@ -347,7 +319,6 @@ export const TEXT_WORKS: readonly TextWork[] = [
     ratingCount: 187,
     chapters: makeChapters(5, "شارع الساعات"),
     similarWorkIds: ["city-of-amber"],
-    comments: COMMENTS.slice(1),
   },
   {
     id: "archive-of-ash",
@@ -367,7 +338,6 @@ export const TEXT_WORKS: readonly TextWork[] = [
     ratingCount: 204,
     chapters: makeChapters(4, "دار السجلات"),
     similarWorkIds: ["last-lighthouse"],
-    comments: [],
   },
   {
     id: "silent-orchard",
@@ -388,7 +358,6 @@ export const TEXT_WORKS: readonly TextWork[] = [
     ratingCount: 12,
     chapters: [],
     similarWorkIds: ["garden-of-echoes"],
-    comments: [],
   },
 ] as const;
 

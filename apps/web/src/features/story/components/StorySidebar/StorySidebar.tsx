@@ -30,7 +30,10 @@ type LibraryFocusTarget = Readonly<{
   score: number | null;
 }>;
 
-export function StorySidebar({ work }: Readonly<{ work: CatalogWorkDetail }>) {
+export function StorySidebar({
+  work,
+  hasDiscussion = false,
+}: Readonly<{ work: CatalogWorkDetail; hasDiscussion?: boolean }>) {
   const isText = work.type === "novel" || work.type === "text-story";
   // The public catalog deliberately exposes no Work identity, so the owner's stable
   // Work ID is resolved through the library's own slug state.
@@ -297,7 +300,9 @@ export function StorySidebar({ work }: Readonly<{ work: CatalogWorkDetail }>) {
               : aggregate.data.aggregate.average.toFixed(1)}
         </span>
       </div>
-      <p className={styles["followers"]}>التعليقات غير متاحة بعد.</p>
+      {hasDiscussion ? null : (
+        <p className={styles["followers"]}>التعليقات غير متاحة بعد.</p>
+      )}
       <div className={styles["infoList"]}>
         {fields.map(([label, value]) => (
           <div className={styles["infoItem"]} key={label}>

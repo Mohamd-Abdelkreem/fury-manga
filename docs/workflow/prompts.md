@@ -58,8 +58,8 @@ Read docs/workflow/speckit-prompts.txt. Apply OPERATING CONTRACT and execute ANA
 ## IMPLEMENT
 
 ```text
-PHASE_ID=<phase>
-TASK_SCOPE=<scope>
+Speckit Implement PHASE_ID=<P08 — Community and Moderation>
+TASK_SCOPE=<Intake and backend foundations>
 Read docs/workflow/speckit-prompts.txt. Apply OPERATING CONTRACT and execute the IMPLEMENT section only. Invoke $speckit-implement after its stated preflight.
 ```
 

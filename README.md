@@ -34,6 +34,12 @@ Arabic/RTL and navigation; no new page, route, dialog, redesign or later feature
 Apply that exact exception to general freeze wording below. Backend admission,
 scoped task execution, real verification and separate acceptance remain mandatory.
 
+The P08 community and moderation exception in Constitution VI (owner decision 2026-11-25)
+applies only to D3 in `specs/009-community-moderation`. Use its exact Work, Chapter and
+admin moderation placements for persisted discussions, feedback, bounded selection and
+accessibility. Preserve established design, navigation and unrelated previews. Backend
+admission, before/after evidence and separate phase acceptance remain required.
+
 A Next.js 16, Express 5, PostgreSQL, and Prisma 7 foundation with a complete
 email/password account lifecycle, P01 content records, private P02 media, and
 P03 saved category and work administration, and the P04 admin Chapter authoring

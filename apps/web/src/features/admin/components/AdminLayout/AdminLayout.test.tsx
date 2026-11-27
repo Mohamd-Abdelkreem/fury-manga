@@ -1,3 +1,5 @@
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { AUTH_SESSION_QUERY_KEY } from "@/features/auth/hooks/auth.hooks";
 import { fireEvent, render, screen } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -55,7 +57,9 @@ describe("AdminLayout Component", () => {
     expect(
       screen.getByRole("link", { name: /المستخدمون/ }),
     ).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: /البلاغات/ })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /البلاغات/ })).toHaveTextContent(
+      "٣",
+    );
     expect(
       screen.getByRole("link", { name: /رسائل التواصل/ }),
     ).toBeInTheDocument();
@@ -67,6 +71,29 @@ describe("AdminLayout Component", () => {
 
     // Verify content rendered
     expect(screen.getByText("محتوى تجريبي")).toBeInTheDocument();
+  });
+
+  it("uses the unavailable live count and scoped notice on moderation routes", () => {
+    currentPath = "/admin/comments";
+    const client = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    });
+    client.setQueryData(AUTH_SESSION_QUERY_KEY, null);
+    render(
+      <QueryClientProvider client={client}>
+        <AdminDataProvider>
+          <AdminLayout>
+            <div>محتوى</div>
+          </AdminLayout>
+        </AdminDataProvider>
+      </QueryClientProvider>,
+    );
+    expect(screen.getByLabelText("عدد البلاغات غير متاح")).toHaveTextContent(
+      "—",
+    );
+    expect(
+      screen.getByText(/التعليقات والبلاغات في صفحات الإشراف متصلة بالخادم/),
+    ).toBeInTheDocument();
   });
 
   it("toggles the mobile sidebar menu and closes on Escape", () => {

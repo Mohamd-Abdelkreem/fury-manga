@@ -12,7 +12,7 @@ const schema = readFileSync(
 );
 
 describe("Fury Prisma schema", () => {
-  it("adds editorial tags without changing the P01/P02 model identities", () => {
+  it("retains the approved model and enum inventory through P08", () => {
     const models = [...schema.matchAll(/^model\s+(\w+)/gmu)].map(
       (match) => match[1],
     );
@@ -37,6 +37,11 @@ describe("Fury Prisma schema", () => {
       "WorkRating",
       "ReadingProgress",
       "ChapterOpen",
+      "Comment",
+      "CommentLike",
+      "CommentReport",
+      "ModerationEvent",
+      "CommunityCommandReceipt",
     ]);
     expect(enums).toEqual([
       "UserRole",
@@ -51,6 +56,13 @@ describe("Fury Prisma schema", () => {
       "UploadAttemptState",
       "MediaReferenceSlot",
       "MediaReferenceAction",
+      "CommentVisibility",
+      "CommentReportReason",
+      "CommentReportStatus",
+      "CommentReportOutcome",
+      "ModerationEventKind",
+      "CommunityOperation",
+      "CommunityCommandState",
     ]);
   });
 
@@ -79,7 +91,7 @@ describe("Fury Prisma schema", () => {
   it("keeps account/session ownership and excludes later product domains", () => {
     expect(schema).toContain("model User");
     expect(schema).toContain("model RefreshToken");
-    expect(schema).not.toMatch(/Comment|Notification|Gift|Advertisement/u);
+    expect(schema).not.toMatch(/Notification|Gift|Advertisement/u);
   });
 
   it("owns exactly the two approved personal library relations", () => {

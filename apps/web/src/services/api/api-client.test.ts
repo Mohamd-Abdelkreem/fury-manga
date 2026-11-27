@@ -262,6 +262,29 @@ describe("apiClient transport security", () => {
     expect(refreshCalls).toBe(0);
   });
 
+  it("propagates the original opted-out write failure after one dispatch", async () => {
+    let original: Error | undefined;
+    const adapter = vi.fn((config: InternalAxiosRequestConfig) => {
+      original = failureFor(config, { status: 401 });
+      return Promise.reject(original);
+    });
+    apiClient.defaults.adapter = adapter;
+
+    const result = apiClient.post(
+      "/community/comments/example/reports",
+      {},
+      {
+        furySkipAuthReplay: true,
+      },
+    );
+    const failure: unknown = await result.catch((error: unknown) => error);
+
+    expect(adapter).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({ url: "/community/comments/example/reports" }),
+    );
+    expect(failure).toBe(original);
+  });
+
   it("refreshes one protected 401 and replays it once with the new token", async () => {
     let protectedCalls = 0;
     let refreshCalls = 0;

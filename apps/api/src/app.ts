@@ -15,6 +15,7 @@ import {
   type MediaConfig,
 } from "./core/config/media.config.js";
 import { corsConfig } from "./core/config/cors.config.js";
+import { NotFoundException } from "./core/errors/not-found.error.js";
 import { ForbiddenException } from "./core/errors/forbidden.error.js";
 import {
   createEmailDelivery,
@@ -23,6 +24,8 @@ import {
 } from "./infrastructure/email/index.js";
 import {
   apiRouteIdentity,
+  communityRouteIdentity,
+  isPublicCommunityRequest,
   isPrivateLibraryRoute,
   isReaderRoute,
 } from "./infrastructure/logger/request-sanitizer.js";
@@ -91,6 +94,17 @@ export const createApp = ({
   // Global middleware
   app.use(requestId);
   app.use((request, response, next) => {
+    const communityRoute = communityRouteIdentity(request.originalUrl);
+    if (communityRoute !== undefined) {
+      const isPublic = isPublicCommunityRequest(request.method, communityRoute);
+      response.setHeader(
+        "Cache-Control",
+        isPublic ? "no-store" : "private, no-store",
+      );
+      if (!isPublic) response.vary("Authorization, Cookie");
+      next();
+      return;
+    }
     if (isReaderRoute(request.originalUrl)) {
       // A protected reader response depends on the caller's credentials and the
       // Chapter content. The header is set before parsing, the global limit and
@@ -113,7 +127,16 @@ export const createApp = ({
   });
   app.use(createRequestLoggerMiddleware(logger));
   app.use(helmet());
-  app.use(cors(corsOptions));
+  app.use(
+    cors<Request>((request, callback) => {
+      callback(
+        null,
+        communityRouteIdentity(request.originalUrl) === undefined
+          ? corsOptions
+          : { ...corsOptions, exposedHeaders: ["Retry-After"] },
+      );
+    }),
+  );
   app.use(cookieParser());
   app.use(compression());
   app.use(
@@ -138,7 +161,13 @@ export const createApp = ({
   );
 
   // Final middleware
-  app.use(notFound);
+  app.use((request, response, next) => {
+    if (communityRouteIdentity(request.originalUrl) !== undefined) {
+      next(new NotFoundException("Resource not found."));
+      return;
+    }
+    notFound(request, response, next);
+  });
   app.use(errorHandler);
 
   return app;

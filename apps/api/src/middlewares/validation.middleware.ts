@@ -60,7 +60,10 @@ const parseTarget = async (
 export const validationMiddleware =
   (
     schemas: RequestSchemas,
-    options: Readonly<{ strictQueryEncoding?: boolean }> = {},
+    options: Readonly<{
+      strictQueryEncoding?: boolean;
+      hideUnknownBodyKeys?: boolean;
+    }> = {},
   ): RequestHandler =>
   async (request, _response, next) => {
     if (options.strictQueryEncoding === true) {
@@ -74,7 +77,12 @@ export const validationMiddleware =
       }
     }
     const [body, params, query] = await Promise.all([
-      parseTarget("body", schemas.body, request.body),
+      parseTarget(
+        "body",
+        schemas.body,
+        request.body,
+        options.hideUnknownBodyKeys,
+      ),
       parseTarget("params", schemas.params, request.params),
       parseTarget(
         "query",

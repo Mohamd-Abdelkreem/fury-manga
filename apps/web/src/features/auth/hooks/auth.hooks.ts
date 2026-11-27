@@ -2,6 +2,7 @@ import {
   useMutation,
   useQuery,
   useQueryClient,
+  type QueryClient,
   type UseMutationResult,
 } from "@tanstack/react-query";
 import type {
@@ -12,6 +13,7 @@ import type {
   RegisterBody,
   ResetPasswordBody,
 } from "@fury/contracts";
+import { useEffect } from "react";
 
 import { usersApi } from "@/features/users/api/users.api";
 import {
@@ -23,22 +25,56 @@ import {
 
 import { authApi } from "../api/auth.api";
 import { replaceWithLogin } from "../utils/session-navigation";
+import {
+  getAuthGeneration,
+  rotateAuthGeneration,
+  subscribeToAuthGeneration,
+} from "./auth.session-generation";
 
 export const AUTH_SESSION_QUERY_KEY = ["auth", "session"] as const;
+const observedGenerations = new WeakMap<QueryClient, string>();
+
+export const authSessionIsCurrent = (client: QueryClient): boolean => {
+  const generation = getAuthGeneration();
+  return (
+    !generation.external || observedGenerations.get(client) === generation.id
+  );
+};
 
 const isExpectedAnonymousAuthError = (error: ApiError): boolean =>
   (error.statusCode === 400 && error.code === "BAD_REQUEST") ||
   (error.statusCode === 401 && error.code === "UNAUTHORIZED");
 
-export const loadSession = async (): Promise<AuthUserData | null> => {
+export const loadSession = async (
+  onAnonymous: (hadAccessToken: boolean) => void = (hadAccessToken) => {
+    if (hadAccessToken) rotateAuthGeneration();
+  },
+): Promise<AuthUserData | null> => {
+  const revision = getAuthGeneration().revision;
+  const finishAnonymous = (hadAccessToken: boolean) => {
+    if (getAuthGeneration().revision === revision) {
+      clearAccessToken();
+      onAnonymous(hadAccessToken);
+    }
+  };
   if (getAccessToken().kind === "missing") {
     try {
-      await authApi.refresh();
+      const response = await authApi.refresh();
+      if (getAuthGeneration().revision !== revision) {
+        const token = getAccessToken();
+        if (
+          token.kind === "value" &&
+          token.value === response.data.tokens.accessToken
+        ) {
+          clearAccessToken();
+        }
+        return null;
+      }
     } catch (error: unknown) {
       const apiError = getApiError(error);
 
       if (isExpectedAnonymousAuthError(apiError)) {
-        clearAccessToken();
+        finishAnonymous(false);
         return null;
       }
       throw error;
@@ -46,26 +82,50 @@ export const loadSession = async (): Promise<AuthUserData | null> => {
   }
 
   try {
-    return await usersApi.getMe();
+    const account = await usersApi.getMe();
+    return getAuthGeneration().revision === revision ? account : null;
   } catch (error: unknown) {
     const apiError = getApiError(error);
 
     if (isExpectedAnonymousAuthError(apiError)) {
-      clearAccessToken();
+      finishAnonymous(true);
       return null;
     }
     throw error;
   }
 };
 
-export const useSession = () =>
-  useQuery({
+export const useSession = () => {
+  const client = useQueryClient();
+  useEffect(() => {
+    const sync = () => {
+      if (authSessionIsCurrent(client)) return;
+      clearAccessToken();
+      void client.cancelQueries({ queryKey: AUTH_SESSION_QUERY_KEY });
+      client.setQueryData(AUTH_SESSION_QUERY_KEY, null);
+      observedGenerations.set(client, getAuthGeneration().id);
+      void client.invalidateQueries({ queryKey: AUTH_SESSION_QUERY_KEY });
+    };
+    sync();
+    return subscribeToAuthGeneration(sync);
+  }, [client]);
+  return useQuery({
     queryKey: AUTH_SESSION_QUERY_KEY,
-    queryFn: loadSession,
+    queryFn: () =>
+      loadSession((hadAccessToken) => {
+        const cachedAccount = client.getQueryData<AuthUserData | null>(
+          AUTH_SESSION_QUERY_KEY,
+        );
+        if (hadAccessToken || cachedAccount != null) {
+          client.setQueryData(AUTH_SESSION_QUERY_KEY, null);
+          rotateAuthGeneration();
+        }
+      }),
     staleTime: 60_000,
     gcTime: 300_000,
     retry: false,
   });
+};
 
 export function useLogin(): UseMutationResult<
   AuthUserData,
@@ -76,10 +136,15 @@ export function useLogin(): UseMutationResult<
   return useMutation({
     mutationFn: async (body) => {
       await authApi.login(body);
-      return usersApi.getMe();
-    },
-    onSuccess: (account) => {
-      queryClient.setQueryData(AUTH_SESSION_QUERY_KEY, account);
+      await queryClient.cancelQueries({ queryKey: AUTH_SESSION_QUERY_KEY });
+      queryClient.setQueryData(AUTH_SESSION_QUERY_KEY, null);
+      rotateAuthGeneration();
+      const revision = getAuthGeneration().revision;
+      const account = await usersApi.getMe();
+      if (getAuthGeneration().revision === revision) {
+        queryClient.setQueryData(AUTH_SESSION_QUERY_KEY, account);
+      }
+      return account;
     },
   });
 }
@@ -95,13 +160,18 @@ export const useResendVerification = () =>
     mutationFn: (body: EmailRequestBody) => authApi.resendVerification(body),
   });
 
+function clearLocalSession(client: QueryClient): void {
+  clearAccessToken();
+  client.clear();
+  rotateAuthGeneration();
+}
+
 const useSessionEndingMutation = (allDevices: boolean) => {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: () => (allDevices ? authApi.logoutAll() : authApi.logout()),
     onSuccess: () => {
-      clearAccessToken();
-      queryClient.clear();
+      clearLocalSession(queryClient);
     },
   });
 };
@@ -120,8 +190,7 @@ export const useResetPassword = () => {
     mutationFn: ({ token, body }: { token: string; body: ResetPasswordBody }) =>
       authApi.resetPassword(token, body),
     onSuccess: () => {
-      clearAccessToken();
-      queryClient.clear();
+      clearLocalSession(queryClient);
       replaceWithLogin();
     },
   });
@@ -141,8 +210,7 @@ export const useChangePassword = () => {
   return useMutation({
     mutationFn: (body: ChangePasswordBody) => authApi.changePassword(body),
     onSuccess: () => {
-      clearAccessToken();
-      queryClient.clear();
+      clearLocalSession(queryClient);
       replaceWithLogin();
     },
   });

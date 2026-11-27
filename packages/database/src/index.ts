@@ -2,6 +2,11 @@ export { createDatabaseClient } from "./client.js";
 export type { DatabaseClient } from "./client.js";
 export {
   ChapterContentType,
+  CommentReportOutcome,
+  CommentReportStatus,
+  CommentVisibility,
+  CommunityCommandState,
+  ModerationEventKind,
   MediaAssetStatus,
   MediaClass,
   MediaReferenceAction,
@@ -19,6 +24,7 @@ export type {
   Category,
   Chapter,
   ChapterPage,
+  CommunityCommandReceipt,
   MediaAsset,
   MediaReference,
   MediaReferenceEvent,

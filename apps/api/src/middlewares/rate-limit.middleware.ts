@@ -65,6 +65,17 @@ export const createReaderOpenRateLimiter = () =>
     handler: rateLimitHandler,
   });
 
+export const createCommunityWriteRateLimiter = () =>
+  rateLimit({
+    windowMs: 60_000,
+    limit: 30,
+    standardHeaders: "draft-8",
+    legacyHeaders: false,
+    keyGenerator: (request) =>
+      `community-write:${request.user?.id ?? "unauthenticated"}`,
+    handler: rateLimitHandler,
+  });
+
 export const createSourceRateLimiter = (config: AuthRouteLimit) =>
   rateLimit({
     windowMs: config.windowMs,

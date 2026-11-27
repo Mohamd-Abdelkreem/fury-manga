@@ -12,7 +12,10 @@ import {
   READER_ELIGIBLE_WORK_SQL,
 } from "../content/index.js";
 
-import { lockCategoryEligibilityState } from "../content/content.queries.js";
+import {
+  lockCategoryEligibilityState,
+  lockDiscussionTargetAuthority,
+} from "../content/content.queries.js";
 
 /**
  * The reader's read client. It reads the reader's own persisted facts and the
@@ -725,30 +728,7 @@ export const lockReaderWriteTarget = async (
   `;
   await lockCategoryEligibilityState(transaction);
   if (work === null) return;
-  await transaction.$queryRaw`
-    SELECT id FROM works WHERE id = ${work.id}::uuid FOR SHARE
-  `;
-  await transaction.$queryRaw`
-    SELECT id FROM chapters
-    WHERE work_id = ${work.id}::uuid AND number = ${chapterNumber}
-    FOR SHARE
-  `;
-  await transaction.$queryRaw`
-    SELECT asset.id FROM media_assets asset
-    JOIN media_references reference ON reference.asset_id = asset.id
-    WHERE reference.work_id = ${work.id}::uuid
-      AND reference.slot = 'work_cover' AND reference.retired_at IS NULL
-    ORDER BY asset.id, reference.id
-    FOR SHARE OF asset, reference
-  `;
-  await transaction.$queryRaw`
-    SELECT page.id FROM chapter_pages page
-    JOIN chapters chapter ON chapter.id = page.chapter_id
-    JOIN media_references reference ON reference.chapter_page_id = page.id
-    JOIN media_assets asset ON asset.id = reference.asset_id
-    WHERE chapter.work_id = ${work.id}::uuid AND chapter.number = ${chapterNumber}
-      AND page.retired_at IS NULL AND reference.retired_at IS NULL
-    ORDER BY asset.id, reference.id, page.id
-    FOR SHARE OF asset, reference, page
-  `;
+  await lockDiscussionTargetAuthority(transaction, work.id, {
+    number: chapterNumber,
+  });
 };

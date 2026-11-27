@@ -14,6 +14,7 @@ import {
   listenOnTestLoopback,
   closeTestServers,
 } from "./test-support/http-server.test-helper.js";
+import { rateLimitConfig } from "./core/config/rate-limit.config.js";
 import { createMediaConfig } from "./core/config/media.config.js";
 import type {
   EmailDelivery,
@@ -528,5 +529,88 @@ describe("real HTTP authentication boundary", () => {
       expect(response.status, path).toBe(401);
       expect(response.body).toMatchObject({ code: "UNAUTHORIZED" });
     }
+  });
+  it("redacts malformed and unmatched requests in the actual HTTP envelope and log", async () => {
+    const lines: string[] = [];
+    const server = await createApp({
+      database,
+      logger: pino({ level: "info" }, { write: (line) => lines.push(line) }),
+      mediaConfig: createMediaConfig(mediaRoot),
+    });
+    const origin = "http://localhost:3000";
+    const malformed = await request(server)
+      .post(
+        "/api/v1/community/admin/comments/search?secret-query=secret-filter",
+      )
+      .set("Origin", origin)
+      .set("Content-Type", "application/json")
+      .send('{"text":"secret-body"');
+    expect(malformed.status).toBe(400);
+    expect(malformed.body).toMatchObject({
+      code: "BAD_REQUEST",
+      path: "/api/v1/community/admin/comments/search",
+    });
+    expect(malformed.headers["cache-control"]).toBe("private, no-store");
+    expect(malformed.headers["vary"]).toEqual(
+      expect.stringMatching(
+        /Authorization.*Cookie.*Origin|Origin.*Authorization.*Cookie/u,
+      ),
+    );
+
+    const unknown = await request(server)
+      .get("/api/v1/community/secret-unmatched?note=secret-note")
+      .set("Origin", origin);
+    expect(unknown.status).toBe(404);
+    expect(unknown.body).toMatchObject({
+      code: "NOT_FOUND",
+      path: "/api/v1/community/[unknown]",
+    });
+    expect(unknown.headers["cache-control"]).toBe("private, no-store");
+    expect(JSON.stringify([malformed.body, unknown.body])).not.toContain(
+      "secret-",
+    );
+
+    const guest = await request(server)
+      .get("/api/v1/community/works/secret-route/comments")
+      .set("Origin", "https://unapproved.example");
+    expect(guest.status).toBe(403);
+    expect(guest.headers["cache-control"]).toBe("no-store");
+    expect(guest.headers["access-control-allow-origin"]).toBeUndefined();
+    expect(guest.headers["access-control-expose-headers"]).toBeUndefined();
+    expect(guest.headers["vary"] ?? "").not.toContain("Authorization");
+    expect(lines.join("")).not.toContain("secret-");
+  });
+
+  it("applies the early private headers and safe identity when the global limiter rejects before authentication", async () => {
+    const lines: string[] = [];
+    const server = await createApp({
+      database,
+      logger: pino({ level: "info" }, { write: (line) => lines.push(line) }),
+      mediaConfig: createMediaConfig(mediaRoot),
+    });
+    for (let attempt = 0; attempt < rateLimitConfig.maxRequests; attempt += 1) {
+      await request(server).get("/api/v1/community/unknown").expect(404);
+    }
+    const rejected = await request(server)
+      .post("/api/v1/community/admin/reports/search?q=global-limit-sentinel")
+      .set("Origin", "http://localhost:3000")
+      .send({ q: "global-body-sentinel" })
+      .expect(429);
+    expect(rejected.body).toMatchObject({
+      code: "RATE_LIMIT_EXCEEDED",
+      path: "/api/v1/community/admin/reports/search",
+    });
+    expect(rejected.headers["cache-control"]).toBe("private, no-store");
+    expect(
+      (rejected.headers["vary"] ?? "").toLowerCase().split(/,\s*/u),
+    ).toEqual(expect.arrayContaining(["authorization", "cookie", "origin"]));
+    expect(Number(rejected.headers["retry-after"])).toBeGreaterThan(0);
+    expect(rejected.headers["access-control-allow-origin"]).toBe(
+      "http://localhost:3000",
+    );
+    expect(rejected.headers["access-control-expose-headers"]).toBe(
+      "Retry-After",
+    );
+    expect(lines.join("")).not.toMatch(/global-(?:limit|body)-sentinel/u);
   });
 });

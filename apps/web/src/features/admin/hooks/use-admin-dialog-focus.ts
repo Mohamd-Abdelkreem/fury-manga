@@ -4,6 +4,7 @@ import {
   useEffect,
   useRef,
   type KeyboardEvent as ReactKeyboardEvent,
+  type RefObject,
 } from "react";
 
 const FOCUSABLE_SELECTOR = [
@@ -18,25 +19,44 @@ const FOCUSABLE_SELECTOR = [
 type Options = Readonly<{
   isOpen: boolean;
   onClose: () => void;
+  fallbackFocus?: RefObject<HTMLElement | null> | undefined;
 }>;
 
-export function useAdminDialogFocus({ isOpen, onClose }: Options) {
+export function useAdminDialogFocus({
+  isOpen,
+  onClose,
+  fallbackFocus,
+}: Options) {
   const dialogRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     if (!isOpen) return;
 
     const opener = document.activeElement;
+    const fallback = fallbackFocus?.current;
+    const dialog = dialogRef.current;
     const firstFocusable =
-      dialogRef.current?.querySelector<HTMLElement>(FOCUSABLE_SELECTOR);
+      dialog?.querySelector<HTMLElement>(FOCUSABLE_SELECTOR);
     (firstFocusable ?? dialogRef.current)?.focus();
 
     return () => {
-      if (opener instanceof HTMLElement && opener.isConnected) {
-        opener.focus();
+      if (fallbackFocus === undefined) {
+        if (opener instanceof HTMLElement && opener.isConnected) opener.focus();
+        return;
       }
+      const active = document.activeElement;
+      if (active !== document.body && !dialog?.contains(active)) return;
+      if (
+        opener instanceof HTMLElement &&
+        opener.isConnected &&
+        opener !== document.body
+      ) {
+        opener.focus();
+        if (document.activeElement === opener) return;
+      }
+      if (fallback?.isConnected) fallback.focus();
     };
-  }, [isOpen]);
+  }, [isOpen, fallbackFocus]);
 
   const onDialogKeyDown = (event: ReactKeyboardEvent<HTMLDivElement>) => {
     if (event.key === "Escape") {

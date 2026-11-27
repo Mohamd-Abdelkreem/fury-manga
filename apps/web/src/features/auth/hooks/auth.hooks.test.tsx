@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { act, renderHook } from "@testing-library/react";
+import { act, renderHook, waitFor } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -11,7 +11,13 @@ import {
   useLogout,
   useLogoutAll,
   useResetPassword,
+  useSession,
 } from "./auth.hooks";
+import {
+  AUTH_GENERATION_STORAGE_KEY,
+  getAuthGeneration,
+  rotateAuthGeneration,
+} from "./auth.session-generation";
 
 const mocks = vi.hoisted(() => ({
   clearAccessToken: vi.fn(),
@@ -69,7 +75,9 @@ describe("loadSession", () => {
   ])("treats refresh %s/%s as anonymous", async (statusCode, code) => {
     mocks.refresh.mockRejectedValue(new Error("anonymous"));
     mocks.getApiError.mockReturnValue(apiError(statusCode, code));
+    const generation = getAuthGeneration().id;
     await expect(loadSession()).resolves.toBeNull();
+    expect(getAuthGeneration().id).toBe(generation);
     expect(mocks.clearAccessToken).toHaveBeenCalledOnce();
     expect(mocks.getMe).not.toHaveBeenCalled();
   });
@@ -91,7 +99,9 @@ describe("loadSession", () => {
     const account = { user: { id: "user" } };
     mocks.refresh.mockResolvedValue(undefined);
     mocks.getMe.mockResolvedValue(account);
+    const generation = getAuthGeneration().id;
     await expect(loadSession()).resolves.toBe(account);
+    expect(getAuthGeneration().id).toBe(generation);
   });
 
   it("skips proactive refresh when an access token already exists", async () => {
@@ -110,7 +120,9 @@ describe("loadSession", () => {
     mocks.getMe.mockRejectedValue(new Error("anonymous current user"));
     mocks.getApiError.mockReturnValue(apiError(statusCode, code));
 
+    const generation = getAuthGeneration().id;
     await expect(loadSession()).resolves.toBeNull();
+    expect(getAuthGeneration().id).not.toBe(generation);
 
     expect(mocks.clearAccessToken).toHaveBeenCalledOnce();
   });
@@ -159,6 +171,57 @@ const account = {
   },
 };
 
+it.each(["verified", "anonymous", "unavailable"] as const)(
+  "revalidates a mounted session after the generation is removed and the session is %s",
+  async (outcome) => {
+    rotateAuthGeneration();
+    const previous = getAuthGeneration().id;
+    const session = Promise.withResolvers<typeof account>();
+    const { queryClient, wrapper } = createHarness();
+    queryClient.setQueryData(AUTH_SESSION_QUERY_KEY, account);
+    mocks.getAccessToken.mockReturnValue({ kind: "missing" });
+    mocks.refresh.mockResolvedValue(undefined);
+    mocks.getMe.mockReturnValue(session.promise);
+    const { result } = renderHook(() => useSession(), { wrapper });
+    act(() => {
+      localStorage.removeItem(AUTH_GENERATION_STORAGE_KEY);
+      window.dispatchEvent(
+        new StorageEvent("storage", {
+          key: AUTH_GENERATION_STORAGE_KEY,
+          oldValue: previous,
+          storageArea: localStorage,
+        }),
+      );
+    });
+    expect(queryClient.getQueryData(AUTH_SESSION_QUERY_KEY)).toBeNull();
+    expect(getAuthGeneration()).toMatchObject({
+      external: true,
+      durable: true,
+    });
+    expect(getAuthGeneration().id).not.toBe(previous);
+    expect(localStorage.getItem(AUTH_GENERATION_STORAGE_KEY)).toBe(
+      getAuthGeneration().id,
+    );
+    if (outcome === "verified") {
+      session.resolve(account);
+    } else {
+      mocks.getApiError.mockReturnValue(
+        outcome === "anonymous"
+          ? apiError(401, "UNAUTHORIZED")
+          : apiError(503, "SERVICE_UNAVAILABLE"),
+      );
+      session.reject(new Error("Session check failed"));
+    }
+    await waitFor(() => {
+      expect(result.current.fetchStatus).toBe("idle");
+      expect(result.current.isError).toBe(outcome === "unavailable");
+      expect(result.current.data).toEqual(
+        outcome === "verified" ? account : null,
+      );
+    });
+  },
+);
+
 describe("session mutation hooks", () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -169,6 +232,8 @@ describe("session mutation hooks", () => {
     mocks.login.mockResolvedValue({});
     mocks.getMe.mockResolvedValue(account);
     const { result } = renderHook(() => useLogin(), { wrapper });
+    queryClient.setQueryData(AUTH_SESSION_QUERY_KEY, account);
+    const generation = getAuthGeneration().id;
 
     await act(async () => {
       await result.current.mutateAsync({
@@ -181,6 +246,36 @@ describe("session mutation hooks", () => {
     expect(mocks.login).toHaveBeenCalledOnce();
     expect(mocks.getMe).toHaveBeenCalledOnce();
     expect(queryClient.getQueryData(AUTH_SESSION_QUERY_KEY)).toEqual(account);
+    expect(localStorage.getItem(AUTH_GENERATION_STORAGE_KEY)).not.toBe(
+      generation,
+    );
+    expect(localStorage.getItem(AUTH_GENERATION_STORAGE_KEY)).toBe(
+      getAuthGeneration().id,
+    );
+  });
+
+  it("does not reuse the previous generation when storage accepts reads but refuses a login write", async () => {
+    rotateAuthGeneration();
+    const previous = getAuthGeneration().id;
+    vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+      throw new DOMException("Storage is read-only", "QuotaExceededError");
+    });
+    const { wrapper } = createHarness();
+    mocks.login.mockResolvedValue({});
+    mocks.getMe.mockResolvedValue(account);
+    const { result } = renderHook(() => useLogin(), { wrapper });
+
+    await act(async () => {
+      await result.current.mutateAsync({
+        email: "user@example.com",
+        password: "CorrectHorseBatteryStaple!1",
+        rememberMe: false,
+      });
+    });
+
+    expect(getAuthGeneration()).toMatchObject({ durable: false });
+    expect(getAuthGeneration().id).not.toBe(previous);
+    expect(localStorage.getItem(AUTH_GENERATION_STORAGE_KEY)).toBe(previous);
   });
 
   it("preserves the local session and reports the mutation error when logout fails", async () => {
@@ -206,6 +301,7 @@ describe("session mutation hooks", () => {
     queryClient.setQueryData(["unrelated"], "cached");
     mocks.logout.mockResolvedValue({});
     const { result } = renderHook(() => useLogout(), { wrapper });
+    const generation = getAuthGeneration().id;
 
     await act(async () => {
       await result.current.mutateAsync();
@@ -213,6 +309,7 @@ describe("session mutation hooks", () => {
 
     expect(mocks.clearAccessToken).toHaveBeenCalledOnce();
     expect(queryClient.getQueryCache().getAll()).toHaveLength(0);
+    expect(getAuthGeneration().id).not.toBe(generation);
   });
 
   it("preserves the local session when logout-all fails", async () => {
@@ -252,6 +349,7 @@ describe("session mutation hooks", () => {
     queryClient.setQueryData(AUTH_SESSION_QUERY_KEY, account);
     mocks.changePassword.mockResolvedValue({});
     const { result } = renderHook(() => useChangePassword(), { wrapper });
+    const generation = getAuthGeneration().id;
 
     await act(async () => {
       await result.current.mutateAsync({
@@ -264,6 +362,7 @@ describe("session mutation hooks", () => {
     expect(mocks.clearAccessToken).toHaveBeenCalledOnce();
     expect(queryClient.getQueryCache().getAll()).toHaveLength(0);
     expect(mocks.replaceWithLogin).toHaveBeenCalledOnce();
+    expect(getAuthGeneration().id).not.toBe(generation);
   });
 
   it("fully clears the session after a password reset", async () => {
@@ -271,6 +370,7 @@ describe("session mutation hooks", () => {
     queryClient.setQueryData(AUTH_SESSION_QUERY_KEY, account);
     mocks.resetPassword.mockResolvedValue({});
     const { result } = renderHook(() => useResetPassword(), { wrapper });
+    const generation = getAuthGeneration().id;
 
     await act(async () => {
       await result.current.mutateAsync({
@@ -285,5 +385,6 @@ describe("session mutation hooks", () => {
     expect(mocks.clearAccessToken).toHaveBeenCalledOnce();
     expect(queryClient.getQueryCache().getAll()).toHaveLength(0);
     expect(mocks.replaceWithLogin).toHaveBeenCalledOnce();
+    expect(getAuthGeneration().id).not.toBe(generation);
   });
 });

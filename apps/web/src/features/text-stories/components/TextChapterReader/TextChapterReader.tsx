@@ -71,6 +71,7 @@ const scrollToBlock = (
  */
 export type TextChapterIdentity = Readonly<{
   workId: string;
+  chapterId: string;
   workTitle: string;
   authorName: string | null;
   chapterNumber: number;
@@ -423,7 +424,13 @@ export function TextChapterReader({
         </Link>
       </div>
 
-      <TextDiscussion comments={[]} heading="تعليقات الفصل" />
+      <TextDiscussion
+        target={{
+          kind: "chapter",
+          workSlug: identity.workId,
+          chapterId: identity.chapterId,
+        }}
+      />
     </main>
   );
 }

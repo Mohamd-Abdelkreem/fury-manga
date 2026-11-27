@@ -2,6 +2,51 @@ import { describe, expect, it } from "vitest";
 
 import { buildOpenApiDocument } from "./openapi.js";
 
+const communityOperations = [
+  ["/community/works/{workSlug}/comments", "get", "listDiscussionForWork"],
+  ["/community/works/{workSlug}/comments", "post", "createCommentForWork"],
+  [
+    "/community/works/{workSlug}/chapters/{chapterId}/comments",
+    "get",
+    "listDiscussionForChapter",
+  ],
+  [
+    "/community/works/{workSlug}/chapters/{chapterId}/comments",
+    "post",
+    "createCommentForChapter",
+  ],
+  [
+    "/community/me/works/{workSlug}/comments",
+    "get",
+    "listViewerDiscussionForWork",
+  ],
+  [
+    "/community/me/works/{workSlug}/chapters/{chapterId}/comments",
+    "get",
+    "listViewerDiscussionForChapter",
+  ],
+  ["/community/comments/{commentId}", "patch", "editComment"],
+  ["/community/comments/{commentId}/deletion", "post", "deleteOwnComment"],
+  ["/community/comments/{commentId}/like", "put", "setLike"],
+  ["/community/comments/{commentId}/reports", "post", "fileReport"],
+  ["/community/me/commands/{commandId}", "get", "getReceipt"],
+  ["/community/me/commands/{commandId}/closure", "post", "closeAttempt"],
+  ["/community/admin/comments/search", "post", "listAdminComments"],
+  ["/community/admin/reports/search", "post", "listAdminReports"],
+  ["/community/admin/choices/search", "post", "listFilterChoices"],
+  ["/community/admin/comments/{commentId}", "get", "getAdminComment"],
+  ["/community/admin/reports/{reportId}", "get", "getAdminReport"],
+  ["/community/admin/comments/{commentId}/history", "get", "listHistory"],
+  ["/community/admin/comments/{commentId}/visibility", "put", "setVisibility"],
+  ["/community/admin/reports/{reportId}/review", "post", "startReview"],
+  ["/community/admin/reports/{reportId}/dismissal", "post", "dismissReport"],
+  [
+    "/community/admin/comments/{commentId}/resolutions",
+    "post",
+    "resolveReports",
+  ],
+] as const;
+
 const expectedPaths = [
   "/auth/register",
   "/auth/verify-email",
@@ -18,6 +63,7 @@ const expectedPaths = [
   "/health/live",
   "/health/ready",
   "/openapi.json",
+  ...new Set(communityOperations.map(([path]) => path)),
   "/content/catalog/works/{workSlug}",
   "/content/works/{workSlug}/background",
   "/content/catalog/sitemap-works",
@@ -688,6 +734,7 @@ describe("OpenAPI document", () => {
       BearerAuth: { type: "http", scheme: "bearer" },
       RefreshCookie: { type: "apiKey", in: "cookie" },
       CsrfHeader: { type: "apiKey", in: "header" },
+      CsrfCookie: { type: "apiKey", in: "cookie" },
     });
   });
 
@@ -891,5 +938,105 @@ describe("OpenAPI document", () => {
         ]);
       }
     }
+  });
+});
+
+describe("P08 HTTP contract", () => {
+  it("documents exactly 22 method/path combinations with unique IDs and per-operation security", () => {
+    const document = buildOpenApiDocument();
+    const actual = Object.entries(document.paths ?? {})
+      .filter(([path]) => path.startsWith("/community/"))
+      .flatMap(([path, item]) =>
+        (["get", "post", "patch", "put", "delete", "head"] as const).flatMap(
+          (method) => {
+            const operation = item[method];
+            return operation === undefined
+              ? []
+              : [[path, method, operation.operationId]];
+          },
+        ),
+      );
+    expect(actual.sort()).toEqual(
+      communityOperations.map((operation) => [...operation]).sort(),
+    );
+    expect(new Set(actual.map((operation) => operation[2])).size).toBe(22);
+
+    for (const [path, method, id] of communityOperations) {
+      const operation = document.paths?.[path]?.[method];
+      const guest = id.startsWith("listDiscussion");
+      const creates = id.startsWith("createComment") || id === "fileReport";
+      expect(operation?.security).toEqual(
+        guest
+          ? []
+          : method === "get"
+            ? [{ BearerAuth: [] }]
+            : [{ BearerAuth: [], CsrfHeader: [], CsrfCookie: [] }],
+      );
+      for (const status of ["200", "400", "403", "413", "429", "500", "503"]) {
+        expect(operation?.responses?.[status]).toHaveProperty(
+          "headers.Cache-Control.schema.const",
+          guest ? "no-store" : "private, no-store",
+        );
+      }
+      expect(operation?.responses?.["401"] !== undefined).toBe(!guest);
+      expect(operation?.responses?.["201"] !== undefined).toBe(creates);
+      if (creates) {
+        expect(operation?.responses?.["201"]).toHaveProperty(
+          "content.application/json.schema.properties.statusCode.const",
+          201,
+        );
+        expect(operation?.responses?.["200"]).toHaveProperty(
+          "content.application/json.schema.properties.statusCode.const",
+          200,
+        );
+      }
+      if (method === "get") {
+        expect(operation?.requestBody).toBeUndefined();
+      } else {
+        expect(operation?.requestBody).toHaveProperty("required", true);
+        expect(operation?.requestBody).toHaveProperty(
+          "content.application/json.schema",
+        );
+      }
+    }
+  });
+
+  it("documents body-only search, closure restrictions, and operation-specific conflict codes", () => {
+    const paths = buildOpenApiDocument().paths;
+    for (const search of ["comments", "reports", "choices"]) {
+      const operation = paths?.["/community/admin/" + search + "/search"]?.post;
+      expect(operation?.parameters ?? []).toEqual([]);
+      const schema = JSON.stringify(operation?.requestBody);
+      const strictObjects =
+        schema.match(/"additionalProperties":false/gu) ?? [];
+      expect(strictObjects).toHaveLength(search === "choices" ? 2 : 1);
+      expect(operation?.responses?.["409"]).toBeUndefined();
+    }
+    const create = paths?.["/community/works/{workSlug}/comments"]?.post;
+    const report = paths?.["/community/comments/{commentId}/reports"]?.post;
+    const closure = paths?.["/community/me/commands/{commandId}/closure"]?.post;
+    expect(create?.responses?.["409"]).toHaveProperty(
+      "content.application/json.schema.properties.code.enum",
+      [
+        "COMMUNITY_COMMAND_MISMATCH",
+        "COMMUNITY_COMMAND_CLOSED",
+        "COMMUNITY_WRITE_ROLLED_BACK",
+      ],
+    );
+    expect(report?.responses?.["409"]).toHaveProperty(
+      "content.application/json.schema.properties.code.enum",
+      [
+        "COMMUNITY_REPORT_ACTIVE",
+        "COMMUNITY_STALE",
+        "COMMUNITY_COMMAND_MISMATCH",
+        "COMMUNITY_COMMAND_CLOSED",
+        "COMMUNITY_WRITE_ROLLED_BACK",
+      ],
+    );
+    expect(closure?.responses?.["409"]).toHaveProperty(
+      "content.application/json.schema.properties.code.enum",
+      ["COMMUNITY_COMMAND_MISMATCH", "COMMUNITY_WRITE_ROLLED_BACK"],
+    );
+    expect(closure?.responses?.["404"]).toBeUndefined();
   });
 });

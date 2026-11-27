@@ -10,12 +10,10 @@ import React, {
 import {
   INITIAL_ADMIN_ACTIVITY,
   INITIAL_ADMIN_AD_PLACEMENTS,
-  INITIAL_ADMIN_COMMENTS,
   INITIAL_ADMIN_CONTACT_MESSAGES,
   INITIAL_ADMIN_GIFTS,
   INITIAL_ADMIN_GIFT_GRANTS,
   INITIAL_ADMIN_GLOBAL_ADS,
-  INITIAL_ADMIN_REPORTS,
   INITIAL_ADMIN_USER,
   INITIAL_ADMIN_USERS,
   INITIAL_ADMIN_USER_DETAILS,
@@ -23,22 +21,17 @@ import {
 import type {
   AdminActivityEvent,
   AdminAdPlacement,
-  AdminComment,
   AdminContactMessage,
   AdminContactStatus,
   AdminDashboardMetrics,
   AdminGiftDesign,
   AdminGiftGrantRecord,
-  AdminReport,
-  AdminReportResolution,
-  AdminReportStatus,
   AdminUser,
   AdminUserDetail,
   AdminUserSummary,
 } from "../types/admin.types";
 import { useAdminUserActions } from "../hooks/use-admin-user-actions";
 import { useAdminGiftActions } from "../hooks/use-admin-gift-actions";
-import { useAdminModerationActions } from "../hooks/use-admin-moderation-actions";
 import { useAdminContactActions } from "../hooks/use-admin-contact-actions";
 import { useAdminAdActions } from "../hooks/use-admin-ad-actions";
 import { deriveAdminMetrics } from "../model/admin-metrics";
@@ -50,8 +43,7 @@ interface AdminContextType {
   users: AdminUser[];
   gifts: AdminGiftDesign[];
   grantRecords: AdminGiftGrantRecord[];
-  comments: AdminComment[];
-  reports: AdminReport[];
+
   contactMessages: AdminContactMessage[];
   adPlacements: AdminAdPlacement[];
   globalAdsEnabled: boolean;
@@ -85,25 +77,6 @@ interface AdminContextType {
   }) => { grantedCount: number; records: AdminGiftGrantRecord[] };
   revokeGiftFromUser: (userId: string, giftId: string) => void;
 
-  getComment: (commentId: string) => AdminComment | undefined;
-  hideComment: (commentId: string, reason?: string) => void;
-  restoreComment: (commentId: string) => void;
-
-  getReport: (reportId: string) => AdminReport | undefined;
-  getReportsForComment: (commentId: string) => AdminReport[];
-  updateReportStatus: (
-    reportId: string,
-    status: AdminReportStatus,
-    resolutionOutcome?: AdminReportResolution,
-    resolutionNote?: string,
-  ) => void;
-  resolveRelatedReports: (
-    commentId: string,
-    resolutionOutcome: AdminReportResolution,
-    resolutionNote?: string,
-  ) => void;
-  dismissReport: (reportId: string, notes?: string) => void;
-
   getContactMessage: (messageId: string) => AdminContactMessage | undefined;
   markContactRead: (messageId: string) => void;
   updateContactStatus: (messageId: string, status: AdminContactStatus) => void;
@@ -130,10 +103,6 @@ export function AdminDataProvider({ children }: { children: ReactNode }) {
   const [grantRecords, setGrantRecords] = useState<AdminGiftGrantRecord[]>(
     INITIAL_ADMIN_GIFT_GRANTS,
   );
-  const [comments, setComments] = useState<AdminComment[]>(
-    INITIAL_ADMIN_COMMENTS,
-  );
-  const [reports, setReports] = useState<AdminReport[]>(INITIAL_ADMIN_REPORTS);
   const [contactMessages, setContactMessages] = useState<AdminContactMessage[]>(
     INITIAL_ADMIN_CONTACT_MESSAGES,
   );
@@ -145,8 +114,8 @@ export function AdminDataProvider({ children }: { children: ReactNode }) {
   );
 
   const metrics = useMemo(
-    () => deriveAdminMetrics({ users, reports, contactMessages }),
-    [users, reports, contactMessages],
+    () => deriveAdminMetrics({ users, contactMessages }),
+    [users, contactMessages],
   );
 
   const user = INITIAL_ADMIN_USER;
@@ -180,24 +149,6 @@ export function AdminDataProvider({ children }: { children: ReactNode }) {
   });
 
   const {
-    getComment,
-    hideComment,
-    restoreComment,
-    getReport,
-    getReportsForComment,
-    updateReportStatus,
-    resolveRelatedReports,
-    dismissReport,
-  } = useAdminModerationActions({
-    comments,
-    setComments,
-    reports,
-    setReports,
-    setActivities,
-    actorName: user.name,
-  });
-
-  const {
     getContactMessage,
     markContactRead,
     updateContactStatus,
@@ -221,8 +172,7 @@ export function AdminDataProvider({ children }: { children: ReactNode }) {
       users,
       gifts,
       grantRecords,
-      comments,
-      reports,
+
       contactMessages,
       adPlacements,
       globalAdsEnabled,
@@ -236,14 +186,7 @@ export function AdminDataProvider({ children }: { children: ReactNode }) {
       grantGiftToUser,
       bulkGrantGift,
       revokeGiftFromUser,
-      getComment,
-      hideComment,
-      restoreComment,
-      getReport,
-      getReportsForComment,
-      updateReportStatus,
-      resolveRelatedReports,
-      dismissReport,
+
       getContactMessage,
       markContactRead,
       updateContactStatus,
@@ -258,8 +201,7 @@ export function AdminDataProvider({ children }: { children: ReactNode }) {
       users,
       gifts,
       grantRecords,
-      comments,
-      reports,
+
       contactMessages,
       adPlacements,
       globalAdsEnabled,
@@ -273,14 +215,7 @@ export function AdminDataProvider({ children }: { children: ReactNode }) {
       grantGiftToUser,
       bulkGrantGift,
       revokeGiftFromUser,
-      getComment,
-      hideComment,
-      restoreComment,
-      getReport,
-      getReportsForComment,
-      updateReportStatus,
-      resolveRelatedReports,
-      dismissReport,
+
       getContactMessage,
       markContactRead,
       updateContactStatus,

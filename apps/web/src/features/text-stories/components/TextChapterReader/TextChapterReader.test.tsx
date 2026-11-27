@@ -39,6 +39,18 @@ import {
   type TextChapterIdentity,
 } from "./TextChapterReader";
 
+vi.mock("../TextDiscussion/TextDiscussion", () => ({
+  TextDiscussion: ({
+    target,
+  }: {
+    target: { workSlug: string; chapterId: string };
+  }) => (
+    <div data-testid="discussion-target">
+      {target.workSlug}/{target.chapterId}
+    </div>
+  ),
+}));
+
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }));
 
 const account: AuthUserData = {
@@ -56,6 +68,7 @@ const account: AuthUserData = {
 
 const identity: TextChapterIdentity = {
   workId: "city-of-amber",
+  chapterId: "f17b8a12-256d-4cca-8494-e04fef9ec1c9",
   workTitle: "City of Amber",
   authorName: "Author Name",
   chapterNumber: 3,
@@ -249,6 +262,13 @@ afterEach(() => {
 });
 
 describe("TextChapterReader", () => {
+  it("passes the protected Chapter UUID and Work slug into its discussion", () => {
+    renderReader();
+    expect(screen.getByTestId("discussion-target")).toHaveTextContent(
+      "city-of-amber/f17b8a12-256d-4cca-8494-e04fef9ec1c9",
+    );
+  });
+
   it("names the protected identity of the requested Chapter", () => {
     renderReader();
 

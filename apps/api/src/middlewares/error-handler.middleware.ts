@@ -3,7 +3,12 @@ import type { ErrorRequestHandler } from "express";
 import type { ErrorEnvelope } from "@fury/contracts";
 
 import { BadRequestException } from "../core/errors/bad-request.error.js";
-import { apiRouteIdentity } from "../infrastructure/logger/request-sanitizer.js";
+import {
+  apiRouteIdentity,
+  communityRouteIdentity,
+} from "../infrastructure/logger/request-sanitizer.js";
+import { InternalServerError } from "../core/errors/internal-server.error.js";
+import { HTTP_STATUS } from "../core/constants/http-status.constants.js";
 import { AppError } from "../core/errors/app.error.js";
 import { mapPrismaError } from "../infrastructure/database/prisma-error.mapper.js";
 import { PayloadTooLargeException } from "../core/errors/payload-too-large.error.js";
@@ -38,6 +43,19 @@ const mapPayloadTooLargeError = (error: unknown): AppError | undefined => {
   if (!isRecord(error)) return undefined;
   if (error["type"] !== "entity.too.large") return undefined;
   return new PayloadTooLargeException();
+};
+
+const mapUnexpectedDatabaseError = (
+  error: unknown,
+  communityRoute: boolean,
+): AppError => {
+  const mapped = mapPrismaError(error);
+  // Community domain conflicts and missing records are raised explicitly by the
+  // service. An unexpected database constraint does not establish either result.
+  if (communityRoute && mapped.statusCode < HTTP_STATUS.INTERNAL_SERVER_ERROR) {
+    return new InternalServerError();
+  }
+  return mapped;
 };
 
 const createErrorResponse = (
@@ -83,7 +101,10 @@ export const errorHandlerMiddleware: ErrorRequestHandler = (
     appError =
       mapBodyParserError(error) ??
       mapPayloadTooLargeError(error) ??
-      mapPrismaError(error);
+      mapUnexpectedDatabaseError(
+        error,
+        communityRouteIdentity(request.originalUrl) !== undefined,
+      );
   }
 
   const logContext = {

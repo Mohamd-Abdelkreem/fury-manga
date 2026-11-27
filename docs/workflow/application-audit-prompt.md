@@ -34,6 +34,12 @@ Arabic/RTL and navigation; no new page, route, dialog, redesign or later feature
 Apply that exact exception to general freeze wording below. Backend admission,
 scoped task execution, real verification and separate acceptance remain mandatory.
 
+The P08 community and moderation exception in Constitution VI (owner decision 2026-11-25)
+applies only to D3 in `specs/009-community-moderation`. Use its exact Work, Chapter and
+admin moderation placements for persisted discussions, feedback, bounded selection and
+accessibility. Preserve established design, navigation and unrelated previews. Backend
+admission, before/after evidence and separate phase acceptance remain required.
+
 Copy the prompt below and replace its target/report placeholders. This is a
 report-only source audit, independent of the phase implementation workflow.
 

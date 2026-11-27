@@ -82,6 +82,7 @@ declare module "axios" {
   interface AxiosRequestConfig {
     _furyRetried?: boolean;
     furyPublicRead?: boolean;
+    furySkipAuthReplay?: boolean;
   }
 }
 
@@ -244,6 +245,7 @@ apiClient.interceptors.response.use(
     if (
       config === undefined ||
       config.furyPublicRead === true ||
+      config.furySkipAuthReplay === true ||
       typeof requestUrl !== "string" ||
       error.response?.status !== 401 ||
       isPublicAuthRequest(requestUrl) ||

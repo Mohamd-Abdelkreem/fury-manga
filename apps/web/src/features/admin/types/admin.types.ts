@@ -1,4 +1,10 @@
-import type { UserRole, WorkType } from "@fury/contracts";
+import type {
+  AdminComment as CommunityComment,
+  AdminReportContext,
+  AdminReportSummary,
+  UserRole,
+  WorkType,
+} from "@fury/contracts";
 
 import type { TextBlock } from "../../text-stories/data/textStories";
 
@@ -226,7 +232,7 @@ export const ADMIN_GIFT_STATUS_LABELS: Record<AdminGiftStatus, string> = {
 };
 
 // --- Comments Moderation Types ---
-export type AdminCommentStatus = "visible" | "hidden";
+export type AdminCommentStatus = CommunityComment["visibility"];
 
 export interface AdminComment {
   id: string;
@@ -249,6 +255,7 @@ export interface AdminComment {
 export const ADMIN_COMMENT_STATUS_LABELS: Record<AdminCommentStatus, string> = {
   visible: "ظاهر للقراء",
   hidden: "مخفي من الإدارة",
+  author_deleted: "محذوف بواسطة الكاتب",
 };
 
 // --- Reports Moderation Types ---
@@ -362,3 +369,73 @@ export const ADMIN_AD_PLACEMENT_LABELS: Record<AdminAdPlacementType, string> = {
   "home-banner": "بانر الصفحة الرئيسية",
   "catalog-banner": "بانر صفحات التصفح",
 };
+
+const moderationDate = new Intl.DateTimeFormat("ar", {
+  dateStyle: "medium",
+  timeStyle: "short",
+  timeZone: "UTC",
+});
+
+export type LiveAdminComment = AdminComment & { version: number };
+export type LiveAdminReport = AdminReport & { version: number };
+
+export function presentAdminComment(
+  comment: CommunityComment,
+  hiddenReason?: string | null,
+): LiveAdminComment {
+  return {
+    id: comment.id,
+    version: comment.version,
+    userId: comment.author.id,
+    userName: comment.author.name,
+    workId: comment.work.id,
+    workTitle: comment.work.title,
+    chapterId: comment.chapter?.id,
+    chapterNumber: comment.chapter?.number,
+    chapterTitle: comment.chapter?.title,
+    content: comment.body,
+    createdAt: moderationDate.format(new Date(comment.createdAt)),
+    status: comment.visibility,
+    hiddenReason: hiddenReason ?? undefined,
+    reportCount: comment.reportCount,
+    likesCount: comment.likeCount,
+  };
+}
+
+export function presentAdminReport(
+  report: AdminReportSummary,
+): LiveAdminReport {
+  return {
+    id: report.id,
+    version: report.version,
+    commentId: report.commentId,
+    reason: report.reason,
+    reporterId: report.reporter.id,
+    reporterName: report.reporter.name,
+    reportedUserId: report.author.id,
+    reportedUserName: report.author.name,
+    commentSnippet: report.snippet,
+    workId: report.work.id,
+    workTitle: report.work.title,
+    chapterId: report.chapter?.id,
+    chapterNumber: report.chapter?.number,
+    createdAt: moderationDate.format(new Date(report.createdAt)),
+    status: report.status,
+  };
+}
+
+export function presentAdminReportDetail({
+  report,
+}: AdminReportContext): LiveAdminReport {
+  return {
+    ...presentAdminReport(report),
+    description: report.description ?? undefined,
+    resolutionOutcome: report.outcome ?? undefined,
+    resolutionNote: report.resolutionNote ?? undefined,
+    resolvedBy: report.closedBy?.name,
+    resolvedAt:
+      report.closedAt === null
+        ? undefined
+        : moderationDate.format(new Date(report.closedAt)),
+  };
+}

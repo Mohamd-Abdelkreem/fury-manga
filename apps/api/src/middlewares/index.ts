@@ -5,6 +5,7 @@ export {
 export { notFound, notFoundMiddleware } from "./not-found.middleware.js";
 export {
   createApiRateLimitMiddleware,
+  createCommunityWriteRateLimiter,
   createKeyedAuthRateLimiter,
   createReaderOpenRateLimiter,
   createReaderProgressRateLimiter,

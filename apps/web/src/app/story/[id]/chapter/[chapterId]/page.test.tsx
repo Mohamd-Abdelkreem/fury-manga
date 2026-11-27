@@ -1,3 +1,7 @@
+import {
+  createCommentInputSchema,
+  fileReportInputSchema,
+} from "@fury/contracts";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
   cleanup,
@@ -6,7 +10,9 @@ import {
   render,
   screen,
   waitFor,
+  within,
 } from "@testing-library/react";
+import { AxiosError, AxiosHeaders } from "axios";
 import type { ReactNode } from "react";
 import { readerOpenBodySchema } from "@fury/contracts";
 import type {
@@ -27,9 +33,19 @@ import {
 import { readerApi, SafeReaderError } from "@/features/reader/api/reader.api";
 
 import { publicCatalogApi } from "@/features/public-catalog/api/public-catalog.api";
-import { publicDetailFixture } from "@/features/public-catalog/api/public-catalog.test-helper";
+import {
+  publicDetailFixture,
+  publicSuccessFixture,
+} from "@/features/public-catalog/api/public-catalog.test-helper";
 import { readerKeys } from "@/features/reader/model/reader.keys";
 import { readerSessionScopeFor } from "@/features/reader/model/reader-access";
+import type * as AuthHooks from "@/features/auth/hooks/auth.hooks";
+import { rotateAuthGeneration } from "@/features/auth/hooks/auth.session-generation";
+import {
+  apiClient,
+  clearAccessToken,
+  setAccessToken,
+} from "@/services/api/api-client";
 
 import ChapterReadingPage from "./page";
 
@@ -50,6 +66,7 @@ vi.mock("next/navigation", () => ({
 vi.mock("@/features/auth/hooks/auth.hooks", () => ({
   useSession: mocks.useSession,
   AUTH_SESSION_QUERY_KEY: ["auth", "session"],
+  authSessionIsCurrent: () => true,
 }));
 vi.mock("@/features/home/components/Navbar/Navbar", () => ({
   Navbar: () => <div>Navigation</div>,
@@ -70,6 +87,7 @@ const account: AuthUserData = {
     updatedAt: "2026-08-18T00:00:00.000Z",
   },
 };
+const defaultAdapter = apiClient.defaults.adapter;
 
 const descriptor = (): ReaderDescriptor => ({
   workSlug: "example-work",
@@ -191,9 +209,384 @@ describe("fixture chapter route", () => {
 
   afterEach(() => {
     cleanup();
+    clearAccessToken();
     vi.useRealTimers();
     vi.unstubAllGlobals();
+    if (defaultAdapter !== undefined)
+      apiClient.defaults.adapter = defaultAdapter;
   });
+
+  it.each(
+    (["illustrated", "text"] as const).flatMap((kind) =>
+      (["createComment", "fileReport"] as const).map((operation) => ({
+        kind,
+        operation,
+      })),
+    ),
+  )(
+    "preserves eligible $kind drafts and recovers $operation across a Chapter revision",
+    async ({ kind, operation }) => {
+      const filing = operation === "fileReport";
+      const inputSchema = filing
+        ? fileReportInputSchema
+        : createCommentInputSchema;
+      const reportId = filing ? "987a1b47-6789-4567-8abc-123456789010" : null;
+      stubIntersectionObserver();
+      vi.stubGlobal("navigation", undefined);
+      rotateAuthGeneration();
+      mocks.params = { id: "example-work", chapterId: "3" };
+      const client = createClient();
+      const initial = kind === "text" ? textDescriptor() : descriptor();
+      getDescriptor.mockResolvedValue(initial);
+      const writes: string[] = [];
+      const sent = Promise.withResolvers<string>();
+      const release = Promise.withResolvers<undefined>();
+      const receipts: string[] = [];
+      let version = 1;
+      const projection = {
+        id: "33333333-3333-4333-8333-333333333333",
+        authorName: "Reader",
+        body: "Chapter discussion comment",
+        createdAt: account.user.createdAt,
+        likeCount: 0,
+        decoration: null,
+      };
+      const page = (viewer: boolean) => ({
+        target: {
+          kind: "chapter",
+          workSlug: initial.workSlug,
+          chapterId: initial.chapterId,
+          workId: account.user.id,
+        },
+        items: [
+          viewer
+            ? {
+                ...projection,
+                version,
+                isOwn: false,
+                liked: false,
+                likeVersion: 0,
+                hasActiveReport: false,
+              }
+            : projection,
+        ],
+        pagination: {
+          page: 1,
+          limit: 25,
+          total: 1,
+          totalPages: 1,
+          hasNextPage: false,
+          hasPreviousPage: false,
+        },
+      });
+      vi.stubGlobal("fetch", (request: Request) =>
+        Promise.resolve(
+          Response.json({
+            ...publicSuccessFixture(page(false)),
+            path: new URL(request.url).pathname,
+          }),
+        ),
+      );
+      const auth = await vi.importActual<typeof AuthHooks>(
+        "@/features/auth/hooks/auth.hooks",
+      );
+      mocks.useSession.mockImplementation(auth.useSession);
+      setAccessToken("test-chapter-session");
+      let sessionStatus = 200;
+      apiClient.defaults.adapter = async (config) => {
+        const path = config.url ?? "";
+        if (path === "/users/me") {
+          const reply = {
+            config,
+            status: sessionStatus,
+            statusText: sessionStatus === 200 ? "OK" : "Session unavailable",
+            headers: new AxiosHeaders(),
+            data: { ...publicSuccessFixture(account), path },
+          };
+          if (sessionStatus !== 200) {
+            throw new AxiosError(
+              "Service unavailable",
+              "ERR_BAD_RESPONSE",
+              config,
+              undefined,
+              {
+                ...reply,
+                data: {
+                  ...publicSuccessFixture(undefined),
+                  success: false,
+                  statusCode: sessionStatus,
+                  code:
+                    sessionStatus === 403 ? "FORBIDDEN" : "SERVICE_UNAVAILABLE",
+                  message: "Session unavailable",
+                  path,
+                },
+              },
+            );
+          }
+          return reply;
+        }
+        if (path.includes("/community/") && config.method !== "get") {
+          const { commandId } = inputSchema.parse(
+            JSON.parse(String(config.data)),
+          );
+          writes.push(commandId);
+          sent.resolve(commandId);
+          await release.promise;
+          return {
+            config,
+            status: 201,
+            statusText: "Created",
+            headers: new AxiosHeaders(),
+            data: {
+              ...publicSuccessFixture({
+                operation,
+                commandId,
+                commentId: projection.id,
+                reportId,
+                version: 1,
+              }),
+              statusCode: 201,
+              path,
+            },
+          };
+        }
+        if (path.includes("/me/commands/")) {
+          const commandId = path.split("/").at(-1);
+          if (!commandId) throw new Error("Expected a command key");
+          receipts.push(commandId);
+          return {
+            config,
+            status: 200,
+            statusText: "OK",
+            headers: new AxiosHeaders(),
+            data: {
+              ...publicSuccessFixture({
+                state: "committed",
+                ack: {
+                  operation,
+                  commandId,
+                  commentId: projection.id,
+                  reportId,
+                  version: 1,
+                },
+              }),
+              path,
+            },
+          };
+        }
+        return Promise.resolve({
+          config,
+          status: 200,
+          statusText: "OK",
+          headers: new AxiosHeaders(),
+          data: { ...publicSuccessFixture(page(true)), path },
+        });
+      };
+      render(<ChapterReadingPage />, { wrapper: withClient(client) });
+      const region = () =>
+        within(screen.getByRole("region", { name: "تعليقات الفصل" }));
+      const fill = async () => {
+        await screen.findByRole("region", { name: "تعليقات الفصل" });
+        fireEvent.change(await region().findByRole("textbox"), {
+          target: { value: "Chapter draft" },
+        });
+        fireEvent.click(await region().findByRole("button", { name: "إبلاغ" }));
+        fireEvent.change(region().getByLabelText("سبب البلاغ"), {
+          target: { value: "spam" },
+        });
+        fireEvent.change(region().getByLabelText("وصف البلاغ"), {
+          target: { value: "Chapter report draft" },
+        });
+      };
+      await fill();
+      sessionStatus = 503;
+      await act(() =>
+        client.refetchQueries({ queryKey: auth.AUTH_SESSION_QUERY_KEY }),
+      );
+      expect(await screen.findByRole("alert")).toBeVisible();
+      expect(
+        screen.queryByRole("region", { name: "تعليقات الفصل" }),
+      ).toBeNull();
+      sessionStatus = 200;
+      version = 2;
+      fireEvent.click(screen.getByRole("button", { name: "إعادة المحاولة" }));
+      const restored = within(
+        await screen.findByRole("region", { name: "تعليقات الفصل" }),
+      );
+      expect(await restored.findByDisplayValue("Chapter draft")).toBeVisible();
+      expect(await restored.findByLabelText("وصف البلاغ")).toHaveValue(
+        "Chapter report draft",
+      );
+      expect(restored.getByLabelText("سبب البلاغ")).toHaveValue("spam");
+      expect(
+        restored.getByRole("button", { name: "إرسال البلاغ" }),
+      ).toBeDisabled();
+      expect(
+        restored.getByRole("button", { name: "راجعت أحدث نسخة" }),
+      ).toBeEnabled();
+      expect(writes).toEqual([]);
+      const previousRegion = screen.getByRole("region", {
+        name: "تعليقات الفصل",
+      });
+      const key = readerKeys.descriptor(
+        readerSessionScopeFor(client, account.user.id),
+        initial.workSlug,
+        3,
+      );
+      const refresh = () => act(() => client.refetchQueries({ queryKey: key }));
+      getDescriptor.mockResolvedValue({
+        ...initial,
+        contentToken: "b".repeat(64),
+        chapterTitle: "Updated Chapter",
+      });
+      await refresh();
+      await waitFor(() => expect(previousRegion).not.toBeInTheDocument());
+      await waitFor(() =>
+        expect(region().getByLabelText("وصف البلاغ")).toHaveValue(
+          "Chapter report draft",
+        ),
+      );
+      expect(region().getByDisplayValue("Chapter draft")).toBeVisible();
+      expect(region().getByLabelText("سبب البلاغ")).toHaveValue("spam");
+      expect(
+        await region().findByRole("button", { name: "إرسال البلاغ" }),
+      ).toBeDisabled();
+      expect(
+        region().getByRole("button", { name: "راجعت أحدث نسخة" }),
+      ).toBeEnabled();
+      if (filing) {
+        fireEvent.click(
+          region().getByRole("button", { name: "راجعت أحدث نسخة" }),
+        );
+      }
+      const submitName = filing ? "إرسال البلاغ" : /إضافة تعليق|إرسال تعليق/;
+      fireEvent.click(region().getByRole("button", { name: submitName }));
+      const keyForCreate = await sent.promise;
+      const submittedRegion = screen.getByRole("region", {
+        name: "تعليقات الفصل",
+      });
+      getDescriptor.mockResolvedValue({
+        ...initial,
+        contentToken: "c".repeat(64),
+        chapterTitle: "New revision",
+      });
+      await refresh();
+      await waitFor(() => expect(submittedRegion).not.toBeInTheDocument());
+      act(() => {
+        release.resolve(undefined);
+      });
+      expect(
+        await region().findByRole("button", {
+          name: submitName,
+        }),
+      ).toBeDisabled();
+      const recovery = await region().findByRole("group", {
+        name: filing ? /إرسال البلاغ/ : "إرسال تعليق",
+      });
+      fireEvent.click(
+        within(recovery).getByRole("button", { name: "تحقّق من حالة الإجراء" }),
+      );
+      expect(
+        await region().findByText(
+          filing ? "أُرسل البلاغ للمراجعة." : "نُشر تعليقك.",
+        ),
+      ).toBeVisible();
+      if (filing) {
+        expect(region().queryByLabelText("وصف البلاغ")).toBeNull();
+        expect(region().getByDisplayValue("Chapter draft")).toBeVisible();
+      } else {
+        expect(region().getByDisplayValue("")).toBeVisible();
+        expect(
+          region().getByDisplayValue("Chapter report draft"),
+        ).toBeVisible();
+      }
+      expect(receipts).toEqual([keyForCreate]);
+      getDescriptor.mockRejectedValue(new SafeReaderError("NOT_FOUND", 404));
+      await refresh();
+      expect(
+        screen.queryByRole("region", { name: "تعليقات الفصل" }),
+      ).toBeNull();
+      getDescriptor.mockResolvedValue(initial);
+      await refresh();
+      await screen.findByRole("region", { name: "تعليقات الفصل" });
+      expect(await region().findByRole("textbox")).toHaveValue("");
+      expect(region().queryByLabelText("وصف البلاغ")).toBeNull();
+
+      const interrupt = async (status: 403 | 503) => {
+        sessionStatus = status;
+        await act(() =>
+          client.refetchQueries({ queryKey: auth.AUTH_SESSION_QUERY_KEY }),
+        );
+        expect(await screen.findByRole("alert")).toBeVisible();
+        expect(
+          screen.queryByRole("region", { name: "تعليقات الفصل" }),
+        ).toBeNull();
+        sessionStatus = 200;
+      };
+      const retrySession = () => {
+        fireEvent.click(screen.getByRole("button", { name: "إعادة المحاولة" }));
+      };
+
+      await fill();
+      await interrupt(503);
+      getDescriptor.mockRejectedValue(
+        new SafeReaderError("SERVICE_UNAVAILABLE", 503),
+      );
+      retrySession();
+      expect(await screen.findByText("تعذّر عرض الفصل")).toBeVisible();
+      getDescriptor.mockResolvedValue(initial);
+      fireEvent.click(screen.getByRole("button", { name: "إعادة المحاولة" }));
+      await screen.findByRole("region", { name: "تعليقات الفصل" });
+      expect(await region().findByDisplayValue("Chapter draft")).toBeVisible();
+      expect(await region().findByLabelText("وصف البلاغ")).toHaveValue(
+        "Chapter report draft",
+      );
+
+      await interrupt(503);
+      getDescriptor.mockRejectedValue(new SafeReaderError("NOT_FOUND", 404));
+      retrySession();
+      expect(await screen.findByText("الفصل غير موجود")).toBeVisible();
+      const chapterQueries = { queryKey: readerKeys.all() };
+      await waitFor(() => expect(client.isFetching(chapterQueries)).toBe(0));
+      getDescriptor.mockResolvedValue(initial);
+      await act(() => client.refetchQueries(chapterQueries));
+      await screen.findByRole("region", { name: "تعليقات الفصل" });
+      expect(await region().findByRole("textbox")).toHaveValue("");
+      expect(region().queryByLabelText("وصف البلاغ")).toBeNull();
+
+      await fill();
+      await interrupt(503);
+      const originalUrl = window.location.href;
+      window.history.pushState(null, "", "/story/example-work");
+      window.history.replaceState(null, "", originalUrl);
+      retrySession();
+      await screen.findByRole("region", { name: "تعليقات الفصل" });
+      expect(await region().findByRole("textbox")).toHaveValue("");
+      expect(region().queryByLabelText("وصف البلاغ")).toBeNull();
+
+      await fill();
+      await interrupt(403);
+      retrySession();
+      await screen.findByRole("region", { name: "تعليقات الفصل" });
+      expect(await region().findByRole("textbox")).toHaveValue("");
+      expect(region().queryByLabelText("وصف البلاغ")).toBeNull();
+      await fill();
+      act(() => {
+        client.setQueryData(["auth", "session"], {
+          user: {
+            ...account.user,
+            id: projection.id,
+            email: "other@example.test",
+          },
+        });
+      });
+      await waitFor(() =>
+        expect(region().getByRole("textbox")).toHaveValue(""),
+      );
+      expect(region().queryByLabelText("وصف البلاغ")).toBeNull();
+      expect(writes).toEqual([keyForCreate]);
+    },
+  );
 
   it.each(["illustrated", "text"] as const)(
     "qualifies cached completion during descriptor-first %s fallback until a current acknowledgement",

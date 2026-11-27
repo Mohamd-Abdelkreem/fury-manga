@@ -135,6 +135,7 @@ describe("P04 staged Chapter upgrade", () => {
         .filter(
           (name) =>
             /^\d+_/.test(name) &&
+            name < "20261125000000" &&
             name !== expandMigration &&
             name !== enforceMigration,
         )

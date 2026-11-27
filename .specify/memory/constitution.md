@@ -1,4 +1,16 @@
 <!--
+Sync Impact Report (2026-11-25, P08 presentation authorization)
+- Version 2.6.0 -> 2.7.0 (MINOR: bounded P08 presentation exception).
+- Principle VI adds the owner-approved D3 placements and verification obligations.
+- Existing ratification date and phase, integration and release gates are preserved.
+- Updated the runtime guidance and legacy template summaries that enumerate exceptions.
+- Active plan, spec, tasks and checklist overrides and command adapters already defer
+  to Constitution VI and need no separate change.
+- No application, migration or accepted feature artifact changes in this amendment.
+- Deferred placeholders and manual follow-ups: none.
+-->
+
+<!--
 Sync Impact Report (2026-11-15, P07 presentation authorization)
 - Version 2.5.0 -> 2.6.0 (MINOR: bounded P07 frontend exception).
 - Modified principle VI: admitted exact OD-001/OD-002/OD-003 reader feedback,
@@ -366,7 +378,7 @@ ORM declarations.
 
 ### VI. Truthful Arabic-First Frontend
 
-- Except for the bounded P05, media-foundation, P06 and P07 exceptions below, the current public,
+- Except for the bounded P05, media-foundation, P06, P07 and P08 exceptions below, the current public,
   reader, account, workspace and admin frontend is frozen.
   Agents MUST NOT add, delete, move, rename, rebuild or redesign pages, routes,
   layouts, navigation, dialogs, popups, controls or approved static copy. Typography,
@@ -559,6 +571,37 @@ these functional differences. Complete backend admission, scoped task execution,
 real verification and separate requirements/engineering verdicts remain mandatory.
 This exception admits implementation; it is not phase, browser or release acceptance.
 It requires no database/history migration and grants no commit, push or deployment.
+
+### P08 community and moderation exception (owner decision 2026-11-25)
+
+The owner approved the D3 presentation changes after the T026 integration gate was
+explained. This exception applies only to P08 in `specs/009-community-moderation` and
+the following existing routes and surfaces.
+
+- Work detail for both content types may mount one persisted discussion within the
+  existing detail composition. The existing illustrated and text Chapter discussions
+  may add missing per-comment actions, bounded pagination, and inline report reason
+  and description fields. Keep protected-reader access and navigation.
+- The Work and Chapter discussion regions may display the minimum Arabic labels,
+  controls and status copy defined by D3 and the feature's HTTP feedback contract.
+  This includes validation, separate loading/empty/unavailable states, write outcomes,
+  deliberate readback, identical retry and explicit closure of an unconfirmed attempt.
+- The existing admin comment and report lists and dialogs may expose the exact Chapter
+  filter, distinct owner-deleted status, retained and current text, paged history and
+  related reports, and localized feedback and recovery. The report detail opens in
+  single-report mode. A grouped decision shows the exact individually inspected
+  selection, count and confirmation in the existing dialog. Later arrivals remain
+  outside that selection.
+- On the existing moderation routes, the preview notice and report indicator may
+  reflect admitted live moderation data and its unavailable state. Preserve other
+  admin previews and dashboard behavior.
+
+Use the existing design, component families, styling, Arabic/RTL conventions and
+navigation. Scope keyboard, focus, announcements, labels, narrow/wide layout and
+reduced-motion changes to these placements. Preserve routes and dialog boundaries.
+Capture the pre-change baseline, verify production-build journeys with persisted
+data, and record separate requirements and engineering verdicts. Backend admission
+and separate release authorization still apply.
 
 ### VII. Evidence-Driven Testing and Completion
 
@@ -813,4 +856,4 @@ mandatory violations block the affected acceptance. Recording a justified except
 does not amend a rule or confer owner approval. The selected command still controls
 whether findings may be repaired, reported or appended as remediation tasks.
 
-**Version**: 2.6.0 | **Ratified**: 2026-09-22 | **Last Amended**: 2026-11-15
+**Version**: 2.7.0 | **Ratified**: 2026-09-22 | **Last Amended**: 2026-11-25

@@ -77,6 +77,53 @@ export const lockCategoryEligibilityState = async (
   `;
 };
 
+/**
+ * Shares the Work, matching Chapter and active media authority with publication
+ * writers. The caller owns account/category locks and rechecks eligibility
+ * using its original target after these locks are held.
+ */
+export const lockDiscussionTargetAuthority = async (
+  transaction: Prisma.TransactionClient,
+  workId: string,
+  chapter: Readonly<{ id: string } | { number: number }> | null,
+): Promise<void> => {
+  await transaction.$queryRaw`
+    SELECT id FROM works WHERE id = ${workId}::uuid FOR SHARE
+  `;
+  const chapterMatch =
+    chapter === null
+      ? null
+      : "id" in chapter
+        ? Prisma.sql`c.id = ${chapter.id}::uuid`
+        : Prisma.sql`c.number = ${chapter.number}`;
+  if (chapterMatch !== null) {
+    await transaction.$queryRaw`
+      SELECT c.id FROM chapters c
+      WHERE c.work_id = ${workId}::uuid AND ${chapterMatch}
+      FOR SHARE
+    `;
+  }
+  await transaction.$queryRaw`
+    SELECT asset.id FROM media_assets asset
+    JOIN media_references reference ON reference.asset_id = asset.id
+    WHERE reference.work_id = ${workId}::uuid
+      AND reference.slot = 'work_cover' AND reference.retired_at IS NULL
+    ORDER BY asset.id, reference.id
+    FOR SHARE OF asset, reference
+  `;
+  if (chapterMatch === null) return;
+  await transaction.$queryRaw`
+    SELECT page.id FROM chapter_pages page
+    JOIN chapters c ON c.id = page.chapter_id
+    JOIN media_references reference ON reference.chapter_page_id = page.id
+    JOIN media_assets asset ON asset.id = reference.asset_id
+    WHERE c.work_id = ${workId}::uuid AND ${chapterMatch}
+      AND page.retired_at IS NULL AND reference.retired_at IS NULL
+    ORDER BY asset.id, reference.id, page.id
+    FOR SHARE OF asset, reference, page
+  `;
+};
+
 export const lockCategoryOrder = async (
   transaction: Prisma.TransactionClient,
 ): Promise<void> => {

@@ -1,0 +1,39 @@
+{
+  "gitBaseRevision": "f5936b677b7fc82ca997e095a9b0110460808a66",
+  "webBuildId": "mmPEYG9mBebPXiZdfdaYR",
+  "apiEntrypointSha256": "9fcb3fa4fd27f293db98e625b7e580bf088f1ecc016b735fa096f18dd0e65904",
+  "communityMigrationSha256": "8d94005f27c6b4e3174a21439ee8bf422c0eecbee7623d3ba26efeecf2cbcc0b",
+  "backendSourceSha256": "2d42d29360f2632f0815003238e5009a20dc29d8905de6b5df185901f39939d8",
+  "browserRunnerSha256": "db6cfec7481d131c003407f366d87c6808aeaff50ea70cb44cd07d56b60ed1e7",
+  "postgresVersion": "18.4",
+  "validRoutes": 40,
+  "unknownRouteStatus": 404,
+  "viewportSizes": [
+    [1366, 900],
+    [390, 844]
+  ],
+  "captureWidths": {
+    "390": 8,
+    "1366": 8
+  },
+  "historicalScreenshots": 32,
+  "integrated": {
+    "mode": "integrated",
+    "results": [
+      "Fresh database shows confirmed empty moderation queues",
+      "Four isolated persisted targets, reload, guest privacy, protected Chapter access",
+      "Persisted like, report-time snapshot, edit and stale report draft retention",
+      "Cross-page explicit reviewed set, later arrival spared, two resolutions and one hide",
+      "Restore, competing moderator, stale rollback of both reports, retained Arabic feedback and focus",
+      "Oversized moderator note retained with field focus and zero writes, followed by individual dismissal",
+      "Lost moderator acknowledgement recovered in the original dialog after reload, with one resolution and one hide",
+      "Real moderation authority denial retires private search text and a fresh authorized read recovers the queue",
+      "Committed write with lost response, reload readback, zero replay, same-tab account switch",
+      "Discussion-only outage and retry, unconfirmed write explicitly closed after reload",
+      "Owner deletion, acknowledged feedback and reload"
+    ],
+    "screenshots": 16,
+    "browser": "158.0.8127.37",
+    "roles": 7
+  }
+}

@@ -22,6 +22,18 @@ beforeEach(() => {
   imageBoundary();
   vi.stubGlobal("fetch", () => Promise.resolve(imageResponse()));
 });
+vi.mock("../TextDiscussion/TextDiscussion", () => ({
+  TextDiscussion: ({
+    target,
+  }: {
+    target: { kind: string; workSlug: string };
+  }) => (
+    <div data-testid="work-discussion-target">
+      {target.kind}/{target.workSlug}
+    </div>
+  ),
+}));
+
 const clients: QueryClient[] = [];
 afterEach(() => {
   for (const client of clients.splice(0)) client.clear();
@@ -187,6 +199,9 @@ describe("persisted work detail", () => {
     });
     const radios = screen.getAllByRole("radio");
     expect(radios).toHaveLength(5);
-    expect(screen.getByText("التعليقات غير متاحة بعد.")).toBeInTheDocument();
+    expect(screen.queryByText("التعليقات غير متاحة بعد.")).toBeNull();
+    expect(screen.getByTestId("work-discussion-target")).toHaveTextContent(
+      "work/saved-work",
+    );
   });
 });

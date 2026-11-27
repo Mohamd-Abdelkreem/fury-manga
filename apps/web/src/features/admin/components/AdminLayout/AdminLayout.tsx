@@ -22,6 +22,8 @@ import {
   X,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { useModerationQueue } from "@/features/community/hooks/moderation.hooks";
+import { INITIAL_ADMIN_REPORT_PREVIEW_COUNT } from "../../data/adminFixtures";
 import { useAdminData } from "../../context/admin-context";
 import { AdminNoticeBanner } from "../AdminNoticeBanner/AdminNoticeBanner";
 import styles from "./AdminLayout.module.css";
@@ -41,8 +43,7 @@ interface NavGroup {
 export function AdminLayout({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
-  const { user, metrics, activities, contactMessages, reports } =
-    useAdminData();
+  const { user, metrics, activities, contactMessages } = useAdminData();
 
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [notifOpen, setNotifOpen] = useState(false);
@@ -72,9 +73,8 @@ export function AdminLayout({ children }: { children: ReactNode }) {
   const unreadContactCount = contactMessages.filter(
     (m) => m.status === "unread",
   ).length;
-  const activeReportsCount = reports.filter(
-    (r) => r.status === "open" || r.status === "under_review",
-  ).length;
+  const moderationPage =
+    pathname === "/admin/comments" || pathname === "/admin/reports";
 
   const navGroups: NavGroup[] = [
     {
@@ -119,7 +119,9 @@ export function AdminLayout({ children }: { children: ReactNode }) {
           label: "البلاغات",
           href: "/admin/reports",
           icon: ShieldAlert,
-          count: activeReportsCount > 0 ? activeReportsCount : undefined,
+          count: moderationPage
+            ? undefined
+            : INITIAL_ADMIN_REPORT_PREVIEW_COUNT,
         },
       ],
     },
@@ -211,7 +213,9 @@ export function AdminLayout({ children }: { children: ReactNode }) {
                       <IconComponent className={styles["navIcon"]} />
                       <span>{item.label}</span>
                     </span>
-                    {item.count !== undefined ? (
+                    {moderationPage && item.href === "/admin/reports" ? (
+                      <LiveReportBadge />
+                    ) : item.count !== undefined ? (
                       <span className={styles["navCount"]}>
                         {item.count.toLocaleString("ar-EG")}
                       </span>
@@ -338,11 +342,32 @@ export function AdminLayout({ children }: { children: ReactNode }) {
           <AdminNoticeBanner
             variant="info"
             title="بيانات الإدارة للمعاينة"
-            description="التصنيفات والأعمال والفصول متصلة بالخادم وتُحفظ. بيانات المستخدمين والإعلانات والأقسام الأخرى هنا للمعاينة المحلية فقط."
+            description={
+              moderationPage
+                ? "التعليقات والبلاغات في صفحات الإشراف متصلة بالخادم. بيانات المستخدمين والإعلانات والأقسام التجريبية الأخرى للمعاينة المحلية."
+                : "التصنيفات والأعمال والفصول متصلة بالخادم وتُحفظ. بيانات المستخدمين والإعلانات والأقسام الأخرى هنا للمعاينة المحلية فقط."
+            }
           />
           {children}
         </main>
       </div>
     </div>
+  );
+}
+
+function LiveReportBadge() {
+  const queue = useModerationQueue({ kind: "reports", filter: { page: 1 } });
+  const totals =
+    queue.data?.kind === "reports" ? queue.data.page.totals : undefined;
+  const open =
+    totals === undefined ? undefined : totals.open + totals.underReview;
+  if (open === 0) return null;
+  return (
+    <span
+      className={styles["navCount"]}
+      aria-label={open === undefined ? "عدد البلاغات غير متاح" : undefined}
+    >
+      {open?.toLocaleString("ar-EG") ?? "—"}
+    </span>
   );
 }

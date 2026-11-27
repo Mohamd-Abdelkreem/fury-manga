@@ -106,6 +106,8 @@ import {
 } from "@fury/contracts";
 
 import { appConfig } from "../../core/config/app.config.js";
+import { csrfConfig } from "../../core/config/csrf.config.js";
+import { communityPaths } from "./community.openapi.js";
 import {
   changePasswordBodyDtoSchema,
   emailRequestBodyDtoSchema,
@@ -598,6 +600,11 @@ export const buildOpenApiDocument = () => {
     servers: [{ url: appConfig.apiPrefix, description: "Configured API" }],
     components: {
       securitySchemes: {
+        CsrfCookie: {
+          type: "apiKey",
+          in: "cookie",
+          name: csrfConfig.cookieName,
+        },
         BearerAuth: { type: "http", scheme: "bearer", bearerFormat: "JWT" },
         RefreshCookie: {
           type: "apiKey",
@@ -648,6 +655,7 @@ export const buildOpenApiDocument = () => {
       },
     },
     paths: {
+      ...communityPaths,
       "/auth/register": {
         post: {
           summary: "Register with email and password",

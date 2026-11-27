@@ -4,10 +4,12 @@ import { randomUUID } from "node:crypto";
 
 import type { DatabaseClient } from "@fury/database";
 
+import { NotFoundException } from "./core/errors/not-found.error.js";
 import { openApiRoutes } from "./infrastructure/openapi/openapi.routes.js";
 import type { MediaStorage } from "./infrastructure/media/media-storage.js";
 import type { EmailService } from "./infrastructure/email/email.service.js";
 import { createAuthenticationMiddleware } from "./middlewares/auth.middleware.js";
+import { createCommunityWriteRateLimiter } from "./middlewares/rate-limit.middleware.js";
 import {
   AuthController,
   authRoutes,
@@ -39,6 +41,13 @@ import {
   ReadingProgressService,
   ChapterOpensService,
   WorkManagementService,
+  CommunityController,
+  CommunityReadService,
+  communityRoutes,
+  CommunityService,
+  ModerationController,
+  moderationRoutes,
+  ModerationService,
 } from "./modules/index.js";
 
 export const createApiRouter = (
@@ -89,6 +98,15 @@ export const createApiRouter = (
     new LibraryReadService(database, readerProgressService),
   );
 
+  const communityController = new CommunityController(
+    new CommunityService(database),
+    new CommunityReadService(database),
+  );
+  const moderationController = new ModerationController(
+    new ModerationService(database),
+  );
+  const communityWriteLimit = createCommunityWriteRateLimiter();
+
   router.use(openApiRoutes());
   router.use("/auth", authRoutes(authController, authenticationMiddleware));
   router.use("/users", usersRoutes(usersController, authenticationMiddleware));
@@ -108,6 +126,30 @@ export const createApiRouter = (
   router.use(
     "/reader",
     readerRoutes(readerController, authenticationMiddleware),
+  );
+  // Express otherwise forwards HEAD to a matching GET handler.
+  router.use("/community", (request, _response, next) => {
+    if (request.method === "HEAD") {
+      next(new NotFoundException("Resource not found."));
+      return;
+    }
+    next();
+  });
+  router.use(
+    "/community",
+    communityRoutes(
+      communityController,
+      authenticationMiddleware,
+      communityWriteLimit,
+    ),
+  );
+  router.use(
+    "/community/admin",
+    moderationRoutes(
+      moderationController,
+      authenticationMiddleware,
+      communityWriteLimit,
+    ),
   );
   router.use("/health", healthRoutes(healthController));
   router.use("/media", mediaRoutes(mediaController, authenticationMiddleware));

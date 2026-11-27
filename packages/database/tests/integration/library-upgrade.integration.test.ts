@@ -100,7 +100,9 @@ const stagePreP06Database = async (label: string): Promise<StagedDatabase> => {
     )
       .filter((entry) => entry.isDirectory())
       .map((entry) => entry.name)
-      .filter((name) => name !== personalLibraryMigration);
+      .filter(
+        (name) => name < "20261125000000" && name !== personalLibraryMigration,
+      );
     for (const migration of availableMigrations) {
       await cp(
         join(sourcePrisma, "migrations", migration),

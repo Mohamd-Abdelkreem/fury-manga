@@ -1,6 +1,16 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
+import React, { useId, useRef, useState } from "react";
+import {
+  createInterruptedDraftState,
+  discardInterruptedDrafts,
+} from "@/features/community/hooks/community.access";
+import { useQueryClient } from "@tanstack/react-query";
+import {
+  commentReportStatusSchema,
+  discussionCommentParamsSchema,
+  reportReasonSchema,
+} from "@fury/contracts";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import {
@@ -13,9 +23,17 @@ import {
   XCircle,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { useAdminData } from "../../context/admin-context";
-import { useAdminPagination } from "../../hooks/use-admin-pagination";
-import type { AdminReport } from "../../types/admin.types";
+import { CommunityRecovery } from "@/features/community/components/CommunityDiscussion";
+import {
+  useModerationActions,
+  useModerationQueue,
+} from "@/features/community/hooks/moderation.hooks";
+import {
+  communityFeedback,
+  communityReceiptFeedback,
+  moderationFilterFeedback,
+} from "@/features/community/model/community.feedback";
+import { presentAdminReport } from "../../types/admin.types";
 import {
   ADMIN_REPORT_REASON_LABELS,
   ADMIN_REPORT_STATUS_LABELS,
@@ -27,119 +45,111 @@ import styles from "./AdminReports.module.css";
 
 const ITEMS_PER_PAGE = 8;
 
+const useInterruptedReport = createInterruptedDraftState<{
+  id: string;
+  commentId: string;
+  scope: string;
+} | null>();
+
+const initialQueueFilters = {
+  searchQuery: "",
+  statusFilter: "all",
+  reasonFilter: "all",
+  currentPage: 1,
+};
+const useInterruptedQueueFilters =
+  createInterruptedDraftState<typeof initialQueueFilters>();
+
 export function AdminReports() {
-  const searchParams = useSearchParams();
-  const paramCommentId = searchParams.get("commentId");
-
-  const {
-    reports,
-    getComment,
-    hideComment,
-    updateReportStatus,
-    resolveRelatedReports,
-    dismissReport,
-  } = useAdminData();
-
-  const [searchQuery, setSearchQuery] = useState("");
-  const [statusFilter, setStatusFilter] = useState<string>("all");
-  const [reasonFilter, setReasonFilter] = useState<string>("all");
-
-  const [selectedReport, setSelectedReport] = useState<AdminReport | null>(
-    null,
+  const actions = useModerationActions();
+  const commentId = useSearchParams().get("commentId");
+  return (
+    <AdminReportsQueue
+      key={JSON.stringify([actions.scope, commentId])}
+      actions={actions}
+      paramCommentId={commentId}
+    />
   );
-  const [isDetailsOpen, setIsDetailsOpen] = useState(false);
+}
 
-  // Group report counts by commentId
-  const targetReportCounts = useMemo(() => {
-    const counts = new Map<string, number>();
-    for (const r of reports) {
-      counts.set(r.commentId, (counts.get(r.commentId) ?? 0) + 1);
-    }
-    return counts;
-  }, [reports]);
-
-  // Filter reports
-  const filteredReports = useMemo(() => {
-    return reports.filter((r) => {
-      // Query param commentId filter
-      if (
-        paramCommentId &&
-        r.commentId.toLowerCase() !== paramCommentId.toLowerCase()
-      ) {
-        return false;
-      }
-
-      // Search query
-      if (searchQuery.trim()) {
-        const q = searchQuery.toLowerCase().trim();
-        const matchesReporter = r.reporterName.toLowerCase().includes(q);
-        const matchesTargetUser = r.reportedUserName.toLowerCase().includes(q);
-        const matchesWork = r.workTitle.toLowerCase().includes(q);
-        const matchesDetails = (r.description ?? "").toLowerCase().includes(q);
-        const matchesId = r.id.toLowerCase().includes(q);
-        if (
-          !matchesReporter &&
-          !matchesTargetUser &&
-          !matchesWork &&
-          !matchesDetails &&
-          !matchesId
-        ) {
-          return false;
-        }
-      }
-
-      // Status
-      if (statusFilter !== "all" && r.status !== statusFilter) {
-        return false;
-      }
-
-      // Reason
-      if (reasonFilter !== "all" && r.reason !== reasonFilter) {
-        return false;
-      }
-
-      return true;
-    });
-  }, [reports, paramCommentId, searchQuery, statusFilter, reasonFilter]);
-
-  // Metrics
-  const {
-    currentPage,
-    totalPages,
-    pageItems: paginatedReports,
-    setCurrentPage,
-  } = useAdminPagination(filteredReports, ITEMS_PER_PAGE);
-
-  const metrics = useMemo(() => {
-    const pending = reports.filter((r) => r.status === "open").length;
-    const inReview = reports.filter((r) => r.status === "under_review").length;
-    const resolved = reports.filter((r) => r.status === "resolved").length;
-    const dismissed = reports.filter((r) => r.status === "dismissed").length;
-    return { pending, inReview, resolved, dismissed };
-  }, [reports]);
-
-  const handleOpenDetails = (report: AdminReport) => {
-    setSelectedReport(report);
-    setIsDetailsOpen(true);
+function AdminReportsQueue({
+  actions,
+  paramCommentId,
+}: {
+  actions: ReturnType<typeof useModerationActions>;
+  paramCommentId: string | null;
+}) {
+  const client = useQueryClient();
+  const search = useRef<HTMLInputElement>(null);
+  const recoveryStatus = useRef<HTMLParagraphElement>(null);
+  const filterStatusId = useId();
+  const [filters, setFilters] = useInterruptedQueueFilters(
+    "admin",
+    `reports-filters:${paramCommentId ?? ""}`,
+    () => initialQueueFilters,
+  );
+  const { searchQuery, statusFilter, reasonFilter, currentPage } = filters;
+  const updateFilters = (change: Partial<typeof initialQueueFilters>) => {
+    setFilters((current) => ({ ...current, ...change }));
   };
-
-  const handleCloseDetails = () => {
-    setIsDetailsOpen(false);
-    setSelectedReport(null);
+  const setCurrentPage = (currentPage: number) => {
+    updateFilters({ currentPage });
   };
-
+  const [selection, setSelection] = useInterruptedReport(
+    "admin",
+    `reports:${paramCommentId ?? ""}`,
+    () => null,
+  );
+  const [feedback, setFeedback] = useState<{
+    scope: string | null;
+    message: string;
+  } | null>(null);
+  const selectedReport = selection?.scope === actions.scope ? selection : null;
+  const reportAttempts = actions.pending.filter(
+    (entry) => entry.operation !== "setVisibility",
+  );
+  const dialogAttempts =
+    selectedReport === null
+      ? []
+      : reportAttempts.filter(
+          (entry) =>
+            entry.reportId === selectedReport.id ||
+            entry.commentId === selectedReport.commentId,
+        );
+  const status = commentReportStatusSchema.safeParse(statusFilter);
+  const reason = reportReasonSchema.safeParse(reasonFilter);
+  const queue = useModerationQueue({
+    kind: "reports",
+    filter: {
+      page: currentPage,
+      ...(paramCommentId === null ? {} : { commentId: paramCommentId }),
+      ...(searchQuery.trim() ? { q: searchQuery } : {}),
+      ...(status.success ? { status: status.data } : {}),
+      ...(reason.success ? { reason: reason.data } : {}),
+    },
+  });
+  const filterError = moderationFilterFeedback(queue.error);
+  const validCommentContext = discussionCommentParamsSchema.safeParse({
+    commentId: paramCommentId,
+  }).success;
+  const list = queue.data?.kind === "reports" ? queue.data.page : undefined;
+  const lastPage = Math.max(1, list?.pagination.totalPages ?? 1);
+  const outOfRange = list !== undefined && currentPage > lastPage;
+  if (outOfRange && !queue.isFetching) setCurrentPage(lastPage);
+  const paginatedReports = list?.items.map(presentAdminReport) ?? [];
+  const metrics = list?.totals;
+  const totalPages = list?.pagination.totalPages ?? 0;
   const handleResetFilters = () => {
-    setSearchQuery("");
-    setStatusFilter("all");
-    setReasonFilter("all");
+    setFilters(initialQueueFilters);
   };
-
-  const hasActiveFilters =
-    Boolean(paramCommentId) ||
+  const hasLocalFilters =
     searchQuery.trim() !== "" ||
     statusFilter !== "all" ||
     reasonFilter !== "all";
-
+  const hasActiveFilters = paramCommentId !== null || hasLocalFilters;
+  const updateFeedback = (message: string) => {
+    setFeedback({ scope: actions.scope, message });
+  };
   return (
     <div className={styles["container"]}>
       <AdminPageHeader
@@ -165,7 +175,7 @@ export function AdminReports() {
           <div className={styles["metricInfo"]}>
             <span className={styles["metricLabel"]}>قيد الانتظار (مفتوح)</span>
             <span className={styles["metricValue"]}>
-              {metrics.pending.toLocaleString("ar-EG")}
+              {metrics?.open.toLocaleString("ar-EG") ?? "—"}
             </span>
           </div>
         </div>
@@ -182,7 +192,7 @@ export function AdminReports() {
           <div className={styles["metricInfo"]}>
             <span className={styles["metricLabel"]}>قيد المراجعة</span>
             <span className={styles["metricValue"]}>
-              {metrics.inReview.toLocaleString("ar-EG")}
+              {metrics?.underReview.toLocaleString("ar-EG") ?? "—"}
             </span>
           </div>
         </div>
@@ -199,7 +209,7 @@ export function AdminReports() {
           <div className={styles["metricInfo"]}>
             <span className={styles["metricLabel"]}>تمت المعالجة</span>
             <span className={styles["metricValue"]}>
-              {metrics.resolved.toLocaleString("ar-EG")}
+              {metrics?.resolved.toLocaleString("ar-EG") ?? "—"}
             </span>
           </div>
         </div>
@@ -216,14 +226,14 @@ export function AdminReports() {
           <div className={styles["metricInfo"]}>
             <span className={styles["metricLabel"]}>تم الرفض</span>
             <span className={styles["metricValue"]}>
-              {metrics.dismissed.toLocaleString("ar-EG")}
+              {metrics?.dismissed.toLocaleString("ar-EG") ?? "—"}
             </span>
           </div>
         </div>
       </div>
 
       {/* Filter by Target Notice (if coming from Comments page) */}
-      {paramCommentId && (
+      {paramCommentId !== null && (
         <div
           style={{
             background: "rgba(255, 71, 71, 0.1)",
@@ -238,12 +248,20 @@ export function AdminReports() {
           <div style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
             <AlertTriangle size={16} color="var(--primary)" />
             <span style={{ fontSize: "0.875rem", color: "#ffffff" }}>
-              يتم الآن عرض البلاغات الخاصة بالتعليق:{" "}
-              <strong>#{paramCommentId}</strong>
+              {validCommentContext ? (
+                <>
+                  يتم الآن عرض البلاغات الخاصة بالتعليق:{" "}
+                  <strong>#{paramCommentId}</strong>
+                </>
+              ) : null}
             </span>
           </div>
           <Link
             href="/admin/reports"
+            onNavigate={(event) => {
+              event.preventDefault();
+              window.history.pushState(null, "", "/admin/reports");
+            }}
             style={{
               fontSize: "0.8125rem",
               color: "var(--primary)",
@@ -264,9 +282,16 @@ export function AdminReports() {
             type="text"
             className={styles["searchInput"]}
             placeholder="بحث بالمبلغ، الكاتب، العمل، أو تفاصيل البلاغ..."
+            ref={search}
+            aria-invalid={filterError?.field === "body.q"}
+            aria-describedby={
+              filterError?.field === "body.q" ? filterStatusId : undefined
+            }
             value={searchQuery}
+            disabled={actions.scope === null}
+            maxLength={100}
             onChange={(e) => {
-              setSearchQuery(e.target.value);
+              updateFilters({ searchQuery: e.target.value, currentPage: 1 });
             }}
             aria-label="بحث في البلاغات"
           />
@@ -276,8 +301,13 @@ export function AdminReports() {
           <select
             className={styles["filterSelect"]}
             value={statusFilter}
+            aria-invalid={filterError?.field === "body.status"}
+            aria-describedby={
+              filterError?.field === "body.status" ? filterStatusId : undefined
+            }
+            disabled={actions.scope === null}
             onChange={(e) => {
-              setStatusFilter(e.target.value);
+              updateFilters({ statusFilter: e.target.value, currentPage: 1 });
             }}
             aria-label="تصفية حسب الحالة"
           >
@@ -291,8 +321,13 @@ export function AdminReports() {
           <select
             className={styles["filterSelect"]}
             value={reasonFilter}
+            aria-invalid={filterError?.field === "body.reason"}
+            aria-describedby={
+              filterError?.field === "body.reason" ? filterStatusId : undefined
+            }
+            disabled={actions.scope === null}
             onChange={(e) => {
-              setReasonFilter(e.target.value);
+              updateFilters({ reasonFilter: e.target.value, currentPage: 1 });
             }}
             aria-label="تصفية حسب السبب"
           >
@@ -304,7 +339,7 @@ export function AdminReports() {
             <option value="other">أسباب أخرى</option>
           </select>
 
-          {hasActiveFilters && (
+          {hasLocalFilters && (
             <button
               type="button"
               className={styles["resetBtn"]}
@@ -316,18 +351,73 @@ export function AdminReports() {
         </div>
       </div>
 
+      {feedback !== null && feedback.scope === actions.scope ? (
+        <p role="status" ref={recoveryStatus} tabIndex={-1}>
+          {feedback.message}
+        </p>
+      ) : null}
+      <CommunityRecovery
+        focusAfterRecovery={recoveryStatus}
+        fallbackRecoveryFocus={search}
+        actions={{
+          ...actions,
+          pending: reportAttempts.filter(
+            (entry) => !dialogAttempts.includes(entry),
+          ),
+        }}
+        onReceipt={(receipt) => {
+          updateFeedback(communityReceiptFeedback(receipt));
+        }}
+        onFailure={(failure) => {
+          updateFeedback(communityFeedback(failure, "getReceipt").message);
+        }}
+      />
       {/* Table Card */}
       <div className={styles["tableCard"]}>
-        {filteredReports.length === 0 ? (
+        {list === undefined || outOfRange ? (
+          <div className={styles["emptyState"]}>
+            <p role="status" id={filterStatusId}>
+              {queue.isError
+                ? communityFeedback(queue.error, "listAdminReports").message
+                : actions.scope === null
+                  ? "تعذّر عرض البلاغات بهذا الحساب."
+                  : "جارٍ تحميل البلاغات…"}
+            </p>
+            {filterError === undefined &&
+            queue.canRefetch &&
+            (queue.isError || actions.scope === null) ? (
+              <button
+                type="button"
+                onClick={() => {
+                  void queue.refetch();
+                }}
+              >
+                إعادة المحاولة
+              </button>
+            ) : null}
+          </div>
+        ) : list.pagination.total === 0 ? (
           <div className={styles["emptyState"]}>
             <ShieldAlert className={styles["emptyIcon"]} />
             <div className={styles["emptyTitle"]}>
-              لا توجد بلاغات تطابق البحث
+              {hasActiveFilters
+                ? "لا توجد بلاغات تطابق البحث"
+                : "لا توجد بلاغات في هذه القائمة بعد."}
             </div>
             <div className={styles["emptySubtitle"]}>
               لم نتمكن من إيجاد بلاغات تطابق المعايير المحددة.
             </div>
-            {hasActiveFilters && (
+            {currentPage > 1 ? (
+              <button
+                type="button"
+                onClick={() => {
+                  setCurrentPage(1);
+                }}
+              >
+                العودة إلى الصفحة الأولى
+              </button>
+            ) : null}
+            {hasLocalFilters && (
               <button
                 type="button"
                 className={styles["actionBtn"]}
@@ -354,8 +444,6 @@ export function AdminReports() {
                 </thead>
                 <tbody>
                   {paginatedReports.map((report) => {
-                    const targetCount =
-                      targetReportCounts.get(report.commentId) ?? 1;
                     const isOpen = report.status === "open";
 
                     return (
@@ -367,9 +455,7 @@ export function AdminReports() {
                               {report.reporterName}
                             </span>
                             <span className={styles["reporterType"]}>
-                              {report.reporterId.startsWith("user-")
-                                ? "عضو مسجل"
-                                : "زائر"}
+                              عضو مسجل
                             </span>
                           </div>
                         </td>
@@ -381,19 +467,14 @@ export function AdminReports() {
                               {report.workTitle}
                             </span>
                             <div className={styles["targetMeta"]}>
-                              <span>الفصل {report.chapterNumber}</span>
+                              <span>
+                                {report.chapterNumber === undefined
+                                  ? "العمل"
+                                  : `الفصل ${String(report.chapterNumber)}`}
+                              </span>
                               <span>•</span>
                               <span>الكاتب: {report.reportedUserName}</span>
                             </div>
-                            {targetCount > 1 && (
-                              <span
-                                className={styles["clusterBadge"]}
-                                title="توجد بلاغات أخرى متعددة لنفس هذا المحتوى"
-                              >
-                                <AlertTriangle size={11} />
-                                <span>{targetCount} بلاغات لنفس المحتوى</span>
-                              </span>
-                            )}
                           </div>
                         </td>
 
@@ -462,7 +543,12 @@ export function AdminReports() {
                               type="button"
                               className={styles["actionBtn"]}
                               onClick={() => {
-                                handleOpenDetails(report);
+                                if (actions.scope !== null)
+                                  setSelection({
+                                    id: report.id,
+                                    commentId: report.commentId,
+                                    scope: actions.scope,
+                                  });
                               }}
                               title="فحص المحتوى وتفاصيل البلاغ"
                             >
@@ -477,21 +563,17 @@ export function AdminReports() {
                                   styles["actionBtnResolve"],
                                 )}
                                 onClick={() => {
-                                  updateReportStatus(
-                                    report.id,
-                                    "resolved",
-                                    "comment_hidden",
-                                    "تم الإخفاء السريع من جدول البلاغات",
-                                  );
-                                  hideComment(
-                                    report.commentId,
-                                    "مخالف لسياسة التعليقات (معالجة سريعة)",
-                                  );
+                                  if (actions.scope !== null)
+                                    setSelection({
+                                      id: report.id,
+                                      commentId: report.commentId,
+                                      scope: actions.scope,
+                                    });
                                 }}
-                                title="حذف التعليق المخالف فوراً"
+                                title="مراجعة قرار إخفاء التعليق"
                               >
                                 <EyeOff size={13} />
-                                <span>حذف</span>
+                                <span>إخفاء</span>
                               </button>
                             )}
                           </div>
@@ -506,7 +588,7 @@ export function AdminReports() {
               <AdminPagination
                 currentPage={currentPage}
                 totalPages={totalPages}
-                totalItems={filteredReports.length}
+                totalItems={list.pagination.total}
                 itemsPerPage={ITEMS_PER_PAGE}
                 onPageChange={setCurrentPage}
                 itemName={"بلاغ"}
@@ -516,29 +598,21 @@ export function AdminReports() {
         )}
       </div>
 
-      {/* Details Modal */}
-      <AdminReportDetailsModal
-        key={selectedReport?.id ?? "none"}
-        report={selectedReport}
-        relatedReports={
-          selectedReport
-            ? reports.filter(
-                (r) =>
-                  r.commentId.toLowerCase() ===
-                  selectedReport.commentId.toLowerCase(),
-              )
-            : []
-        }
-        targetComment={
-          selectedReport ? getComment(selectedReport.commentId) : undefined
-        }
-        isOpen={isDetailsOpen}
-        onClose={handleCloseDetails}
-        onUpdateStatus={updateReportStatus}
-        onResolveRelated={resolveRelatedReports}
-        onDismiss={dismissReport}
-        onHideComment={hideComment}
-      />
+      {selectedReport === null ? null : (
+        <AdminReportDetailsModal
+          key={`${selectedReport.id}:${actions.scope ?? "denied"}`}
+          reportId={selectedReport.id}
+          fallbackFocus={search}
+          recovery={{ ...actions, pending: dialogAttempts }}
+          onClose={() => {
+            discardInterruptedDrafts(
+              client,
+              `detail:report:${selectedReport.id}`,
+            );
+            setSelection(null);
+          }}
+        />
+      )}
     </div>
   );
 }
