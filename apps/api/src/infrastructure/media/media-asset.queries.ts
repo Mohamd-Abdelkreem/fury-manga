@@ -24,3 +24,14 @@ export const hasGiftMediaReference = async (
   });
   return notification !== null;
 };
+
+export const hasAccountAvatarReference = async (
+  database: Pick<Prisma.TransactionClient, "accountAvatarBinding">,
+  assetId: string,
+): Promise<boolean> => {
+  const binding = await database.accountAvatarBinding.findFirst({
+    where: { assetId },
+    select: { userId: true },
+  });
+  return binding !== null;
+};

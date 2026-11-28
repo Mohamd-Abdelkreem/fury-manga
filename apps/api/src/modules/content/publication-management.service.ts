@@ -34,6 +34,8 @@ import type {
 } from "./content.types.js";
 import type { PublicationCommandBodyDto } from "./dto/content.dto.js";
 
+import { writeChapterPublicationNotifications } from "../notifications/notification-writer.js";
+
 export class PublicationManagementService {
   constructor(
     private readonly database: DatabaseClient,
@@ -213,6 +215,12 @@ export class PublicationManagementService {
             },
           });
           if (updated.count !== 1) throw new ContentStaleWriteException();
+          if (publication.eventId !== null)
+            await writeChapterPublicationNotifications(transaction, {
+              workId,
+              chapterId,
+              eventId: publication.eventId,
+            });
           const updatedChapter = await transaction.chapter.findUniqueOrThrow({
             where: { id: chapterId },
           });

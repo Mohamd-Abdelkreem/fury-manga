@@ -1,9 +1,15 @@
-import { rateLimit } from "express-rate-limit";
+import { UserRole } from "@fury/database";
+import { ipKeyGenerator, rateLimit } from "express-rate-limit";
 import type { NextFunction, Request, Response } from "express";
 
 import type { AuthRouteLimit } from "../core/config/auth-rate-limit.config.js";
-import { rateLimitConfig } from "../core/config/rate-limit.config.js";
+import {
+  communityWriteLimits,
+  mediaUploadLimits,
+  rateLimitConfig,
+} from "../core/config/rate-limit.config.js";
 import { TooManyRequestsException } from "../core/errors/too-many-requests.error.js";
+import { readRequestAccessToken } from "./auth.middleware.js";
 
 const rateLimitHandler = (
   _request: Request,
@@ -16,7 +22,20 @@ const rateLimitHandler = (
 export const createApiRateLimitMiddleware = () =>
   rateLimit({
     windowMs: rateLimitConfig.windowMs,
-    limit: rateLimitConfig.maxRequests,
+    keyGenerator: (request) => {
+      const access = readRequestAccessToken(request);
+      return access?.valid
+        ? `account:${access.payload.userId}`
+        : `source:${ipKeyGenerator(request.ip ?? request.socket.remoteAddress ?? "unknown")}`;
+    },
+    limit: (request) => {
+      const access = readRequestAccessToken(request);
+      if (!access?.valid) return rateLimitConfig.maxRequests;
+      // The signed role sets the quota. Protected routes still check the live account.
+      return access.payload.role === UserRole.ADMIN
+        ? rateLimitConfig.adminMaxRequests
+        : rateLimitConfig.userMaxRequests;
+    },
     standardHeaders: "draft-8",
     legacyHeaders: false,
     handler: rateLimitHandler,
@@ -25,7 +44,10 @@ export const createApiRateLimitMiddleware = () =>
 export const createMediaUploadRateLimiter = () =>
   rateLimit({
     windowMs: 15 * 60_000,
-    limit: 20,
+    limit: (request) =>
+      request.user?.role === UserRole.ADMIN
+        ? mediaUploadLimits.admin
+        : mediaUploadLimits.user,
     standardHeaders: "draft-8",
     legacyHeaders: false,
     keyGenerator: (request) =>
@@ -68,7 +90,10 @@ export const createReaderOpenRateLimiter = () =>
 export const createCommunityWriteRateLimiter = () =>
   rateLimit({
     windowMs: 60_000,
-    limit: 30,
+    limit: (request) =>
+      request.user?.role === UserRole.ADMIN
+        ? communityWriteLimits.admin
+        : communityWriteLimits.user,
     standardHeaders: "draft-8",
     legacyHeaders: false,
     keyGenerator: (request) =>

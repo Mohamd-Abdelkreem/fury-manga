@@ -9,6 +9,9 @@ import {
   type DatabaseClient,
 } from "@fury/database";
 
+import { ChapterManagementService } from "../modules/content/chapter-management.service.js";
+import { PublicationManagementService } from "../modules/content/publication-management.service.js";
+
 export const prepareWorkForPublication = async (
   database: DatabaseClient,
   workId: string,
@@ -72,4 +75,39 @@ export const prepareWorkForPublication = async (
     data: { assetId, workId, slot: "WORK_COVER" },
   });
   return actorId;
+};
+
+export const prepareTextDiscussion = async (database: DatabaseClient) => {
+  const work = await database.work.create({
+    data: {
+      title: "Phase 2 discussion",
+      slug: `discussion-${randomUUID()}`,
+      type: "TEXT_STORY",
+      storyStatus: "ONGOING",
+    },
+  });
+  const actorId = await prepareWorkForPublication(database, work.id);
+  const publications = new PublicationManagementService(database, {
+    createIdentifier: randomUUID,
+    currentTime: () => new Date(),
+  });
+  const published = await publications.publishWork(work.id, {
+    expectedVersion: work.version,
+    targetState: "published",
+  });
+  const chapter = await new ChapterManagementService(database).createChapter(
+    work.id,
+    {
+      title: "Opening chapter",
+      number: 1,
+      textContent: {
+        version: 1,
+        blocks: [
+          { type: "paragraph", content: [{ text: "The opening chapter." }] },
+        ],
+      },
+    },
+    actorId,
+  );
+  return { work, chapter, publications, workVersion: published.version };
 };

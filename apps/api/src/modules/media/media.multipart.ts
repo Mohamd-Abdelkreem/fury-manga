@@ -3,6 +3,7 @@ import type { Request } from "express";
 import busboy from "busboy";
 
 import {
+  MAX_MEDIA_SOURCE_BYTES,
   mediaClassSchema,
   mediaUploadHeaderSchema,
   type MediaClass,
@@ -19,9 +20,6 @@ export type ParsedMediaUpload = Readonly<{
   sourceName: string;
   declaredType: string;
 }>;
-
-const MIB = 1024 * 1024;
-const MAX_FILE_BYTES = 12 * MIB;
 
 const invalid = (field: string, message: string): ValidationException =>
   new ValidationException([{ field, message }]);
@@ -56,7 +54,8 @@ export const parseMediaUpload = async <TReservation>(
             fieldNameSize: 50,
             fieldSize: 64,
             headerPairs: 20,
-            fileSize: MAX_FILE_BYTES,
+            // Busboy emits limit at equality. The extra byte keeps the class ceiling inclusive.
+            fileSize: MAX_MEDIA_SOURCE_BYTES + 1,
           },
         });
       } catch {
@@ -112,6 +111,14 @@ export const parseMediaUpload = async <TReservation>(
         );
       });
       parser.on("file", (name, stream, info) => {
+        const rejectOversizedFile = () => {
+          failure ??= new AppError(
+            "Image exceeds the upload limit.",
+            413,
+            "MEDIA_LIMIT_EXCEEDED",
+          );
+        };
+        stream.once("limit", rejectOversizedFile);
         stream.on("error", () => {
           failure ??= invalid("body.file", "Invalid multipart request.");
         });
@@ -152,23 +159,12 @@ export const parseMediaUpload = async <TReservation>(
               if (
                 byteLength >
                 (mediaClass === undefined
-                  ? MAX_FILE_BYTES
+                  ? MAX_MEDIA_SOURCE_BYTES
                   : maxSourceBytesForClass(mediaClass))
               ) {
-                failure ??= new AppError(
-                  "Image exceeds the upload limit.",
-                  413,
-                  "MEDIA_LIMIT_EXCEEDED",
-                );
+                rejectOversizedFile();
               }
               if (failure === undefined) chunks.push(chunk);
-            });
-            stream.on("limit", () => {
-              failure ??= new AppError(
-                "Image exceeds the upload limit.",
-                413,
-                "MEDIA_LIMIT_EXCEEDED",
-              );
             });
             stream.resume();
           })

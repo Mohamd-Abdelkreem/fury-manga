@@ -1,3 +1,5 @@
+import { MEDIA_SOURCE_BYTE_LIMITS } from "@fury/contracts";
+
 export type IllustratedPage = Readonly<{
   id?: string;
   assetId: string;
@@ -12,7 +14,7 @@ export const PROGRESSIVE_IMAGE_BUDGET = {
   encodedBytes: 24 * 1024 * 1024,
   reducedMotionBytes: 96 * 1024 * 1024,
   decodedPixels: 32_000_000,
-  maximumSourceBytes: 12 * 1024 * 1024,
+  maximumSourceBytes: MEDIA_SOURCE_BYTE_LIMITS.chapter_page,
   retainedImages: 20,
 } as const;
 

@@ -7,6 +7,7 @@ import {
 } from "@fury/database";
 
 import {
+  hasAccountAvatarReference,
   hasGiftMediaReference,
   lockMediaAsset,
 } from "./media-asset.queries.js";
@@ -212,7 +213,10 @@ export class MediaReconciler {
         where: { id: assetId },
       });
       if (asset?.status !== MediaAssetStatus.REMOVING) return null;
-      if (await hasGiftMediaReference(transaction, assetId)) {
+      if (
+        (await hasAccountAvatarReference(transaction, assetId)) ||
+        (await hasGiftMediaReference(transaction, assetId))
+      ) {
         const bytes = await this.recoverPublishedBytes(asset);
         const recoverable = bytes !== null && bytesMatch(asset, bytes);
         await transaction.mediaAsset.update({

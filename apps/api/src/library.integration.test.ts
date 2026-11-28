@@ -24,6 +24,7 @@ import {
 import { createDatabaseClient, UserRole, UserStatus } from "@fury/database";
 
 import { createApp as createExpressApp } from "./app.js";
+import { rateLimitConfig } from "./core/config/rate-limit.config.js";
 import { prepareWorkForPublication } from "./test-support/content-publication-fixture.test-helper.js";
 import { createMediaConfig } from "./core/config/media.config.js";
 import { PublicationManagementService } from "./modules/content/publication-management.service.js";
@@ -107,7 +108,7 @@ const responseHasNoBody = (response: {
 
 const resetLibraryFixture = async (): Promise<void> => {
   await database.$executeRawUnsafe(
-    "TRUNCATE admin_user_notes, user_status_events, support_submissions, community_command_receipts, community_moderation_events, community_comment_reports, community_comment_likes, community_comments, media_reference_events, media_references, upload_attempts, gift_bulk_targets, gift_bulk_operations, starter_gift_receipts, gift_grant_commands, gift_grants, user_appearance_selections, gift_designs, media_assets, publication_events, chapter_pages, chapters, work_tags, work_categories, categories, bookmarks, work_ratings, reading_progress, chapter_opens, works, refresh_tokens, notifications, users",
+    "TRUNCATE admin_user_notes, user_status_events, support_submissions, community_command_receipts, community_moderation_events, community_comment_reports, community_comment_likes, community_comments, media_reference_events, media_references, upload_attempts, gift_bulk_targets, gift_bulk_operations, starter_gift_receipts, gift_grant_commands, gift_grants, user_appearance_selections, account_appearance_slots, account_avatar_bindings, gift_designs, media_assets, publication_events, chapter_pages, chapters, work_tags, work_categories, categories, bookmarks, work_ratings, reading_progress, chapter_opens, works, refresh_tokens, notifications, users",
   );
 };
 
@@ -382,7 +383,7 @@ describe("real HTTP library boundary", () => {
     ).resolves.toBe(0);
   });
 
-  it("reports the personal summary without inventing a future capability", async () => {
+  it("reports the personal summary with the authoritative appearance and notification counts", async () => {
     const reader = await createIdentity();
     const work = await createEligibleWork();
     await authorize(
@@ -401,10 +402,14 @@ describe("real HTTP library boundary", () => {
     expect(summary.bookmarkCount).toBe(1);
     expect(summary.ratingCount).toBe(0);
     expect(summary.savedWorks).toHaveLength(1);
+    expect(summary.ownedGiftCount).toBe(0);
+    expect(summary.unreadNotificationCount).toBe(0);
     expect(Object.keys(summary).toSorted()).toEqual([
       "bookmarkCount",
+      "ownedGiftCount",
       "ratingCount",
       "savedWorks",
+      "unreadNotificationCount",
     ]);
   });
 
@@ -902,7 +907,11 @@ describe("real HTTP library boundary", () => {
     expect(oversized.status).toBe(413);
 
     let limited: request.Response | undefined;
-    for (let attempt = 0; attempt < 130; attempt += 1) {
+    for (
+      let attempt = 0;
+      attempt <= rateLimitConfig.maxRequests;
+      attempt += 1
+    ) {
       const response = await request(app).get("/api/v1/library/summary");
       if (response.status === 429) {
         limited = response;

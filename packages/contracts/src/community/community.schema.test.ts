@@ -326,6 +326,47 @@ describe("community discussion projections", () => {
     ).toBe(false);
   });
 
+  it("preserves the visible author and accepts comment-bound artwork without storage metadata", () => {
+    const descriptor = {
+      width: 104,
+      height: 104,
+      purpose: "display",
+      path: `/community/me/works/a-work/chapters/${chapterId}/comments/${commentId}/appearance/user_avatar`,
+      revision: "a".repeat(64),
+    };
+    const decorated = { ...comment, avatar: descriptor, frame: null };
+    expect(
+      publicDiscussionPageSchema.parse({ ...page, items: [decorated] })
+        .items[0],
+    ).toEqual(decorated);
+    expect(
+      viewerDiscussionPageSchema.parse({
+        ...page,
+        items: [
+          {
+            ...decorated,
+            version: 1,
+            isOwn: false,
+            liked: false,
+            likeVersion: 0,
+            hasActiveReport: false,
+          },
+        ],
+      }).items[0]?.avatar,
+    ).toEqual(descriptor);
+    expect(
+      publicDiscussionPageSchema.safeParse({
+        ...page,
+        items: [
+          {
+            ...decorated,
+            avatar: { ...descriptor, storageKey: "/private/master.bin" },
+          },
+        ],
+      }).success,
+    ).toBe(false);
+  });
+
   it("checks row counts and distinct identities on public and viewer pages", () => {
     const viewerComment = {
       ...comment,

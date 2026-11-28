@@ -9,6 +9,11 @@ import {
   type ViewerComment,
 } from "@fury/contracts";
 
+import {
+  describeCommentArtwork,
+  type AppearanceArtwork,
+} from "../appearance/appearance-artwork.js";
+import type { DiscussionTarget } from "./community.types.js";
 import { buildPaginationMeta } from "../../core/pagination/index.js";
 import type {
   readPublicDiscussionPage,
@@ -25,20 +30,41 @@ import type {
 
 export const mapPublicDiscussionComment = (
   comment: Awaited<ReturnType<typeof readPublicDiscussionPage>>[number],
+  target: DiscussionTarget,
+  artwork: AppearanceArtwork | undefined,
 ): PublicComment => ({
   id: comment.id,
   body: comment.body,
   authorName: comment.author.fullName,
   createdAt: comment.createdAt.toISOString(),
   likeCount: comment._count.likes,
-  decoration: null,
+  avatar: describeCommentArtwork(
+    target,
+    comment.id,
+    "user_avatar",
+    artwork?.user_avatar,
+  ),
+  frame: describeCommentArtwork(
+    target,
+    comment.id,
+    "avatar_frame",
+    artwork?.avatar_frame,
+  ),
+  decoration: describeCommentArtwork(
+    target,
+    comment.id,
+    "comment_decoration",
+    artwork?.comment_decoration,
+  ),
 });
 
 export const mapViewerDiscussionComment = (
   comment: Awaited<ReturnType<typeof readViewerDiscussionPage>>[number],
   actorId: string,
+  target: DiscussionTarget,
+  artwork: AppearanceArtwork | undefined,
 ): ViewerComment => ({
-  ...mapPublicDiscussionComment(comment),
+  ...mapPublicDiscussionComment(comment, target, artwork),
   version: comment.version,
   isOwn: comment.authorId === actorId,
   liked: comment.likes[0]?.liked ?? false,

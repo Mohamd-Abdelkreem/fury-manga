@@ -1,71 +1,105 @@
 "use client";
 
 import { Check, Gift, MessageCircle, UserRound } from "lucide-react";
-import { useState, type CSSProperties } from "react";
+import type { CSSProperties } from "react";
 
 import { Button } from "@/components/ui/Button/Button";
 import { FeatureState } from "@/components/ui/FeatureState/FeatureState";
+import { useAppearanceAutosave } from "@/features/account/hooks/use-appearance-autosave";
+import { useAppearanceInventory } from "@/features/account/hooks/use-appearance-inventory";
 import {
-  AVATAR_FRAMES,
-  COMMENT_DECORATIONS,
-  DEFAULT_AVATAR_FRAME_ID,
-  DEFAULT_COMMENT_DECORATION_ID,
-  type AvatarFrameGift,
-  type CommentDecorationGift,
-} from "@/features/account/data/gifts";
+  avatarRenditionPath,
+  designRenditionPath,
+} from "@/features/account/model/appearance-renditions";
+import { IdentityArtwork } from "../IdentityArtwork/IdentityArtwork";
+import { FrameThumbnail } from "./FrameThumbnail";
 import { useSession } from "@/features/auth/hooks/auth.hooks";
+import { AppearanceThumbnail } from "@/features/media/components/AppearanceThumbnail";
+import { useDecorationBorder } from "@/features/media/hooks/use-decoration-border";
+import { useAppearanceResourceState } from "@/features/media/hooks/use-appearance-resource";
 
 import styles from "./AppearanceSettings.module.css";
 
-type AppearanceSettingsProps = Readonly<{
-  frames?: readonly AvatarFrameGift[];
-  decorations?: readonly CommentDecorationGift[];
-}>;
-
-const availabilityLabels = {
-  granted: "متاح",
-  revoked: "مسحوب",
-  disabled: "موقوف",
-} as const;
-
-export function AppearanceSettings({
-  frames = AVATAR_FRAMES,
-  decorations = COMMENT_DECORATIONS,
-}: AppearanceSettingsProps) {
+export function AppearanceSettings() {
   const user = useSession().data?.user ?? null;
-  const [frameId, setFrameId] = useState<string | null>(
-    frames.some(
-      (frame) =>
-        frame.id === DEFAULT_AVATAR_FRAME_ID &&
-        frame.availability === "granted",
-    )
-      ? DEFAULT_AVATAR_FRAME_ID
+  const initials = user?.fullName.slice(0, 1).toLocaleUpperCase("ar") ?? "";
+  const autosave = useAppearanceAutosave();
+  const frameId = autosave.selected("avatar_frame");
+  const decorationId = autosave.selected("comment_decoration");
+  const frameInventory = useAppearanceInventory(
+    "avatar_frame",
+    frameId,
+    true,
+    true,
+  );
+  const decorationInventory = useAppearanceInventory(
+    "comment_decoration",
+    decorationId,
+    true,
+    true,
+  );
+  const frames = frameInventory.items;
+  const decorations = decorationInventory.items;
+  const avatar = autosave.appearance.data?.avatar;
+  const status = (
+    kind: "avatar_frame" | "comment_decoration",
+    error: boolean,
+    pending: boolean,
+  ) =>
+    autosave.error(kind) ??
+    (error || autosave.appearance.isError
+      ? "تعذّر تحميل سجل التصاميم. أعد تحميل الصفحة للمحاولة."
+      : pending || autosave.appearance.isPending
+        ? "جارٍ تحميل التصاميم."
+        : null);
+  const frameStatus = status(
+    "avatar_frame",
+    frameInventory.isError,
+    frameInventory.isPending,
+  );
+  const decorationStatus = status(
+    "comment_decoration",
+    decorationInventory.isError,
+    decorationInventory.isPending,
+  );
+  const selectedFrame = frames.find(({ id }) => id === frameId);
+  const selectedDecoration = decorations.find(({ id }) => id === decorationId);
+  const avatarPath =
+    avatar && autosave.appearance.data?.avatarRendition
+      ? avatarRenditionPath(avatar.version, "display")
+      : null;
+  const framePath = selectedFrame?.thumbnail
+    ? designRenditionPath(selectedFrame, "display")
+    : null;
+  const wornAvatar = useAppearanceResourceState(avatarPath);
+  const wornFrame = useAppearanceResourceState(framePath);
+  const framePending =
+    frameId !== null &&
+    selectedFrame === undefined &&
+    !frameInventory.isError &&
+    (frameInventory.isPending || frameInventory.hasNextPage);
+  const loadOptionThumbnails =
+    !autosave.appearance.isPending &&
+    !framePending &&
+    wornAvatar.settled &&
+    wornFrame.settled;
+  const decorationBorder = useDecorationBorder(
+    selectedDecoration?.thumbnail
+      ? designRenditionPath(selectedDecoration, "display")
       : null,
   );
-  const [decorationId, setDecorationId] = useState<string | null>(
-    decorations.some(
-      (decoration) =>
-        decoration.id === DEFAULT_COMMENT_DECORATION_ID &&
-        decoration.availability === "granted",
-    )
-      ? DEFAULT_COMMENT_DECORATION_ID
-      : null,
-  );
-
-  const selectedFrame = frames.find((frame) => frame.id === frameId);
-  const selectedDecoration = decorations.find(
-    (decoration) => decoration.id === decorationId,
-  );
-  const selectedFrameName = selectedFrame?.name ?? "بلا إطار";
+  const selectedFrameName =
+    selectedFrame?.label ?? (frameId === null ? "بلا إطار" : "الإطار المختار");
   const selectedDecorationName =
-    selectedDecoration?.name ?? "التصميم الافتراضي";
-  const frameStyle =
-    selectedFrame === undefined
-      ? undefined
-      : ({
-          "--frame-accent": selectedFrame.accent,
-          "--frame-ring": selectedFrame.ring,
-        } as CSSProperties);
+    selectedDecoration?.label ??
+    (decorationId === null ? "التصميم الافتراضي" : "الزخرفة المختارة");
+  const previewAccent =
+    selectedFrame?.availability === "available"
+      ? selectedFrame.accentColor
+      : null;
+  const frameStyle = previewAccent
+    ? ({ "--frame-accent": previewAccent } as CSSProperties)
+    : undefined;
 
   return (
     <>
@@ -91,18 +125,24 @@ export function AppearanceSettings({
             aria-label={`معاينة الصورة، ${selectedFrameName}`}
           >
             <span aria-hidden="true">
-              {user?.fullName.slice(0, 1).toLocaleUpperCase("ar") ?? (
-                <UserRound />
-              )}
+              <IdentityArtwork
+                initials={initials}
+                fallback={initials || <UserRound />}
+                size={80}
+                photo={avatarPath}
+                frame={framePath}
+              />
             </span>
           </div>
-          {frames.length === 0 ? (
+          {frames.length === 0 &&
+          frameInventory.isSuccess &&
+          autosave.appearance.isSuccess ? (
             <FeatureState
               kind="empty"
               title="لا توجد إطارات مملوكة"
               message="ستظهر إطارات صورة الحساب هنا عند منحها للحساب."
             />
-          ) : (
+          ) : frameInventory.data === undefined ? null : (
             <fieldset className={styles["choices"]}>
               <legend>الإطار النشط</legend>
               <label className={styles["choice"]}>
@@ -110,9 +150,8 @@ export function AppearanceSettings({
                   type="radio"
                   name="avatar-frame"
                   checked={frameId === null}
-                  onChange={() => {
-                    setFrameId(null);
-                  }}
+                  disabled={!autosave.appearance.data}
+                  onChange={() => void autosave.choose("avatar_frame", null)}
                 />
                 <span className={styles["thumbnail"]} aria-hidden="true">
                   <UserRound />
@@ -123,13 +162,20 @@ export function AppearanceSettings({
                 </span>
                 {frameId === null ? <Check aria-hidden="true" /> : null}
               </label>
-              {frames.map((frame) => {
-                const disabled = frame.availability !== "granted";
+              {frames.map((frame, index) => {
+                const disabled =
+                  frame.availability !== "available" ||
+                  !autosave.appearance.data;
                 return (
                   <label
                     className={styles["choice"]}
                     data-unavailable={disabled || undefined}
                     key={frame.id}
+                    ref={
+                      index === frames.length - 1
+                        ? frameInventory.tailRef
+                        : undefined
+                    }
                   >
                     <input
                       type="radio"
@@ -137,25 +183,23 @@ export function AppearanceSettings({
                       value={frame.id}
                       checked={frameId === frame.id}
                       disabled={disabled}
-                      onChange={() => {
-                        setFrameId(frame.id);
-                      }}
+                      onChange={() =>
+                        void autosave.choose("avatar_frame", frame.id)
+                      }
                     />
-                    <span
+                    <FrameThumbnail
+                      frame={frame}
+                      label={initials || "F"}
                       className={styles["thumbnail"]}
-                      aria-hidden="true"
-                      style={{
-                        borderColor: frame.accent,
-                        boxShadow: `0 0 0 3px ${frame.ring}`,
-                      }}
-                    >
-                      {user?.fullName.slice(0, 1).toLocaleUpperCase("ar") ??
-                        "F"}
-                    </span>
+                      accent={frame.accentColor}
+                      load={loadOptionThumbnails}
+                    />
                     <span>
-                      <strong>{frame.name}</strong>
+                      <strong>{frame.label}</strong>
                       <small>{frame.description}</small>
-                      <em>{availabilityLabels[frame.availability]}</em>
+                      <em>
+                        {frame.availability === "available" ? "متاح" : "موقوف"}
+                      </em>
                     </span>
                     {frameId === frame.id ? <Check aria-hidden="true" /> : null}
                   </label>
@@ -165,7 +209,7 @@ export function AppearanceSettings({
           )}
         </div>
         <p className={styles["localNotice"]} role="status" aria-live="polite">
-          الإطار المختار حاليًا: {selectedFrameName}.
+          {frameStatus ?? `الإطار المختار حاليًا: ${selectedFrameName}.`}
         </p>
       </section>
 
@@ -188,6 +232,7 @@ export function AppearanceSettings({
         <article
           className={styles["commentPreview"]}
           data-tone={selectedDecoration?.tone ?? "default"}
+          style={decorationBorder}
           aria-label={`معاينة تعليق، ${selectedDecorationName}`}
         >
           <div className={styles["commentMeta"]}>
@@ -208,13 +253,15 @@ export function AppearanceSettings({
             </Button>
           </div>
         </article>
-        {decorations.length === 0 ? (
+        {decorations.length === 0 &&
+        decorationInventory.isSuccess &&
+        autosave.appearance.isSuccess ? (
           <FeatureState
             kind="empty"
             title="لا توجد زخارف مملوكة"
             message="سيبقى تصميم التعليق الافتراضي نشطًا حتى تُمنح زخرفة للحساب."
           />
-        ) : (
+        ) : decorationInventory.data === undefined ? null : (
           <fieldset className={styles["decorationChoices"]}>
             <legend>تصميم التعليق النشط</legend>
             <label className={styles["decorationChoice"]}>
@@ -222,9 +269,10 @@ export function AppearanceSettings({
                 type="radio"
                 name="comment-decoration"
                 checked={decorationId === null}
-                onChange={() => {
-                  setDecorationId(null);
-                }}
+                disabled={!autosave.appearance.data}
+                onChange={() =>
+                  void autosave.choose("comment_decoration", null)
+                }
               />
               <span>
                 <strong>التصميم الافتراضي</strong>
@@ -232,14 +280,21 @@ export function AppearanceSettings({
               </span>
               {decorationId === null ? <Check aria-hidden="true" /> : null}
             </label>
-            {decorations.map((decoration) => {
-              const disabled = decoration.availability !== "granted";
+            {decorations.map((decoration, index) => {
+              const disabled =
+                decoration.availability !== "available" ||
+                !autosave.appearance.data;
               return (
                 <label
                   className={styles["decorationChoice"]}
                   data-tone={decoration.tone}
                   data-unavailable={disabled || undefined}
                   key={decoration.id}
+                  ref={
+                    index === decorations.length - 1
+                      ? decorationInventory.tailRef
+                      : undefined
+                  }
                 >
                   <input
                     type="radio"
@@ -247,14 +302,25 @@ export function AppearanceSettings({
                     value={decoration.id}
                     checked={decorationId === decoration.id}
                     disabled={disabled}
-                    onChange={() => {
-                      setDecorationId(decoration.id);
-                    }}
+                    onChange={() =>
+                      void autosave.choose("comment_decoration", decoration.id)
+                    }
                   />
                   <span>
-                    <strong>{decoration.name}</strong>
+                    {decoration.thumbnail ? (
+                      <AppearanceThumbnail
+                        path={designRenditionPath(decoration, "thumbnail")}
+                        size={36}
+                        enabled={loadOptionThumbnails}
+                      />
+                    ) : null}
+                    <strong>{decoration.label}</strong>
                     <small>{decoration.description}</small>
-                    <em>{availabilityLabels[decoration.availability]}</em>
+                    <em>
+                      {decoration.availability === "available"
+                        ? "متاح"
+                        : "موقوف"}
+                    </em>
                   </span>
                   {decorationId === decoration.id ? (
                     <Check aria-hidden="true" />
@@ -265,7 +331,8 @@ export function AppearanceSettings({
           </fieldset>
         )}
         <p className={styles["localNotice"]} role="status" aria-live="polite">
-          زخرفة التعليق المختارة حاليًا: {selectedDecorationName}.
+          {decorationStatus ??
+            `زخرفة التعليق المختارة حاليًا: ${selectedDecorationName}.`}
         </p>
       </section>
     </>

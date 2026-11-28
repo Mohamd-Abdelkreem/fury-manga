@@ -8,6 +8,13 @@ import { useEffect, useRef, useState, type ChangeEvent } from "react";
 import { Button } from "@/components/ui/Button/Button";
 import { FileUploadControl } from "@/components/ui/FileUpload/FileUpload";
 import { useSession } from "@/features/auth/hooks/auth.hooks";
+import {
+  personalScopeKey,
+  usePersonalScope,
+} from "@/features/auth/hooks/use-personal-scope";
+import { avatarRenditionPath } from "@/features/account/model/appearance-renditions";
+import { useAvatarBinding } from "@/features/account/hooks/use-avatar-binding";
+import { useAppearanceResource } from "@/features/media/hooks/use-appearance-resource";
 import { useAvatarMediaCandidate } from "@/features/media/hooks/media.hooks";
 
 import styles from "./AvatarPicker.module.css";
@@ -39,8 +46,33 @@ const mediaErrorMessage = (code: string | null): string | null => {
 };
 
 export function AvatarPicker() {
+  const scope = usePersonalScope();
+  return <AccountAvatarPicker key={personalScopeKey(scope)} />;
+}
+
+function AccountAvatarPicker() {
   const user = useSession().data?.user ?? null;
   const candidate = useAvatarMediaCandidate();
+  const binding = useAvatarBinding();
+  const avatar = binding.data?.avatar;
+  const confirmedUrl = useAppearanceResource(
+    avatar?.assetId && binding.data?.avatarRendition
+      ? avatarRenditionPath(avatar.version, "display")
+      : null,
+  );
+  const attempted = useRef("");
+  const assetId =
+    candidate.state.phase === "accepted" ? candidate.state.assetId : null;
+  const { save, owner } = binding;
+  const feedback =
+    binding.feedback?.target === assetId ? binding.feedback : null;
+  useEffect(() => {
+    if (!assetId || owner === "anonymous") return;
+    const identity = owner + ":" + assetId;
+    if (attempted.current === identity) return;
+    attempted.current = identity;
+    void save(assetId);
+  }, [assetId, owner, save]);
   const [fileName, setFileName] = useState<string | null>(null);
   const [localError, setLocalError] = useState<string | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -49,11 +81,20 @@ export function AvatarPicker() {
   const busy =
     candidate.state.phase === "uploading" ||
     candidate.state.phase === "processing" ||
-    candidate.state.phase === "pending";
-  const previewUrl = candidate.state.previewUrl;
+    candidate.state.phase === "pending" ||
+    feedback?.phase === "saving";
+  const previewUrl =
+    feedback?.phase === "error" || feedback?.phase === "confirmed"
+      ? (confirmedUrl ??
+        (feedback.phase === "confirmed" && avatar?.assetId === assetId
+          ? candidate.state.previewUrl
+          : null))
+      : (candidate.state.previewUrl ?? confirmedUrl);
   const error = !candidate.available
     ? "يلزم حساب نشط وموثق لرفع صورة الحساب."
-    : (localError ?? mediaErrorMessage(candidate.state.errorCode));
+    : (localError ??
+      feedback?.message ??
+      mediaErrorMessage(candidate.state.errorCode));
 
   useEffect(() => {
     if (error !== null) {
@@ -80,6 +121,7 @@ export function AvatarPicker() {
       event.target.value = "";
       return;
     }
+    binding.resetFeedback();
     setFileName(file.name);
     void candidate.select(file);
   };
@@ -88,11 +130,21 @@ export function AvatarPicker() {
     setFileName(null);
     setLocalError(null);
     if (inputRef.current !== null) inputRef.current.value = "";
-    void candidate.remove();
+    candidate.clear();
+    void save(null);
     inputRef.current?.focus();
   };
 
   const status = (() => {
+    if (feedback?.phase === "saving")
+      return "جارٍ حفظ صورة الحساب. المعاينة مؤقتة.";
+    if (
+      feedback?.phase === "confirmed" &&
+      (assetId === feedback.target || feedback.target === null)
+    )
+      return feedback.target === null
+        ? "أُزيلت صورة الحساب."
+        : "تم حفظ صورة الحساب.";
     switch (candidate.state.phase) {
       case "uploading":
         return `جارٍ رفع ${fileName ?? "الصورة"} (${String(candidate.state.progress)}٪). المعاينة مؤقتة.`;
@@ -101,7 +153,7 @@ export function AvatarPicker() {
       case "pending":
         return "لم تصل نتيجة نهائية بعد. الصورة غير محفوظة حاليًا.";
       case "accepted":
-        return "تم رفع الصورة للمعاينة. تعيينها كصورة للحساب غير متاح حاليًا.";
+        return "اكتمل رفع الصورة. جارٍ التحقق من حفظها للحساب.";
       case "error":
         return "لم تُحفظ الصورة الجديدة.";
       default:
@@ -124,7 +176,9 @@ export function AvatarPicker() {
           <Image
             src={previewUrl}
             alt={
-              candidate.state.previewKind === "temporary"
+              candidate.state.previewKind === "temporary" &&
+              candidate.state.previewUrl === previewUrl &&
+              feedback?.phase !== "confirmed"
                 ? "معاينة مؤقتة لصورة الحساب"
                 : "معاينة الصورة المرفوعة"
             }
@@ -156,16 +210,21 @@ export function AvatarPicker() {
                   variant="secondary"
                   size="md"
                   onClick={resetAvatar}
-                  disabled={previewUrl === null || busy}
+                  disabled={(previewUrl === null && !avatar?.assetId) || busy}
                 >
                   <RotateCcw aria-hidden="true" />
                   إزالة الصورة المختارة
                 </Button>
-                {candidate.state.phase === "pending" ? (
+                {candidate.state.phase === "pending" ||
+                feedback?.phase === "error" ? (
                   <Button
                     variant="secondary"
                     size="sm"
-                    onClick={() => void candidate.checkAttempt()}
+                    onClick={() =>
+                      void (feedback?.phase === "error"
+                        ? save(feedback.target, true)
+                        : candidate.checkAttempt())
+                    }
                   >
                     التحقق من نتيجة الرفع
                   </Button>

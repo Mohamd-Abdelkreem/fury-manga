@@ -1,6 +1,5 @@
 import type { Server } from "node:http";
-import { randomUUID } from "node:crypto";
-import { createHash } from "node:crypto";
+import { createHash, randomBytes, randomUUID } from "node:crypto";
 import { existsSync, mkdirSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -19,6 +18,7 @@ import {
 import { createDatabaseClient } from "@fury/database";
 
 import { createApp as createExpressApp } from "./app.js";
+import { mediaUploadLimits } from "./core/config/rate-limit.config.js";
 import {
   listenOnTestLoopback,
   closeTestServers,
@@ -517,6 +517,99 @@ describe("private media HTTP boundary", () => {
     }
   });
 
+  it.each([
+    {
+      mediaClass: "work_cover",
+      width: 2000,
+      height: 2600,
+      channels: 3,
+      previousMiB: 8,
+      status: 201,
+    },
+    {
+      mediaClass: "work_background",
+      width: 3000,
+      height: 1600,
+      channels: 3,
+      previousMiB: 8,
+      status: 201,
+    },
+    {
+      mediaClass: "chapter_page",
+      width: 2400,
+      height: 3000,
+      channels: 3,
+      previousMiB: 12,
+      status: 201,
+    },
+    {
+      mediaClass: "avatar_frame",
+      width: 1350,
+      height: 1350,
+      channels: 4,
+      previousMiB: 4,
+      status: 201,
+    },
+    {
+      mediaClass: "comment_decoration",
+      width: 1500,
+      height: 1100,
+      channels: 4,
+      previousMiB: 4,
+      status: 201,
+    },
+    {
+      mediaClass: "user_avatar",
+      width: 1280,
+      height: 1280,
+      channels: 3,
+      previousMiB: 4,
+      status: 413,
+    },
+  ] as const)(
+    "returns $status for a valid $mediaClass PNG above its previous $previousMiB MiB ceiling",
+    async ({ mediaClass, width, height, channels, previousMiB, status }) => {
+      const previousLimit = previousMiB * 1024 * 1024;
+      const pixels = randomBytes(width * height * channels);
+      const source = await sharp(pixels, { raw: { width, height, channels } })
+        .png({ compressionLevel: 0 })
+        .toBuffer();
+      expect(source.length).toBeGreaterThan(previousLimit);
+
+      const token = await createSession(
+        mediaClass === "user_avatar" ? "USER" : "ADMIN",
+      );
+      const result = await request(app)
+        .post("/api/v1/media/assets")
+        .set("Authorization", `Bearer ${token}`)
+        .set("Cookie", `csrfToken=${csrfToken}`)
+        .set("x-csrf-token", csrfToken)
+        .set("Idempotency-Key", randomUUID())
+        .field("mediaClass", mediaClass)
+        .attach("file", source, {
+          filename: "large.png",
+          contentType: "image/png",
+        });
+      expect(result.status, result.text).toBe(status);
+      if (status === 413) {
+        expect(errorEnvelopeSchema.parse(result.body).code).toBe(
+          "MEDIA_LIMIT_EXCEEDED",
+        );
+        return;
+      }
+      const asset = mediaAssetResponseSchema.parse(result.body).data;
+      expect(asset).toMatchObject({ mediaClass, width, height });
+      expect(asset.byteLength).toBeGreaterThan(previousLimit);
+      const delivered = await request(app)
+        .get(asset.contentPath)
+        .set("Authorization", `Bearer ${token}`)
+        .expect(200);
+      expect(delivered.headers["content-length"]).toBe(
+        String(asset.byteLength),
+      );
+    },
+  );
+
   it("rejects missing, duplicate, out-of-order, and path-bearing multipart parts", async () => {
     const token = await createSession("USER");
     const valid = await sharp({
@@ -579,28 +672,33 @@ describe("private media HTTP boundary", () => {
     expect(JSON.stringify(pathName.body)).not.toContain("%2e%2e%2f");
   });
 
-  it("applies the actor upload rate bound before multipart parsing", async () => {
-    const token = await createSession("USER");
-    for (let index = 0; index < 20; index += 1) {
-      const response = await request(app)
+  it.each(["USER", "ADMIN"] as const)(
+    "applies the %s upload rate bound before multipart parsing",
+    async (role) => {
+      const token = await createSession(role);
+      const limit =
+        role === "ADMIN" ? mediaUploadLimits.admin : mediaUploadLimits.user;
+      for (let index = 0; index < limit; index += 1) {
+        const response = await request(app)
+          .post("/api/v1/media/assets")
+          .set("Authorization", `Bearer ${token}`)
+          .set("Cookie", `csrfToken=${csrfToken}`)
+          .set("x-csrf-token", csrfToken)
+          .set("Idempotency-Key", randomUUID())
+          .send({ mediaClass: "user_avatar" });
+        expect(response.status).toBe(400);
+      }
+      const limited = await request(app)
         .post("/api/v1/media/assets")
         .set("Authorization", `Bearer ${token}`)
         .set("Cookie", `csrfToken=${csrfToken}`)
         .set("x-csrf-token", csrfToken)
         .set("Idempotency-Key", randomUUID())
         .send({ mediaClass: "user_avatar" });
-      expect(response.status).toBe(400);
-    }
-    const limited = await request(app)
-      .post("/api/v1/media/assets")
-      .set("Authorization", `Bearer ${token}`)
-      .set("Cookie", `csrfToken=${csrfToken}`)
-      .set("x-csrf-token", csrfToken)
-      .set("Idempotency-Key", randomUUID())
-      .send({ mediaClass: "user_avatar" });
-    expect(limited.status).toBe(429);
-    expect(limited.body).toMatchObject({ code: "RATE_LIMIT_EXCEEDED" });
-  });
+      expect(limited.status).toBe(429);
+      expect(limited.body).toMatchObject({ code: "RATE_LIMIT_EXCEEDED" });
+    },
+  );
 
   it("omits token, CSRF, file, parser, and storage details from responses and logs", async () => {
     const lines: string[] = [];

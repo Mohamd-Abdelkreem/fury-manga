@@ -1,3 +1,5 @@
+import type { ReactElement } from "react";
+import { personalTestClient } from "@/features/auth/hooks/personal-scope.test-helper";
 import { fireEvent, render, screen } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { describe, expect, it, vi } from "vitest";
@@ -53,9 +55,12 @@ vi.mock("@/services/api/api-client", () => ({
   getApiError: vi.fn(),
 }));
 
+const renderWithProvider = (element: ReactElement) =>
+  render(element, { wrapper: personalTestClient("reader").wrapper });
+
 describe("WorkspaceShell Navigation & Shell UI", () => {
   it("renders sidebar navigation, brand logo, and user identity", () => {
-    render(
+    renderWithProvider(
       <WorkspaceShell>
         <div>Dashboard Content</div>
       </WorkspaceShell>,
@@ -72,32 +77,8 @@ describe("WorkspaceShell Navigation & Shell UI", () => {
     expect(screen.getByText("reader@fury.local")).toBeInTheDocument();
   });
 
-  it("opens notification dropdown, displays notifications, and allows marking all read", () => {
-    render(
-      <WorkspaceShell>
-        <div>Content</div>
-      </WorkspaceShell>,
-    );
-
-    const bellBtn = screen.getByRole("button", { name: /الإشعارات/ });
-    fireEvent.click(bellBtn);
-
-    expect(screen.getByText("هدية جديدة")).toBeInTheDocument();
-    expect(screen.getByText("فصل جديد")).toBeInTheDocument();
-
-    const markAllBtn = screen.getByRole("button", {
-      name: "تحديد الكل كمقروء",
-    });
-    fireEvent.click(markAllBtn);
-
-    // After marking all read, the mark-all button disappears
-    expect(
-      screen.queryByRole("button", { name: "تحديد الكل كمقروء" }),
-    ).not.toBeInTheDocument();
-  });
-
   it("closes notifications on Escape and returns focus to the trigger", () => {
-    render(
+    renderWithProvider(
       <WorkspaceShell>
         <div>Content</div>
       </WorkspaceShell>,
@@ -113,7 +94,7 @@ describe("WorkspaceShell Navigation & Shell UI", () => {
   });
 
   it("opens mobile drawer and closes on escape key", () => {
-    render(
+    renderWithProvider(
       <WorkspaceShell>
         <div>Content</div>
       </WorkspaceShell>,

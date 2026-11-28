@@ -21,6 +21,7 @@ import { createDatabaseClient, UserRole, UserStatus } from "@fury/database";
 
 import { createApp } from "./app.js";
 import { createMediaConfig } from "./core/config/media.config.js";
+import { communityWriteLimits } from "./core/config/rate-limit.config.js";
 import { generateTokenPair } from "./infrastructure/security/jwt-tokens.js";
 import { PublicationManagementService } from "./modules/content/index.js";
 import { prepareWorkForPublication } from "./test-support/content-publication-fixture.test-helper.js";
@@ -56,7 +57,7 @@ const publications = new PublicationManagementService(database, {
 const reset = () => database.$executeRaw`
   TRUNCATE admin_user_notes, user_status_events, support_submissions, community_command_receipts, community_moderation_events, community_comment_reports, community_comment_likes,
     community_comments, media_reference_events, media_references, upload_attempts, gift_bulk_targets, gift_bulk_operations, starter_gift_receipts, gift_grant_commands, gift_grants,
-    user_appearance_selections, gift_designs, media_assets, publication_events,
+    user_appearance_selections, account_appearance_slots, account_avatar_bindings, gift_designs, media_assets, publication_events,
     chapter_pages, chapters, work_tags, work_categories, categories, bookmarks, work_ratings, reading_progress,
     chapter_opens, works, refresh_tokens, notifications, users
 `;
@@ -533,7 +534,7 @@ it("includes closed and active filings in the same reporter's comment history", 
   }
 });
 
-it("shares the 30-write limit per actor across reader commands and moderation while searches stay readable", async () => {
+it("shares the admin write limit across reader commands and moderation while searches stay readable", async () => {
   const f = await createFixture();
   const firstReporter = await fileReport(f.commentId, "Quota fixture report");
   const searches = [
@@ -560,7 +561,7 @@ it("shares the 30-write limit per actor across reader commands and moderation wh
     }),
   ).toBe(0);
 
-  for (let count = 0; count < 15; count += 1) {
+  for (let count = 0; count < communityWriteLimits.admin / 2; count += 1) {
     await authorize(
       request(server).put(prefix + "/comments/" + f.commentId + "/like"),
       f.admin,
@@ -629,7 +630,7 @@ it("shares the 30-write limit per actor across reader commands and moderation wh
     await database.communityCommandReceipt.count({
       where: { actorId: f.admin.id },
     }),
-  ).toBe(30);
+  ).toBe(communityWriteLimits.admin);
   expect(
     await database.communityCommandReceipt.count({
       where: { commandId: deniedKey },

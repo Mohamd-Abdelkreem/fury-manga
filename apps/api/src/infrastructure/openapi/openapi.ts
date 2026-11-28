@@ -44,7 +44,7 @@ import {
   libraryListDataSchema,
   libraryListQuerySchema,
   libraryHttpErrorCodeSchema,
-  librarySummaryDataSchema,
+  libraryDashboardSummaryDataSchema,
   type LibraryHttpErrorCode,
   personalWorkStateSchema,
   publicWorkRatingDataSchema,
@@ -108,6 +108,7 @@ import {
 import { appConfig } from "../../core/config/app.config.js";
 import { csrfConfig } from "../../core/config/csrf.config.js";
 import { communityPaths } from "./community.openapi.js";
+import { accountBackendPaths } from "./account-backend.openapi.js";
 import { giftPaths } from "./gifts.openapi.js";
 import { adminBackendPaths } from "./admin-backend.openapi.js";
 import {
@@ -659,6 +660,7 @@ export const buildOpenApiDocument = () => {
     paths: {
       ...communityPaths,
       ...giftPaths,
+      ...accountBackendPaths,
       ...adminBackendPaths,
       "/auth/register": {
         post: {
@@ -1293,7 +1295,7 @@ export const buildOpenApiDocument = () => {
         post: {
           summary: "Upload an authorized private media asset",
           description:
-            "Work covers, backgrounds and Chapter pages accept JPEG/PNG/WebP and GIF. Animated GIF/WebP is canonically stored as lossless animated WebP with its canvas, composited frames, timing and loop. Avatar/frame/decoration remain static; APNG is unsupported. Existing byte/dimension limits remain; animated inputs are bounded to 100 frames, 24M canvas pixels, 32M aggregate decoded pixels and a 10-second native timeout per metadata/encoding stage, excluding native queue wait (not a hard HTTP wall-clock deadline). Two validation jobs per API process; excess capacity returns 503 MEDIA_PROCESSING_BUSY. Binary output remains JPEG/PNG/WebP, not GIF.",
+            "The inclusive per-file limit is 16 MiB for Work covers and backgrounds, 24 MiB for illustrated Chapter pages, 4 MiB for account avatars, and 8 MiB for avatar frames and comment decorations. These limits apply to source and canonical output bytes. Work covers, backgrounds and Chapter pages accept JPEG/PNG/WebP and GIF. Animated GIF/WebP is canonically stored as lossless animated WebP with its canvas, composited frames, timing and loop. Avatar/frame/decoration remain static. APNG is unsupported. Animated inputs are bounded to 100 frames, 24M canvas pixels, 32M aggregate decoded pixels and a 10-second native timeout per metadata/encoding stage, excluding native queue wait. Two validation jobs per API process. Excess capacity returns 503 MEDIA_PROCESSING_BUSY. Binary output is JPEG/PNG/WebP.",
           security: [{ BearerAuth: [], CsrfHeader: [] }],
           requestParams: {
             header: z.object({ "Idempotency-Key": mediaAttemptHeader }),
@@ -1467,7 +1469,7 @@ export const buildOpenApiDocument = () => {
           responses: {
             "200": privateLibraryResponse(
               "Personal library summary",
-              librarySummaryDataSchema,
+              libraryDashboardSummaryDataSchema,
             ),
             ...libraryPrivateErrors,
           },

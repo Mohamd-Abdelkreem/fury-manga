@@ -237,6 +237,8 @@ describe("fresh post-P01 migration chain", () => {
           ORDER BY table_name`,
       );
       expect(tables.rows.map(({ table_name }) => table_name)).toEqual([
+        "account_appearance_slots",
+        "account_avatar_bindings",
         "admin_user_notes",
         "bookmarks",
         "categories",

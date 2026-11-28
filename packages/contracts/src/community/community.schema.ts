@@ -1,3 +1,4 @@
+import { commentArtworkSchema } from "../account/comment-artwork.schema.ts";
 import { z } from "zod";
 
 import {
@@ -322,7 +323,9 @@ export const publicCommentSchema = z.strictObject({
   authorName: nonEmptyBoundedString(150),
   createdAt: communityTimestampSchema,
   likeCount: z.number().int().min(0),
-  decoration: z.null(),
+  avatar: commentArtworkSchema.nullable().optional(),
+  frame: commentArtworkSchema.nullable().optional(),
+  decoration: commentArtworkSchema.nullable(),
 });
 export const viewerCommentSchema = publicCommentSchema
   .extend({

@@ -21,13 +21,16 @@ export const mediaClassSchema = z.enum([
 
 const MIB = 1024 * 1024;
 export const MEDIA_SOURCE_BYTE_LIMITS = {
-  work_cover: 8 * MIB,
-  work_background: 8 * MIB,
-  chapter_page: 12 * MIB,
+  work_cover: 16 * MIB,
+  work_background: 16 * MIB,
+  chapter_page: 24 * MIB,
   user_avatar: 4 * MIB,
-  avatar_frame: 4 * MIB,
-  comment_decoration: 4 * MIB,
+  avatar_frame: 8 * MIB,
+  comment_decoration: 8 * MIB,
 } as const satisfies Record<z.infer<typeof mediaClassSchema>, number>;
+export const MAX_MEDIA_SOURCE_BYTES = Math.max(
+  ...Object.values(MEDIA_SOURCE_BYTE_LIMITS),
+);
 
 const STATIC_IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp"] as const;
 const WORK_IMAGE_TYPES = [...STATIC_IMAGE_TYPES, "image/gif"] as const;

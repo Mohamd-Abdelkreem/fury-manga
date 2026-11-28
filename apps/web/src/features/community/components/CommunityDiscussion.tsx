@@ -26,6 +26,9 @@ import {
   type ViewerComment,
 } from "@fury/contracts";
 
+import { useDecorationBorder } from "@/features/media/hooks/use-decoration-border";
+import { IdentityArtwork } from "@/features/account/components/IdentityArtwork/IdentityArtwork";
+import { commentRenditionPath } from "@/features/account/model/appearance-renditions";
 import { sanitizeReturnPath } from "@/features/auth/utils/safe-return-path";
 import illustrated from "@/features/story/components/CommentsSection/CommentsSection.module.css";
 import textStyles from "@/features/text-stories/components/TextDiscussion/TextDiscussion.module.css";
@@ -661,7 +664,17 @@ function DiscussionCard({
         className={text ? textStyles["avatar"] : illustrated["avatar"]}
         aria-hidden="true"
       >
-        {Array.from(comment.authorName)[0]}
+        <IdentityArtwork
+          initials={Array.from(comment.authorName)[0] ?? ""}
+          size={38}
+          photo={comment.avatar ? commentRenditionPath(comment.avatar) : null}
+          frame={comment.frame ? commentRenditionPath(comment.frame) : null}
+          authenticated={Boolean(
+            (comment.avatar ?? comment.frame)?.path.startsWith(
+              "/community/me/",
+            ),
+          )}
+        />
       </div>
       <div
         ref={cardContent}
@@ -911,10 +924,53 @@ function DiscussionCard({
       </div>
     </>
   );
-  return text ? (
-    <li>{content}</li>
+  return comment.decoration ? (
+    <DecoratedCommentCard
+      text={text}
+      path={commentRenditionPath(comment.decoration)}
+      authenticated={comment.decoration.path.startsWith("/community/me/")}
+    >
+      {content}
+    </DecoratedCommentCard>
   ) : (
-    <article className={illustrated["commentCard"]}>{content}</article>
+    <CommentCardSurface text={text}>{content}</CommentCardSurface>
+  );
+}
+
+function CommentCardSurface({
+  text,
+  style,
+  children,
+}: Readonly<{
+  text: boolean;
+  style?: ReturnType<typeof useDecorationBorder>;
+  children: ReactNode;
+}>) {
+  return text ? (
+    <li style={style}>{children}</li>
+  ) : (
+    <article className={illustrated["commentCard"]} style={style}>
+      {children}
+    </article>
+  );
+}
+
+function DecoratedCommentCard({
+  text,
+  path,
+  authenticated,
+  children,
+}: Readonly<{
+  text: boolean;
+  path: string;
+  authenticated: boolean;
+  children: ReactNode;
+}>) {
+  const style = useDecorationBorder(path, authenticated);
+  return (
+    <CommentCardSurface text={text} style={style}>
+      {children}
+    </CommentCardSurface>
   );
 }
 

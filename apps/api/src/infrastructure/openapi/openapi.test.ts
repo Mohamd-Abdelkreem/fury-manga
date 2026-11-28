@@ -93,6 +93,19 @@ const expectedPaths = [
   "/auth/reset-password",
   "/auth/validate-reset-token",
   "/auth/change-password",
+  "/community/me/works/{workSlug}/chapters/{chapterId}/comments/{commentId}/appearance/{kindSlot}",
+  "/community/works/{workSlug}/comments/{commentId}/appearance/{kindSlot}",
+  "/users/me/appearance",
+  "/users/me/appearance/inventory",
+  "/users/me/appearance/inventory/{designId}/rendition",
+  "/users/me/appearance/{kind}",
+  "/users/me/avatar",
+  "/users/me/avatar/rendition",
+  "/users/me/notifications",
+  "/users/me/notifications/read-all",
+  "/users/me/notifications/unread-count",
+  "/users/me/notifications/{id}/read",
+  "/users/me/notifications/{id}/gift-thumbnail",
   "/users/me",
   "/health/live",
   "/health/ready",
@@ -979,7 +992,11 @@ describe("P08 HTTP contract", () => {
   it("documents exactly 22 method/path combinations with unique IDs and per-operation security", () => {
     const document = buildOpenApiDocument();
     const actual = Object.entries(document.paths ?? {})
-      .filter(([path]) => path.startsWith("/community/"))
+      .filter(
+        ([path]) =>
+          path.startsWith("/community/") &&
+          !path.endsWith("/appearance/{kindSlot}"),
+      )
       .flatMap(([path, item]) =>
         (["get", "post", "patch", "put", "delete", "head"] as const).flatMap(
           (method) => {

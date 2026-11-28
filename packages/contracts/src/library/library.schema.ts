@@ -278,8 +278,27 @@ export const librarySummaryDataSchema = z
     bookmarkCount: z.number().int().min(0).max(Number.MAX_SAFE_INTEGER),
     ratingCount: z.number().int().min(0).max(Number.MAX_SAFE_INTEGER),
     savedWorks: z.array(libraryEntrySchema).max(LIBRARY_SUMMARY_PREVIEW_LIMIT),
+    ownedGiftCount: z
+      .number()
+      .int()
+      .nonnegative()
+      .max(Number.MAX_SAFE_INTEGER)
+      .optional(),
+    unreadNotificationCount: z
+      .number()
+      .int()
+      .nonnegative()
+      .max(Number.MAX_SAFE_INTEGER)
+      .optional(),
   })
   .strict();
+
+// Shared consumers may also receive the prior summary from an older server.
+export const libraryDashboardSummaryDataSchema =
+  librarySummaryDataSchema.required({
+    ownedGiftCount: true,
+    unreadNotificationCount: true,
+  });
 
 export const bookmarkDataSchema = z
   .object({
@@ -398,3 +417,7 @@ export type BookmarkRemovalData = z.infer<typeof bookmarkRemovalDataSchema>;
 export type WorkRatingData = z.infer<typeof workRatingDataSchema>;
 export type PublicWorkRatingData = z.infer<typeof publicWorkRatingDataSchema>;
 export type LibraryHttpErrorCode = z.infer<typeof libraryHttpErrorCodeSchema>;
+
+export type LibraryDashboardSummaryData = z.infer<
+  typeof libraryDashboardSummaryDataSchema
+>;

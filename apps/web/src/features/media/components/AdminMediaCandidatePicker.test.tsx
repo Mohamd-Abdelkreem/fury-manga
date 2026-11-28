@@ -144,3 +144,22 @@ it.each(["work_cover", "avatar_frame", "comment_decoration"] as const)(
     expect(screen.getByLabelText("صورة")).not.toHaveAttribute("multiple");
   },
 );
+
+it("exposes the visible size hint as the upload field description", () => {
+  const { wrapper } = adminHarness();
+  const hint = "المقاس المقترح 1200 × 1600 بكسل (عرض × ارتفاع).";
+  render(
+    <AdminMediaCandidatePicker
+      mediaClass="work_cover"
+      label="رفع غلاف جديد"
+      hint={hint}
+      showSavedMedia={false}
+    />,
+    { wrapper },
+  );
+
+  expect(screen.getByText(hint)).toBeVisible();
+  expect(screen.getByLabelText("رفع غلاف جديد")).toHaveAccessibleDescription(
+    hint,
+  );
+});

@@ -1,5 +1,19 @@
-﻿import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { appearanceApi } from "@/features/account/api/appearance.api";
+import { appearanceKey } from "@/features/account/hooks/appearance.hooks";
+import { ContractRequestError } from "@/services/api/contract-request";
+import {
+  getAuthGeneration,
+  rotateAuthGeneration,
+} from "@/features/auth/hooks/auth.session-generation";
+import { account } from "@/features/auth/hooks/personal-scope.test-helper";
 import type { ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -9,11 +23,14 @@ const mediaApiMock = vi.hoisted(() => ({
   upload: vi.fn(),
   getAttempt: vi.fn(),
   readContent: vi.fn(),
-  removeAvatar: vi.fn(),
+  readAppearance: vi.fn(),
 }));
+const revokeObjectUrl = vi.fn();
 const sessionMock = vi.hoisted(() => ({ status: "ACTIVE" }));
 
 vi.mock("@/features/auth/hooks/auth.hooks", () => ({
+  AUTH_SESSION_QUERY_KEY: ["auth", "session"],
+  authSessionIsCurrent: () => true,
   useSession: () => ({
     data: {
       user: {
@@ -43,60 +60,95 @@ let queryClient: QueryClient;
 const wrapper = ({ children }: { children: ReactNode }) => (
   <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
 );
+const actorId = "11111111-1111-4111-8111-111111111111";
+const saved = (assetId: string | null, version: number) => ({
+  avatar: { assetId, version },
+  avatarRendition: null,
+  selections: {
+    avatarFrame: { designId: null, version: 0 },
+    commentDecoration: { designId: null, version: 0 },
+  },
+});
 const renderPicker = () => render(<AvatarPicker />, { wrapper });
 
 describe("AvatarPicker", () => {
   beforeEach(() => {
+    vi.restoreAllMocks();
     vi.clearAllMocks();
+    rotateAuthGeneration();
     queryClient = new QueryClient({
       defaultOptions: { queries: { retry: false } },
     });
     sessionMock.status = "ACTIVE";
     mediaApiMock.readContent.mockResolvedValue(new Blob(["private-avatar"]));
-    mediaApiMock.removeAvatar.mockResolvedValue({
-      id: "asset-one",
-      status: "removed",
+    queryClient.setQueryData(["auth", "session"], account(actorId));
+    vi.spyOn(appearanceApi, "read").mockResolvedValue(saved(null, 0));
+    vi.spyOn(appearanceApi, "setAvatar").mockResolvedValue({
+      assetId: null,
+      version: 1,
     });
     URL.createObjectURL = vi
       .fn()
       .mockReturnValueOnce("blob:temporary-avatar")
       .mockReturnValue("blob:accepted-avatar");
-    URL.revokeObjectURL = vi.fn();
+    URL.revokeObjectURL = revokeObjectUrl;
   });
 
-  it("previews the uploaded image without a saved-candidates list", async () => {
-    mediaApiMock.upload.mockResolvedValue({ id: "asset-one" });
+  it("previews once, recovers a lost binding acknowledgement, and clears the confirmed avatar", async () => {
+    const upload = Promise.withResolvers<{ id: string }>();
+    mediaApiMock.upload.mockReturnValueOnce(upload.promise);
+    const read = vi.mocked(appearanceApi.read);
+    const bind = vi.mocked(appearanceApi.setAvatar);
+    bind.mockRejectedValueOnce(new ContractRequestError("NETWORK_ERROR", 0));
     renderPicker();
+    await waitFor(() => {
+      expect(read).toHaveBeenCalled();
+    });
+    const key = appearanceKey({
+      actorId,
+      revision: getAuthGeneration().revision,
+    });
     const input = screen.getByLabelText("اختيار صورة", { selector: "input" });
     const file = new File(["avatar"], "avatar.png", { type: "image/png" });
-
     fireEvent.change(input, { target: { files: [file] } });
-
-    expect(
-      await screen.findByText(
-        "تم رفع الصورة للمعاينة. تعيينها كصورة للحساب غير متاح حاليًا.",
-      ),
-    ).toBeInTheDocument();
-    expect(mediaApiMock.upload).toHaveBeenCalledWith(
-      "user_avatar",
-      file,
-      expect.any(String),
-      expect.any(Object),
-    );
-    expect(screen.getByAltText("معاينة الصورة المرفوعة")).toHaveAttribute(
+    expect(screen.getByAltText(/معاينة مؤقتة/u)).toHaveAttribute(
       "src",
-      "blob:accepted-avatar",
+      "blob:temporary-avatar",
     );
-    expect(
-      screen.queryByRole("heading", { name: "مرشحات محفوظة" }),
-    ).not.toBeInTheDocument();
+    expect(bind).not.toHaveBeenCalled();
+
+    act(() => {
+      upload.resolve({ id: "asset-one" });
+    });
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "تعذّر تأكيد حفظ صورة الحساب",
+    );
+    expect(queryClient.getQueryData(key)).toEqual(saved(null, 0));
+    expect(bind.mock.calls[0]?.[0]).toEqual({
+      assetId: "asset-one",
+      expectedVersion: 0,
+    });
+
+    read.mockResolvedValue(saved("asset-one", 1));
+    fireEvent.click(
+      screen.getByRole("button", { name: "التحقق من نتيجة الرفع" }),
+    );
+    expect(await screen.findByText("تم حفظ صورة الحساب.")).toBeInTheDocument();
+    expect(queryClient.getQueryData(key)).toEqual(saved("asset-one", 1));
+    expect(mediaApiMock.upload).toHaveBeenCalledOnce();
+    expect(bind).toHaveBeenCalledOnce();
+
+    read.mockResolvedValue(saved(null, 2));
+    bind.mockResolvedValueOnce({ assetId: null, version: 2 });
     fireEvent.click(
       screen.getByRole("button", { name: "إزالة الصورة المختارة" }),
     );
-    await waitFor(() => {
-      expect(mediaApiMock.removeAvatar).toHaveBeenCalled();
+    expect(await screen.findByText("أُزيلت صورة الحساب.")).toBeInTheDocument();
+    expect(bind.mock.calls[1]?.[0]).toEqual({
+      assetId: null,
+      expectedVersion: 1,
     });
-    expect(input).toHaveFocus();
+    expect(revokeObjectUrl).toHaveBeenCalledWith("blob:temporary-avatar");
   });
 
   it("validates files and enforces an active verified session before upload", () => {

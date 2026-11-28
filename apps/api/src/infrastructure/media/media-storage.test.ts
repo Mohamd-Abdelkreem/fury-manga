@@ -78,7 +78,7 @@ describe("private media storage", () => {
     await expect(storage.stage(assetId, Buffer.alloc(0))).rejects.toThrow();
     await expect(storage.read(assetId)).rejects.toThrow();
     await expect(
-      storage.stage(assetId, Buffer.alloc(12 * 1024 * 1024 + 1)),
+      storage.stage(assetId, Buffer.alloc(24 * 1024 * 1024 + 1)),
     ).rejects.toThrow();
     await expect(storage.read(assetId)).rejects.toThrow();
   });

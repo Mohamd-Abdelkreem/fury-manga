@@ -35,7 +35,7 @@ export const findMediaAsset = (database: DatabaseClient, assetId: string) =>
   database.mediaAsset.findUnique({ where: { id: assetId } });
 
 export const findOwnedAvatarAsset = (
-  database: DatabaseClient,
+  database: Pick<Prisma.TransactionClient, "mediaAsset">,
   ownerUserId: string,
   assetId: string,
 ) =>

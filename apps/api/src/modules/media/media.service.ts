@@ -34,7 +34,10 @@ import { UnauthorizedException } from "../../core/errors/unauthorized.error.js";
 import { ContentNotReadyException } from "../content/content.errors.js";
 import type { ImageProcessor } from "../../infrastructure/media/image-processor.js";
 import type { ValidatedImage } from "../../infrastructure/media/image-validation.js";
-import { lockMediaAsset } from "../../infrastructure/media/media-asset.queries.js";
+import {
+  hasAccountAvatarReference,
+  lockMediaAsset,
+} from "../../infrastructure/media/media-asset.queries.js";
 import { readVerifiedMedia } from "../../infrastructure/media/media-read-integrity.js";
 import { mediaSha256 } from "../../infrastructure/media/media-digest.js";
 import {
@@ -392,45 +395,36 @@ export class MediaService {
     actorUserId: string,
     assetId: string,
   ): Promise<{ id: string; status: "removed" }> {
-    await this.assertActiveActor(actorUserId);
-    const asset = await findOwnedAvatarAsset(
-      this.database,
-      actorUserId,
-      assetId,
-    );
-    if (asset === null) {
-      throw new MediaAssetNotFoundException();
-    }
-    if (asset.status === MediaAssetStatus.REMOVED) {
-      return { id: asset.id, status: "removed" };
-    }
-    if (asset.status === MediaAssetStatus.REMOVING)
-      throw new MediaUnavailableException();
-    if (
-      asset.status !== MediaAssetStatus.AVAILABLE &&
-      asset.status !== MediaAssetStatus.UNAVAILABLE
-    ) {
-      throw new MediaAssetNotFoundException();
-    }
-    const claimed = await this.database.mediaAsset.updateMany({
-      where: {
-        id: asset.id,
-        ownerUserId: actorUserId,
-        status: asset.status,
+    const asset = await this.database.$transaction(
+      async (transaction) => {
+        await transaction.$queryRaw`SELECT id FROM users WHERE id = ${actorUserId}::uuid FOR SHARE`;
+        await this.assertActiveActor(actorUserId, transaction);
+        await lockMediaAsset(transaction, assetId);
+        const current = await findOwnedAvatarAsset(
+          transaction,
+          actorUserId,
+          assetId,
+        );
+        if (current === null) throw new MediaAssetNotFoundException();
+        if (current.status === MediaAssetStatus.REMOVED) return current;
+        if (current.status === MediaAssetStatus.REMOVING)
+          throw new MediaUnavailableException();
+        if (
+          current.status !== MediaAssetStatus.AVAILABLE &&
+          current.status !== MediaAssetStatus.UNAVAILABLE
+        ) {
+          throw new MediaAssetNotFoundException();
+        }
+        if (await hasAccountAvatarReference(transaction, assetId))
+          throw new MediaInUseException();
+        return transaction.mediaAsset.update({
+          where: { id: assetId },
+          data: { status: MediaAssetStatus.REMOVING },
+        });
       },
-      data: { status: MediaAssetStatus.REMOVING },
-    });
-    if (claimed.count !== 1) throw new MediaUnavailableException();
-    try {
-      await this.storage.remove(asset.id);
-    } catch {
-      throw new MediaUnavailableException();
-    }
-    await this.database.mediaAsset.update({
-      where: { id: asset.id },
-      data: { status: MediaAssetStatus.REMOVED, removedAt: new Date() },
-    });
-    return { id: asset.id, status: "removed" };
+      { isolationLevel: Prisma.TransactionIsolationLevel.ReadCommitted },
+    );
+    return this.removeClaimedAsset(asset);
   }
 
   async removeAsset(
@@ -1057,6 +1051,13 @@ export class MediaService {
       }
       throw new MediaUnavailableException();
     }
+    return this.removeClaimedAsset(asset);
+  }
+
+  // Helper methods
+  private async removeClaimedAsset(
+    asset: MediaAsset,
+  ): Promise<{ id: string; status: "removed" }> {
     if (asset.status === MediaAssetStatus.REMOVED) {
       return { id: asset.id, status: "removed" };
     }
@@ -1072,7 +1073,6 @@ export class MediaService {
     return { id: asset.id, status: "removed" };
   }
 
-  // Helper methods
   private async restoreInterruptedAttempt(
     command: UploadAdminCommand,
     assetId: string | null,

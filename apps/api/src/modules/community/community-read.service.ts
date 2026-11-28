@@ -8,6 +8,7 @@ import {
 } from "@fury/contracts";
 import { Prisma } from "@fury/database";
 
+import { resolveAppearanceWithArtwork } from "../appearance/effective-appearance.js";
 import { parsePagination } from "../../core/pagination/index.js";
 import { getCommunityReceipt } from "./community-command.js";
 import {
@@ -54,9 +55,19 @@ export class CommunityReadService {
           window.skip >= pagination.total
             ? []
             : await readPublicDiscussionPage(transaction, resolved, window);
+        const artwork = await resolveAppearanceWithArtwork(
+          transaction,
+          comments.map(({ authorId }) => authorId),
+        );
         return {
           target: resolved,
-          items: comments.map(mapPublicDiscussionComment),
+          items: comments.map((comment) =>
+            mapPublicDiscussionComment(
+              comment,
+              resolved,
+              artwork.get(comment.authorId)?.artwork,
+            ),
+          ),
           pagination,
         };
       },
@@ -87,10 +98,19 @@ export class CommunityReadService {
                 window,
                 actorId,
               );
+        const artwork = await resolveAppearanceWithArtwork(
+          transaction,
+          comments.map(({ authorId }) => authorId),
+        );
         return {
           target: resolved,
           items: comments.map((comment) =>
-            mapViewerDiscussionComment(comment, actorId),
+            mapViewerDiscussionComment(
+              comment,
+              actorId,
+              resolved,
+              artwork.get(comment.authorId)?.artwork,
+            ),
           ),
           pagination,
         };

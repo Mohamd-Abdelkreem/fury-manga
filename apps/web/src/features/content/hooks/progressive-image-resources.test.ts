@@ -74,6 +74,45 @@ const harness = () => {
 };
 
 describe("private viewer resource ownership", () => {
+  it("reserves enough for a larger Chapter page with unknown byte length and loads it when visible", async () => {
+    const largerPage = { assetId: "large-page", width: 600, height: 800 };
+    const requested: string[] = [];
+    const largeImage = new Blob([new Uint8Array(20 * 1024 * 1024)], {
+      type: "image/png",
+    });
+    const owner = createProgressiveImageResources(
+      [
+        { assetId: "first-page", width: 600, height: 800, byteLength: 4 },
+        largerPage,
+      ],
+      (page) => {
+        requested.push(page.assetId);
+        return Promise.resolve(
+          page.assetId === largerPage.assetId
+            ? { ...image(), blob: largeImage }
+            : image(),
+        );
+      },
+      false,
+      { constrained: false, classifyFailure: classifyMediaImageFailure },
+    );
+    owned.push(owner);
+    owner.activate();
+    await waitFor(() => {
+      expect(owner.getSnapshot().get("first-page")?.phase).toBe("ready");
+    });
+    expect(requested).toEqual(["first-page"]);
+
+    owner.setPosition(1, "continuous");
+    await waitFor(() => {
+      expect(owner.getSnapshot().get(largerPage.assetId)).toMatchObject({
+        phase: "ready",
+        bytes: largeImage.size,
+      });
+    });
+    expect(requested.filter((id) => id === largerPage.assetId)).toHaveLength(1);
+  });
+
   it("loads visible first, bounds background work, deduplicates observer events and extends before the boundary", async () => {
     const { owner, requested, pending, finish } = harness();
     owner.activate();

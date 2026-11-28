@@ -228,6 +228,8 @@ export const useLibraryList = (
 export type LibrarySummaryView = Readonly<{
   bookmarkCount: number;
   ratingCount: number;
+  ownedGiftCount?: number | undefined;
+  unreadNotificationCount?: number | undefined;
   savedWorks: readonly LibraryEntryView[];
 }>;
 
@@ -239,8 +241,7 @@ export const useLibrarySummary = (): UseQueryResult<LibrarySummaryView> => {
     async (signal): Promise<LibrarySummaryView> => {
       const data: LibrarySummaryData = await libraryApi.getSummary(signal);
       return {
-        bookmarkCount: data.bookmarkCount,
-        ratingCount: data.ratingCount,
+        ...data,
         savedWorks: data.savedWorks.map(projectLibraryEntry),
       };
     },

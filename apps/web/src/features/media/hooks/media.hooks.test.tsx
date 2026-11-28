@@ -510,10 +510,7 @@ describe("administrator media query identity", () => {
     const firstActor = sessionMock.id;
     const oldKey = mediaKeys.list(firstActor, "user_avatar", 1);
     queryClient.setQueryData(oldKey, { items: [{ id: "private-avatar" }] });
-    URL.createObjectURL = vi
-      .fn()
-      .mockReturnValueOnce("blob:temporary-avatar")
-      .mockReturnValueOnce("blob:accepted-avatar");
+    URL.createObjectURL = vi.fn().mockReturnValueOnce("blob:temporary-avatar");
     mediaApiMock.upload.mockResolvedValue({ id: "avatar-asset" });
     mediaApiMock.readContent.mockResolvedValue(new Blob(["private-avatar"]));
     mediaApiMock.removeAvatar.mockResolvedValue({
@@ -546,10 +543,10 @@ describe("administrator media query identity", () => {
     );
     expect(result.current.state).toMatchObject({
       phase: "accepted",
-      previewKind: "accepted",
-      previewUrl: "blob:accepted-avatar",
+      previewKind: "temporary",
+      previewUrl: "blob:temporary-avatar",
     });
-    expect(revokeObjectUrl).toHaveBeenCalledWith("blob:temporary-avatar");
+    expect(mediaApiMock.readContent).not.toHaveBeenCalled();
 
     sessionMock.id = "22222222-2222-4222-8222-222222222222";
     rerender();
@@ -557,7 +554,7 @@ describe("administrator media query identity", () => {
       expect(result.current.state.phase).toBe("idle");
     });
     expect(queryClient.getQueryState(oldKey)).toBeUndefined();
-    expect(revokeObjectUrl).toHaveBeenCalledWith("blob:accepted-avatar");
+    expect(revokeObjectUrl).toHaveBeenCalledWith("blob:temporary-avatar");
   });
 
   it("scopes reference state to the actor and invalidates it after a bind", async () => {

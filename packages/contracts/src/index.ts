@@ -146,6 +146,7 @@ export type {
   SuccessEnvelope,
 } from "./http/http.schema.ts";
 export {
+  MAX_MEDIA_SOURCE_BYTES,
   MEDIA_SOURCE_BYTE_LIMITS,
   MEDIA_SOURCE_TYPES,
   adminMediaClassSchema,
@@ -253,6 +254,7 @@ export {
   libraryListQuerySchema,
   libraryListResponseSchema,
   librarySummaryDataSchema,
+  libraryDashboardSummaryDataSchema,
   librarySummaryResponseSchema,
   libraryTotalsSchema,
   personalWorkStateSchema,
@@ -275,6 +277,7 @@ export type {
   LibraryListQuery,
   LibraryListQueryInput,
   LibrarySummaryData,
+  LibraryDashboardSummaryData,
   LibraryTotals,
   LibraryWorkFamily,
   PersonalWorkState,
@@ -542,3 +545,32 @@ export {
   trendingWorksResponseSchema,
   type TrendingWorksData,
 } from "./content/trending.schema.ts";
+
+export {
+  accountAvatarSchema,
+  setAccountAvatarInputSchema,
+  type AccountAvatar,
+  type SetAccountAvatarInput,
+} from "./account/account-avatar.schema.ts";
+
+export {
+  accountAppearanceSchema,
+  appearanceSelectionSchema,
+  appearanceSelectionsSchema,
+  ownedAppearanceQuerySchema,
+  ownedAppearanceSchema,
+  setAppearanceSelectionInputSchema,
+  type AccountAppearance,
+  type AppearanceSelection,
+  type OwnedAppearance,
+  type OwnedAppearanceDesign,
+  type OwnedAppearanceQuery,
+  type SetAppearanceSelectionInput,
+} from "./account/appearance.schema.ts";
+
+export * from "./account/appearance-transport.schema.ts";
+export {
+  commentArtworkSchema,
+  type CommentArtwork,
+} from "./account/comment-artwork.schema.ts";
+export * from "./notifications/notifications.schema.ts";

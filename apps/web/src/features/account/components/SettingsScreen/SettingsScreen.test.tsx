@@ -3,6 +3,10 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { SettingsScreen } from "./SettingsScreen";
 
+vi.mock("next/navigation", () => ({
+  useSearchParams: () => new URLSearchParams(window.location.search),
+}));
+
 vi.mock("@/features/users/components/profile-form", () => ({
   ProfileForm: () => <div>نموذج اسم العرض</div>,
 }));
@@ -68,5 +72,25 @@ describe("SettingsScreen", () => {
       behavior: "smooth",
       block: "start",
     });
+  });
+  it("selects and scrolls to a new settings destination while the screen stays mounted", () => {
+    const visits: string[] = [];
+    Element.prototype.scrollIntoView = vi.fn(function (this: HTMLElement) {
+      visits.push(this.id);
+    });
+    const view = render(<SettingsScreen />);
+    window.history.replaceState({}, "", "/settings?section=comment-decoration");
+    view.rerender(<SettingsScreen />);
+    expect(screen.getByRole("link", { name: "زخرفة التعليق" })).toHaveAttribute(
+      "aria-current",
+      "location",
+    );
+    window.history.replaceState({}, "", "/settings?section=avatar-frame");
+    view.rerender(<SettingsScreen />);
+    expect(screen.getByRole("link", { name: "إطار الصورة" })).toHaveAttribute(
+      "aria-current",
+      "location",
+    );
+    expect(visits).toEqual(["comment-decoration", "avatar-frame"]);
   });
 });

@@ -13,6 +13,8 @@ import {
 import Link from "next/link";
 import type { Route } from "next";
 
+import { AccountIdentityArtwork } from "@/features/account/components/IdentityArtwork/IdentityArtwork";
+import { useRenditionBox } from "@/features/media/hooks/use-rendition-box";
 import { Button } from "@/components/ui/Button/Button";
 import { FeatureState } from "@/components/ui/FeatureState/FeatureState";
 import { useSession } from "@/features/auth/hooks/auth.hooks";
@@ -33,6 +35,8 @@ const kindLabels = {
 export function DashboardOverview() {
   const user = useSession().data?.user ?? null;
   const summary = useLibrarySummary();
+  const { ref: setAvatarSlot, width: avatarWidth } =
+    useRenditionBox<HTMLSpanElement>(56);
   const access = useLibraryAccess(libraryScope("summary"));
 
   if (user === null) return null;
@@ -125,8 +129,16 @@ export function DashboardOverview() {
       <header className={styles["hero"]}>
         <div className={styles["identity"]}>
           <div className={styles["avatarWrap"]}>
-            <span className={styles["avatar"]} aria-hidden="true">
-              {user.fullName.slice(0, 1).toLocaleUpperCase("ar")}
+            <span
+              ref={setAvatarSlot}
+              className={styles["avatar"]}
+              aria-hidden="true"
+            >
+              <AccountIdentityArtwork
+                initials={user.fullName.slice(0, 1).toLocaleUpperCase("ar")}
+                size={avatarWidth}
+                shape="rounded"
+              />
             </span>
           </div>
           <div>
@@ -153,10 +165,12 @@ export function DashboardOverview() {
               <Bell size={18} aria-hidden="true" />
             </div>
           </div>
-          <div className={styles["metricValue"]}>—</div>
+          <div className={styles["metricValue"]}>
+            {data.unreadNotificationCount?.toLocaleString("ar-EG") ?? "—"}
+          </div>
           <div className={styles["metricLabel"]}>إشعارات غير مقروءة</div>
           <p className={styles["metricDescription"]}>
-            الإشعارات غير متاحة في هذه المساحة بعد.
+            إشعارات حسابك التي لم تقرأها بعد.
           </p>
         </div>
 
@@ -198,10 +212,12 @@ export function DashboardOverview() {
               <Gift size={18} aria-hidden="true" />
             </div>
           </div>
-          <div className={styles["metricValue"]}>—</div>
+          <div className={styles["metricValue"]}>
+            {data.ownedGiftCount?.toLocaleString("ar-EG") ?? "—"}
+          </div>
           <div className={styles["metricLabel"]}>تصاميم وزخارف ممتلكة</div>
           <p className={styles["metricDescription"]}>
-            إطارات الصور وزخارف التعليقات غير متاحة في هذه المساحة بعد.
+            إطارات الصور وزخارف التعليقات الممنوحة لحسابك.
           </p>
         </div>
       </section>
@@ -218,7 +234,7 @@ export function DashboardOverview() {
 
           {resumableWorks.length === 0 ? (
             <div className={styles["empty"]}>
-              <p>متابعة القراءة وتقدم الفصول غير متاحة في هذه المساحة بعد.</p>
+              <p>لا توجد قراءة يمكنك متابعتها حاليًا.</p>
               <Link href="/discover">استكشف الأعمال المصوّرة</Link>
             </div>
           ) : (
@@ -311,10 +327,7 @@ export function DashboardOverview() {
           </div>
 
           <div className={styles["empty"]}>
-            <p>
-              الهدايا وإطارات الصورة وزخارف التعليقات غير متاحة في هذه المساحة
-              بعد.
-            </p>
+            <p>يمكنك إدارة إطارات الصور وزخارف التعليقات من إعدادات الحساب.</p>
           </div>
 
           <Link className={styles["textAction"]} href="/settings#avatar-frame">

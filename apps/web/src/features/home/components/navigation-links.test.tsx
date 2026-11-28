@@ -1,3 +1,5 @@
+import type { ReactElement } from "react";
+import { personalTestClient } from "@/features/auth/hooks/personal-scope.test-helper";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
@@ -14,9 +16,12 @@ vi.mock("@/features/auth/hooks/auth.hooks", () => ({
   useSession: () => ({ data: null }),
 }));
 
+const renderWithProvider = (element: ReactElement) =>
+  render(element, { wrapper: personalTestClient("reader").wrapper });
+
 describe("shared navigation destinations", () => {
   it("searches all works through discover and hides notifications from visitors", () => {
-    render(<Navbar />);
+    renderWithProvider(<Navbar />);
     const search = screen.getByLabelText("البحث في جميع الأعمال");
     fireEvent.change(search, { target: { value: "Trait Hoarder" } });
     expect(search).toHaveAttribute("maxlength", "100");
@@ -30,7 +35,7 @@ describe("shared navigation destinations", () => {
   });
 
   it("exposes equivalent real category and text-story destinations without placeholder links", () => {
-    const { container } = render(
+    const { container } = renderWithProvider(
       <>
         <Navbar />
         <Footer />
@@ -56,7 +61,7 @@ describe("shared navigation destinations", () => {
   });
 
   it("closes the mobile disclosure with Escape and restores its expanded state", () => {
-    render(<Navbar />);
+    renderWithProvider(<Navbar />);
     const trigger = screen.getByRole("button", { name: "فتح قائمة التنقل" });
     fireEvent.click(trigger);
     expect(

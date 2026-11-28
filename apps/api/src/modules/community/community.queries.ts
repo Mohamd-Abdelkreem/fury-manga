@@ -17,6 +17,7 @@ type Transaction = Prisma.TransactionClient;
 const PUBLIC_DISCUSSION_SELECT = {
   id: true,
   body: true,
+  authorId: true,
   createdAt: true,
   author: { select: { fullName: true } },
   _count: { select: { likes: { where: { liked: true } } } },

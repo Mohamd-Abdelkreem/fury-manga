@@ -12,7 +12,7 @@ const schema = readFileSync(
 );
 
 describe("Fury Prisma schema", () => {
-  it("retains the approved model and enum inventory through admin and support storage", () => {
+  it("retains the approved model and enum inventory through account appearance storage", () => {
     const models = [...schema.matchAll(/^model\s+(\w+)/gmu)].map(
       (match) => match[1],
     );
@@ -45,6 +45,8 @@ describe("Fury Prisma schema", () => {
       "GiftDesign",
       "GiftGrant",
       "GiftGrantCommand",
+      "AccountAvatarBinding",
+      "AccountAppearanceSlot",
       "LegacyUserAppearanceSelection",
       "Notification",
       "GiftBulkOperation",

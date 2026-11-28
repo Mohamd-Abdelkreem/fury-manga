@@ -11,6 +11,24 @@ import { verifyAccessToken } from "../infrastructure/security/jwt-tokens.js";
 
 type UserLookupClient = Pick<DatabaseClient, "user">;
 
+const accessTokens = new WeakMap<
+  Request,
+  ReturnType<typeof verifyAccessToken>
+>();
+
+export const readRequestAccessToken = (request: Request) => {
+  const cached = accessTokens.get(request);
+  if (cached !== undefined) return cached;
+
+  const [scheme, token] = request.headers.authorization?.split(" ") ?? [];
+  if (scheme !== "Bearer" || token === undefined || token.length === 0)
+    return undefined;
+
+  const verified = verifyAccessToken(token);
+  accessTokens.set(request, verified);
+  return verified;
+};
+
 export const createAuthenticationMiddleware =
   (database: UserLookupClient) =>
   async (
@@ -18,14 +36,13 @@ export const createAuthenticationMiddleware =
     _response: Response,
     next: NextFunction,
   ): Promise<void> => {
-    const [scheme, token] = request.headers.authorization?.split(" ") ?? [];
-    if (scheme !== "Bearer" || token === undefined || token.length === 0) {
+    const verified = readRequestAccessToken(request);
+    if (verified === undefined) {
       throw new UnauthorizedException(
         "Authentication required. Provide a valid bearer token.",
       );
     }
 
-    const verified = verifyAccessToken(token);
     if (!verified.valid) {
       throw new UnauthorizedException(verified.error);
     }

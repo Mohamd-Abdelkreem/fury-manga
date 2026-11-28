@@ -179,6 +179,23 @@ export const mediaApi = {
     });
   },
 
+  readAppearance(
+    path: string,
+    authenticated: boolean,
+    signal: AbortSignal,
+  ): Promise<Blob> {
+    return safeBinaryRequest(async () => {
+      const response = await apiClient.get<Blob>(path, {
+        responseType: "blob",
+        signal,
+        furyPublicRead: !authenticated,
+      });
+      if (!["image/png", "image/webp"].includes(response.data.type))
+        throw new SafeMediaError("MEDIA_UNAVAILABLE", 503, "");
+      return response.data;
+    });
+  },
+
   readContent(assetId: string, signal?: AbortSignal): Promise<Blob> {
     return safeBinaryRequest(async () => {
       const response = await apiClient.get<Blob>(

@@ -79,6 +79,56 @@ export const libraryRouteIdentity = (value: string): string | undefined => {
   return `${prefix}/[unknown]`;
 };
 
+export const accountBackendRouteIdentity = (
+  value: string,
+): string | undefined => {
+  const path = (value.split(/[?#]/u, 1)[0] ?? "")
+    .toLowerCase()
+    .replace(/\/$/u, "");
+  if (!path.startsWith(appConfig.apiPrefix.toLowerCase() + "/"))
+    return undefined;
+  const relative = path.slice(appConfig.apiPrefix.length);
+  if (
+    /^\/users\/me\/(?:appearance(?:\/inventory)?|avatar(?:\/rendition)?|notifications(?:\/(?:unread-count|read-all))?)$/u.test(
+      relative,
+    )
+  )
+    return appConfig.apiPrefix + relative;
+  if (/^\/users\/me\/appearance\/[^/]+$/u.test(relative))
+    return appConfig.apiPrefix + "/users/me/appearance/:kind";
+  if (/^\/users\/me\/appearance\/inventory\/[^/]+\/rendition$/u.test(relative))
+    return (
+      appConfig.apiPrefix + "/users/me/appearance/inventory/:designId/rendition"
+    );
+  const notificationAction =
+    /^\/users\/me\/notifications\/[^/]+\/(read|gift-thumbnail)$/u.exec(
+      relative,
+    )?.[1];
+  if (notificationAction)
+    return (
+      appConfig.apiPrefix + "/users/me/notifications/:id/" + notificationAction
+    );
+  if (
+    /^\/community\/works\/[^/]+\/comments\/[^/]+\/appearance\/[^/]+$/u.test(
+      relative,
+    )
+  )
+    return (
+      appConfig.apiPrefix +
+      "/community/works/:workSlug/comments/:commentId/appearance/:kindSlot"
+    );
+  if (
+    /^\/community\/me\/works\/[^/]+\/chapters\/[^/]+\/comments\/[^/]+\/appearance\/[^/]+$/u.test(
+      relative,
+    )
+  )
+    return (
+      appConfig.apiPrefix +
+      "/community/me/works/:workSlug/chapters/:chapterId/comments/:commentId/appearance/:kindSlot"
+    );
+  return undefined;
+};
+
 /**
  * The route identity of the protected reader family. Every reader path is
  * identified, so a reader request never reaches a log with its raw Work slug or
@@ -227,6 +277,7 @@ export const apiRouteIdentity = (value: string): string | undefined =>
   publicContentRouteIdentity(value) ??
   libraryRouteIdentity(value) ??
   readerRouteIdentity(value) ??
+  accountBackendRouteIdentity(value) ??
   communityRouteIdentity(value) ??
   giftRouteIdentity(value) ??
   adminSupportRouteIdentity(value);
@@ -297,6 +348,8 @@ export const sanitizeRequestForLog = (
     typeof url === "string" ? apiRouteIdentity(url) : undefined;
   const communityRoute =
     typeof url === "string" ? communityRouteIdentity(url) : undefined;
+  const accountRoute =
+    typeof url === "string" ? accountBackendRouteIdentity(url) : undefined;
   const giftRoute =
     typeof url === "string" ? giftRouteIdentity(url) : undefined;
   const adminSupportRoute =
@@ -311,14 +364,18 @@ export const sanitizeRequestForLog = (
           params: undefined,
           headers: undefined,
           path: publicRoute,
-          ...(communityRoute === undefined &&
+          ...(accountRoute === undefined &&
+          communityRoute === undefined &&
           giftRoute === undefined &&
           adminSupportRoute === undefined
             ? {}
             : { body: undefined }),
         }),
     ...(typeof value["url"] === "string"
-      ? { url: communityRoute ?? sanitizeRequestUrl(value["url"]) }
+      ? {
+          url:
+            accountRoute ?? communityRoute ?? sanitizeRequestUrl(value["url"]),
+        }
       : {}),
     ...(typeof value["originalUrl"] === "string"
       ? { originalUrl: sanitizeRequestUrl(value["originalUrl"]) }

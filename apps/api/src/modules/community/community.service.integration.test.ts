@@ -39,7 +39,7 @@ afterEach(async () => {
     TRUNCATE admin_user_notes, user_status_events, support_submissions, community_command_receipts, community_moderation_events,
       community_comment_reports, community_comment_likes, community_comments,
       media_reference_events, media_references, upload_attempts, gift_bulk_targets, gift_bulk_operations, starter_gift_receipts, gift_grant_commands, gift_grants,
-    user_appearance_selections, gift_designs, media_assets,
+    user_appearance_selections, account_appearance_slots, account_avatar_bindings, gift_designs, media_assets,
       publication_events, chapter_pages, chapters, work_tags, work_categories,
       categories, bookmarks, work_ratings, reading_progress, chapter_opens,
       works, refresh_tokens, notifications, users

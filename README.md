@@ -153,6 +153,19 @@ The local topology uses `localhost` consistently:
 `NEXT_PUBLIC_API_URL` is validated at module load and has no silent fallback.
 If `apps/web/.env.local` changes, restart the Next.js development server.
 
+The API defaults to 150 requests per minute per visitor IP, 240 per signed-in
+reader, and 400 per administrator. Set `API_RATE_LIMIT_MAX`,
+`API_RATE_LIMIT_USER_MAX`, `API_RATE_LIMIT_ADMIN_MAX`, and
+`API_RATE_LIMIT_WINDOW_MS` to tune those quotas. Requests with a valid access
+token count toward the same quota across sessions for that account. Protected
+routes still validate the current account and its permissions.
+
+Uploads have their own 15-minute limits of 30 per reader and 60 per
+administrator. Community writes have separate one-minute limits of 45 and 90,
+respectively. Reading progress allows 60 saves per minute and Chapter entry
+allows 30 opens per minute per account. The authentication and support form
+limits also apply.
+
 ## Authentication model
 
 Registration normalizes email, stores an Argon2id password hash, stores only a
@@ -555,8 +568,12 @@ and two admitted processing jobs per API composition/process. Sharp's 10-second
 native timeout applies per metadata/encoding stage, excluding its native queue;
 it is not a hard HTTP wall-clock deadline. Excess processing capacity returns
 503 `MEDIA_PROCESSING_BUSY`, leaving a terminal rejected attempt that may be
-retried deliberately with a new key. Existing encoded limits and static processing
-quality remain unchanged.
+retried deliberately with a new key.
+
+The current per-file limits are 16 MiB for Work covers and backgrounds, 24 MiB
+for each illustrated Chapter page, 4 MiB for an account avatar, and 8 MiB for
+avatar frames and comment decorations. These limits apply to uploaded and stored
+image bytes. See the [media upload contract](specs/002-persistent-vps-media/contracts/media-http.md#upload).
 
 The existing persisted administrator Chapter preview consumes the shared bounded
 loader: visible first, initial ten, extension near page five, two transfers,

@@ -3,6 +3,10 @@
 import { Bell } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { useNotificationNavigation } from "@/features/notifications/hooks/use-notification-navigation";
+import { AppearanceThumbnail } from "@/features/media/components/AppearanceThumbnail";
+import { useNotifications } from "@/features/notifications/hooks/use-notifications";
 import { useEffect, useRef, useState } from "react";
 
 import { Button } from "@/components/ui/Button/Button";
@@ -10,44 +14,19 @@ import { cn } from "@/lib/utils";
 
 import styles from "./workspace-shell.module.css";
 
-type UserNotification = Readonly<{
-  id: string;
-  typeLabel: string;
-  text: string;
-  time: string;
-  href: string;
-  unread: boolean;
-}>;
-
-const INITIAL_NOTIFICATIONS: readonly UserNotification[] = [
-  {
-    id: "notif-1",
-    typeLabel: "\u0647\u062f\u064a\u0629 \u062c\u062f\u064a\u062f\u0629",
-    text: "\u062a\u0645 \u0645\u0646\u062d\u0643 \u062a\u0635\u0645\u064a\u0645 \u0645\u0638\u0647\u0631 \u062c\u062f\u064a\u062f: \u0625\u0637\u0627\u0631 \u0627\u0644\u062e\u0627\u062a\u0645 \u0627\u0644\u0646\u0627\u0631\u064a \u0628\u0648\u0627\u0633\u0637\u0629 \u0627\u0644\u0625\u062f\u0627\u0631\u0629.",
-    time: "\u0645\u0646\u0630 \u0633\u0627\u0639\u062a\u064a\u0646",
-    href: "/settings?section=avatar-frames",
-    unread: true,
-  },
-  {
-    id: "notif-2",
-    typeLabel: "\u0641\u0635\u0644 \u062c\u062f\u064a\u062f",
-    text: "\u0635\u062f\u0631 \u0641\u0635\u0644 \u062c\u062f\u064a\u062f \u0645\u0646 \u0639\u0645\u0644 \u0645\u062d\u0641\u0648\u0638 \u0644\u062f\u064a\u0643: Trait Hoarder \u2014 \u0627\u0644\u0641\u0635\u0644 43.",
-    time: "\u0645\u0646\u0630 4 \u0633\u0627\u0639\u0627\u062a",
-    href: "/story/trait-hoarder/chapter/43",
-    unread: true,
-  },
-];
-
 export function WorkspaceNotifications() {
   const [isOpen, setIsOpen] = useState(false);
-  const [notifications, setNotifications] = useState<
-    readonly UserNotification[]
-  >(INITIAL_NOTIFICATIONS);
+  const notices = useNotifications(isOpen);
+  const navigateNotification = useNotificationNavigation(
+    notices.markOne,
+    () => {
+      setIsOpen(false);
+    },
+  );
+  const pathname = usePathname();
   const wrapperRef = useRef<HTMLDivElement>(null);
   const buttonRef = useRef<HTMLButtonElement>(null);
-  const unreadCount = notifications.filter(
-    (notification) => notification.unread,
-  ).length;
+  const unreadCount = notices.unreadCount ?? 0;
 
   useEffect(() => {
     if (!isOpen) return;
@@ -74,23 +53,6 @@ export function WorkspaceNotifications() {
       document.removeEventListener("mousedown", handleClickOutside);
     };
   }, [isOpen]);
-
-  const handleMarkAllRead = () => {
-    setNotifications((current) =>
-      current.map((notification) => ({ ...notification, unread: false })),
-    );
-  };
-
-  const handleNotificationClick = (id: string) => {
-    setNotifications((current) =>
-      current.map((notification) =>
-        notification.id === id
-          ? { ...notification, unread: false }
-          : notification,
-      ),
-    );
-    setIsOpen(false);
-  };
 
   return (
     <div className={styles["bellWrapper"]} ref={wrapperRef}>
@@ -121,37 +83,48 @@ export function WorkspaceNotifications() {
         >
           <div className={styles["notificationsHeader"]}>
             <span className={styles["notificationsTitle"]}>
-              الإشعارات ({unreadCount})
+              {notices.failed
+                ? "تعذّر تحديث الإشعارات. افتح القائمة مجددًا."
+                : `الإشعارات (${notices.unreadCount === undefined ? "—" : String(notices.unreadCount)})`}
             </span>
             {unreadCount > 0 && (
               <Button
                 variant="subtle"
                 size="xs"
                 className={styles["markAllBtn"]}
-                onClick={handleMarkAllRead}
+                disabled={!notices.hasCutoff}
+                onClick={() => void notices.markAll()}
               >
                 تحديد الكل كمقروء
               </Button>
             )}
           </div>
 
-          <div className={styles["notificationsList"]}>
-            {notifications.length === 0 ? (
+          <div
+            className={styles["notificationsList"]}
+            onScroll={(event) => {
+              notices.loadMore(event.currentTarget);
+            }}
+          >
+            {notices.items.length === 0 ? (
               <div className={styles["noNotifications"]}>
-                لا توجد إشعارات جديدة حالياً
+                {notices.failed
+                  ? "تعذّر تحميل الإشعارات."
+                  : notices.pending
+                    ? "جارٍ تحميل الإشعارات."
+                    : "لا توجد إشعارات جديدة حالياً"}
               </div>
             ) : (
-              notifications.map((item) => (
+              notices.items.map((item) => (
                 <Link
                   key={item.id}
-                  href={item.href as Route}
+                  href={(item.href ?? pathname) as Route}
+                  aria-disabled={item.href === null || undefined}
                   className={cn(
                     styles["notificationItem"],
                     item.unread && styles["notificationItemUnread"],
                   )}
-                  onClick={() => {
-                    handleNotificationClick(item.id);
-                  }}
+                  onClick={(event) => void navigateNotification(event, item)}
                 >
                   <div className={styles["notificationHeaderRow"]}>
                     <span className={styles["notificationTypeBadge"]}>
@@ -161,7 +134,12 @@ export function WorkspaceNotifications() {
                       {item.time}
                     </span>
                   </div>
-                  <p className={styles["notificationText"]}>{item.text}</p>
+                  <p className={styles["notificationText"]}>
+                    {item.thumbnail ? (
+                      <AppearanceThumbnail path={item.thumbnail} size={28} />
+                    ) : null}
+                    {item.text}
+                  </p>
                 </Link>
               ))
             )}

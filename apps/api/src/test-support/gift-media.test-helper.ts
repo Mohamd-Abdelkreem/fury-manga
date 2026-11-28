@@ -38,7 +38,12 @@ export const createGiftMediaFixture = async () => {
 
   const createAccount = async (
     role: "ADMIN" | "USER" = "ADMIN",
-    overrides: Pick<Prisma.UserCreateInput, "emailVerifiedAt" | "status"> & {
+    overrides: Partial<
+      Pick<
+        Prisma.UserCreateInput,
+        "emailVerifiedAt" | "status" | "passwordHash"
+      >
+    > & {
       email?: string;
     } = {},
   ) => {
@@ -120,6 +125,12 @@ export const createGiftMediaFixture = async () => {
   const close = async () => {
     const assets = { uploadedByUserId: { in: accountIds } };
     try {
+      await database.accountAvatarBinding.deleteMany({
+        where: { userId: { in: accountIds } },
+      });
+      await database.accountAppearanceSlot.deleteMany({
+        where: { userId: { in: accountIds } },
+      });
       await database.giftBulkTarget.deleteMany({
         where: { operation: { gift: { mediaAsset: assets } } },
       });

@@ -10,6 +10,8 @@ import {
   PublicationManagementService,
   WorkManagementService,
 } from "../content/index.js";
+import { GiftGrantService } from "../gifts/gift-grant.service.js";
+import { NotificationService } from "../notifications/notification.service.js";
 import { LibraryWorkUnavailableException } from "./library.errors.js";
 import { LibraryReadService } from "./library-read.service.js";
 import { LibraryService } from "./library.service.js";
@@ -122,7 +124,7 @@ afterAll(async () => {
 
 const truncateOwnedFixtures = async (): Promise<void> => {
   await database.$executeRawUnsafe(
-    "TRUNCATE community_command_receipts, community_moderation_events, community_comment_reports, community_comment_likes, community_comments, media_reference_events, media_references, upload_attempts, gift_bulk_targets, gift_bulk_operations, starter_gift_receipts, gift_grant_commands, gift_grants, user_appearance_selections, gift_designs, notifications, media_assets, publication_events, chapter_pages, chapters, work_tags, work_categories, categories, bookmarks, work_ratings, reading_progress, chapter_opens, works",
+    "TRUNCATE community_command_receipts, community_moderation_events, community_comment_reports, community_comment_likes, community_comments, media_reference_events, media_references, upload_attempts, gift_bulk_targets, gift_bulk_operations, starter_gift_receipts, gift_grant_commands, gift_grants, user_appearance_selections, account_appearance_slots, account_avatar_bindings, gift_designs, notifications, media_assets, publication_events, chapter_pages, chapters, work_tags, work_categories, categories, bookmarks, work_ratings, reading_progress, chapter_opens, works",
   );
 };
 
@@ -888,20 +890,97 @@ describe("LibraryReadService dashboard summary with PostgreSQL", () => {
     expect(otherSummary.ratingCount).toBe(1);
   });
 
-  it("reports an empty summary without inventing a future capability", async () => {
+  it("reports zero for each authoritative dashboard count on an empty account", async () => {
     const readerId = await createReader();
 
     const summary = await reads.getSummary(readerId);
     expect(summary).toEqual({
       bookmarkCount: 0,
       ratingCount: 0,
+      ownedGiftCount: 0,
+      unreadNotificationCount: 0,
       savedWorks: [],
     });
-    expect(Object.keys(summary).toSorted()).toEqual([
-      "bookmarkCount",
-      "ratingCount",
-      "savedWorks",
-    ]);
+  });
+
+  it("tracks grant, revoke and mark-read independently of saved and rated works", async () => {
+    const readerId = await createReader();
+    const otherReaderId = await createReader();
+    const work = await createEligibleWork();
+    await library.saveBookmark(readerId, work.id);
+    await database.workRating.create({
+      data: { userId: readerId, workId: work.id, score: 4 },
+    });
+    const asset = await database.mediaAsset.create({
+      data: {
+        mediaClass: "AVATAR_FRAME",
+        scope: "ADMIN",
+        uploadedByUserId: chapterActorId,
+        relativeKey: randomUUID(),
+        contentType: "image/png",
+        byteLength: 100,
+        width: 192,
+        height: 192,
+        sha256: "a".repeat(64),
+        status: "AVAILABLE",
+        availableAt: new Date(),
+      },
+    });
+    const design = await database.giftDesign.create({
+      data: {
+        name: "Frame",
+        description: "Owned appearance",
+        type: "avatar_frame",
+        mediaAssetId: asset.id,
+      },
+    });
+    const grants = new GiftGrantService(database, () => new Date());
+    const notifications = new NotificationService(
+      database,
+      "disposable-summary-key",
+    );
+    expect(await reads.getSummary(readerId)).toMatchObject({
+      bookmarkCount: 1,
+      ratingCount: 1,
+      ownedGiftCount: 0,
+      unreadNotificationCount: 0,
+    });
+    const grant = await grants.issue(chapterActorId, {
+      giftId: design.id,
+      userId: readerId,
+    });
+    expect(await reads.getSummary(readerId)).toMatchObject({
+      bookmarkCount: 1,
+      ratingCount: 1,
+      ownedGiftCount: 1,
+      unreadNotificationCount: 1,
+    });
+    expect(await reads.getSummary(otherReaderId)).toMatchObject({
+      bookmarkCount: 0,
+      ratingCount: 0,
+      ownedGiftCount: 0,
+      unreadNotificationCount: 0,
+      savedWorks: [],
+    });
+    await grants.revoke(chapterActorId, { grantId: grant.id });
+    expect(await reads.getSummary(readerId)).toMatchObject({
+      bookmarkCount: 1,
+      ratingCount: 1,
+      ownedGiftCount: 0,
+      unreadNotificationCount: 1,
+    });
+    const notice = await database.notification.findFirstOrThrow({
+      where: { eventId: grant.id },
+    });
+    await notifications.markOne(readerId, notice.id);
+    await library.removeBookmark(readerId, work.id);
+    expect(await reads.getSummary(readerId)).toEqual({
+      bookmarkCount: 0,
+      ratingCount: 1,
+      ownedGiftCount: 0,
+      unreadNotificationCount: 0,
+      savedWorks: [],
+    });
   });
 
   it("includes a minimal unavailable entry in the preview without its withdrawn metadata", async () => {

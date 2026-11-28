@@ -47,7 +47,14 @@ export function AdminWorkMediaFields({
           <AdminMediaCandidatePicker
             key={`cover-${values.coverAssetId ?? "none"}`}
             mediaClass="work_cover"
+            showSavedMedia={false}
             label="رفع غلاف جديد"
+            hint={
+              <>
+                المقاس المقترح <bdi dir="ltr">1200 × 1600</bdi> بكسل (عرض ×
+                ارتفاع).
+              </>
+            }
             initialAssetId={values.coverAssetId}
             onAssetSelected={onCoverSelected}
           />
@@ -88,7 +95,14 @@ export function AdminWorkMediaFields({
           <AdminMediaCandidatePicker
             key={`background-${values.backgroundAssetId ?? "none"}`}
             mediaClass="work_background"
+            showSavedMedia={false}
             label="رفع خلفية جديدة"
+            hint={
+              <>
+                المقاس المقترح <bdi dir="ltr">1600 × 900</bdi> بكسل (عرض ×
+                ارتفاع).
+              </>
+            }
             initialAssetId={values.backgroundAssetId}
             onAssetSelected={onBackgroundSelected}
           />

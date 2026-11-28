@@ -36,12 +36,18 @@ const useOwnerActor = () => {
     : null;
 };
 
-export const useAdminMediaList = (mediaClass: AdminClass, page = 1) => {
+export const useAdminMediaList = (
+  mediaClass: AdminClass,
+  {
+    enabled = true,
+    page = 1,
+  }: Readonly<{ enabled?: boolean; page?: number }> = {},
+) => {
   const actorId = useAdminActor();
   return useQuery({
     queryKey: mediaKeys.list(actorId ?? "anonymous", mediaClass, page),
     queryFn: () => mediaApi.listAdmin(mediaClass, page),
-    enabled: actorId !== null,
+    enabled: enabled && actorId !== null,
     retry: false,
   });
 };
@@ -302,6 +308,21 @@ const useMediaCandidate = (
     generation: number,
     controller = createReadController(),
   ) => {
+    if (candidateScope === "owner" && current.current.previewUrl !== null) {
+      current.current.selectedFile = null;
+      setState({
+        phase: "accepted",
+        progress: 100,
+        assetId,
+        previewUrl: current.current.previewUrl,
+        previewKind: "temporary",
+        errorCode: null,
+        retryMode: null,
+      });
+      if (current.current.readController === controller)
+        current.current.readController = null;
+      return;
+    }
     try {
       const blob = await mediaApi.readContent(assetId, controller.signal);
       if (generation !== current.current.generation) return;

@@ -2,7 +2,7 @@
 
 import { MEDIA_SOURCE_TYPES, type MediaClass } from "@fury/contracts";
 import Image from "next/image";
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 
 import { Button } from "@/components/ui/Button/Button";
 import {
@@ -43,6 +43,7 @@ const messageForError = (code: string | null): string =>
 export function AdminMediaCandidatePicker({
   mediaClass,
   label,
+  hint,
   initialAssetId,
   onAssetSelected,
   onCandidateStart,
@@ -50,9 +51,11 @@ export function AdminMediaCandidatePicker({
   batchActive = false,
   onBatchActiveChange,
   selectionDisabled = false,
+  showSavedMedia = true,
 }: Readonly<{
   mediaClass: AdminClass;
   label: string;
+  hint?: ReactNode;
   initialAssetId?: string | null;
   onAssetSelected?: (assetId: string | null) => void;
   onCandidateStart?: () => void;
@@ -60,10 +63,11 @@ export function AdminMediaCandidatePicker({
   batchActive?: boolean;
   onBatchActiveChange?: (active: boolean) => void;
   selectionDisabled?: boolean;
+  showSavedMedia?: boolean;
 }>) {
   const { state, select, cancel, clear, load, checkAttempt, retry, available } =
     useAdminMediaCandidate(mediaClass);
-  const list = useAdminMediaList(mediaClass);
+  const list = useAdminMediaList(mediaClass, { enabled: showSavedMedia });
   const preview = useMediaPreviewSource(
     state.previewUrl,
     MEDIA_SOURCE_TYPES[mediaClass].some((type) => type === "image/gif"),
@@ -167,6 +171,7 @@ export function AdminMediaCandidatePicker({
   );
 
   const inputId = useId();
+  const hintId = hint === undefined ? undefined : `${inputId}-hint`;
 
   return (
     <FileUploadCard dir="rtl">
@@ -174,6 +179,10 @@ export function AdminMediaCandidatePicker({
         inputId={inputId}
         inputRef={inputRef}
         label={label}
+        hint={
+          hintId === undefined ? undefined : <span id={hintId}>{hint}</span>
+        }
+        ariaDescribedBy={hintId}
         accept={MEDIA_SOURCE_TYPES[mediaClass].join(",")}
         disabled={
           !available ||
@@ -369,7 +378,7 @@ export function AdminMediaCandidatePicker({
         </FileUploadFeedback>
       ) : null}
 
-      {available ? (
+      {available && showSavedMedia ? (
         <section
           aria-label={`الوسائط المحفوظة: ${label}`}
           className={fileUploadStyles["assetsSection"]}
@@ -467,9 +476,10 @@ export function AdminMediaCandidatePicker({
             </p>
           ) : null}
         </section>
-      ) : (
+      ) : null}
+      {!available ? (
         <p role="status">يلزم حساب مدير نشط وموثق لرفع الصورة.</p>
-      )}
+      ) : null}
     </FileUploadCard>
   );
 }

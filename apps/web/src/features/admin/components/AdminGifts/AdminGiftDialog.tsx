@@ -5,14 +5,12 @@ import { Sparkles, X } from "lucide-react";
 import { Button } from "@/components/ui/Button/Button";
 import { TextAreaInput, TextInput } from "@/components/ui/FormInput/FormInput";
 import { SelectMenu } from "@/components/ui/SelectMenu/SelectMenu";
-import { cn } from "@/lib/utils";
 import { AdminMediaCandidatePicker } from "@/features/media/components/AdminMediaCandidatePicker";
 import {
   createGiftDesignCommandSchema,
   editGiftDesignInputSchema,
   giftStatusSchema,
   giftTypeSchema,
-  giftToneSchema,
   type GiftDesignDto,
 } from "@fury/contracts";
 import {
@@ -20,7 +18,6 @@ import {
   hasUncertainOutcome,
 } from "@/services/api/contract-request";
 import { useGiftDesign, useSaveGift } from "../../hooks/admin-gifts.hooks";
-import { markerColor } from "../../model/admin-gifts";
 import { AdminNoticeBanner } from "../AdminNoticeBanner/AdminNoticeBanner";
 import { useAdminDialogFocus } from "../../hooks/use-admin-dialog-focus";
 import styles from "./AdminGifts.module.css";
@@ -31,14 +28,6 @@ interface AdminGiftDialogProps {
   giftId?: string | undefined;
   onSaved: (gift: GiftDesignDto) => void;
 }
-
-const PRESET_COLORS = [
-  { label: "مرجاني (Fury)", hex: "#ff4747" },
-  { label: "ذهبي ملكي", hex: "#ffb300" },
-  { label: "فضي ناصع", hex: "#d8d8d8" },
-  { label: "أزرق سماوي", hex: "#38bdf8" },
-  { label: "بنفسجي غامض", hex: "#c084fc" },
-];
 
 function GiftFormInner({
   gift,
@@ -60,13 +49,9 @@ function GiftFormInner({
   const [description, setDescription] = useState(gift?.description ?? "");
   const [type, setType] = useState(gift?.type ?? "avatar_frame");
   const [status, setStatus] = useState(gift?.status ?? "active");
-  const [accentColor, setAccentColor] = useState(
-    gift === undefined ? "#ff4747" : markerColor(gift),
-  );
   const [assetId, setAssetId] = useState<string | null>(
     gift?.mediaAssetId ?? null,
   );
-  const [tone, setTone] = useState(gift?.tone ?? "ember");
   const [failure, setFailure] = useState<string>();
   const [needsReview, setNeedsReview] = useState(false);
   const [reviewing, setReviewing] = useState(false);
@@ -96,9 +81,9 @@ function GiftFormInner({
       name,
       description,
       type,
-      accentColor,
+      accentColor: base === undefined ? "#ff4747" : (base.accentColor ?? null),
       mediaAssetId: assetId,
-      tone: type === "comment_decoration" ? tone : null,
+      tone: type === "comment_decoration" ? (base?.tone ?? null) : null,
     };
     const create =
       base === undefined
@@ -123,7 +108,7 @@ function GiftFormInner({
           ? { id: base.id, edit }
           : undefined;
     if (request === undefined) {
-      setFailure("راجع الاسم والوصف ورمز اللون واختر وسيطًا مقبولًا.");
+      setFailure("راجع الاسم والوصف واختر وسيطًا مقبولًا.");
       return;
     }
     setFailure(undefined);
@@ -171,14 +156,8 @@ function GiftFormInner({
         value === base.description ? latest.description : value,
       );
       setStatus((value) => (value === base.status ? latest.status : value));
-      setAccentColor((value) =>
-        value === markerColor(base) ? markerColor(latest) : value,
-      );
       setAssetId((value) =>
         value === base.mediaAssetId ? latest.mediaAssetId : value,
-      );
-      setTone((value) =>
-        value === (base.tone ?? "ember") ? (latest.tone ?? "ember") : value,
       );
       setBase(latest);
       setNeedsReview(false);
@@ -194,6 +173,7 @@ function GiftFormInner({
 
   return (
     <form
+      className={styles["modalForm"]}
       onSubmit={(event) => {
         void handleSubmit(event);
       }}
@@ -318,6 +298,7 @@ function GiftFormInner({
             <AdminMediaCandidatePicker
               key={`${type}:${base === undefined ? "new" : String(base.version)}`}
               mediaClass={type}
+              showSavedMedia={false}
               initialAssetId={assetId}
               onCandidateStart={() => {
                 setAssetId(null);
@@ -331,58 +312,6 @@ function GiftFormInner({
             />
           </fieldset>
         </div>
-
-        {/* Accent Color Preset Selector */}
-        <div className={styles["field"]}>
-          <label className={styles["label"]}>اللون المميز (Accent Color)</label>
-          <div className={styles["colorPresetsRow"]}>
-            {PRESET_COLORS.map((preset) => (
-              <button
-                key={preset.hex}
-                type="button"
-                disabled={locked}
-                onClick={() => {
-                  setAccentColor(preset.hex);
-                }}
-                className={cn(
-                  styles["colorBtn"],
-                  accentColor === preset.hex && styles["colorBtnSelected"],
-                )}
-                style={{ backgroundColor: preset.hex }}
-                title={preset.label}
-                aria-label={preset.label}
-              />
-            ))}
-            <TextInput
-              type="text"
-              size="sm"
-              style={{ width: "110px" }}
-              disabled={locked}
-              value={accentColor}
-              onChange={(e) => {
-                setAccentColor(e.target.value);
-              }}
-              placeholder="#hex"
-              aria-label="رمز اللون المميز"
-            />
-          </div>
-        </div>
-
-        {type === "comment_decoration" && (
-          <SelectMenu
-            id="comment-tone"
-            label="نبرة الزخرفة (Tone)"
-            disabled={locked}
-            value={tone}
-            onChange={(e) => {
-              setTone(giftToneSchema.parse(e.target.value));
-            }}
-          >
-            <option value="ember">جمر (Ember - أحمر دافئ)</option>
-            <option value="gold">ذهب (Gold - ذهبي فاخر)</option>
-            <option value="midnight">منتصف الليل (Midnight - فضي داكن)</option>
-          </SelectMenu>
-        )}
       </div>
 
       <div className={styles["modalFooter"]}>

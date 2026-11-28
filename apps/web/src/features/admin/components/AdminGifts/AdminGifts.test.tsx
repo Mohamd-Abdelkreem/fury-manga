@@ -22,6 +22,7 @@ import {
 } from "../../test/admin-transport";
 import { AdminGifts } from "./AdminGifts";
 import { AdminGiftDialog } from "./AdminGiftDialog";
+import styles from "./AdminGifts.module.css";
 
 afterEach(() => {
   restoreAdminAdapter();
@@ -64,6 +65,7 @@ it("blocks pending and rejected uploads and recovers the same create after a los
     releaseUpload = resolve;
   });
   let uploads = 0;
+  const savedMediaReads: unknown[] = [];
   const originalUrl = URL;
   vi.stubGlobal(
     "URL",
@@ -86,8 +88,10 @@ it("blocks pending and rejected uploads and recovers the same create after a los
     createdAt: now,
   };
   mockAdminTransport(async (config) => {
-    if (config.url === "/media/assets" && config.method === "get")
+    if (config.url === "/media/assets" && config.method === "get") {
+      savedMediaReads.push(config.params);
       return wire(config, { items: [], pagination: paging(0, 20) });
+    }
     if (config.url === "/media/assets" && config.method === "post") {
       const data: unknown = config.data;
       expect(data instanceof FormData && data.get("mediaClass")).toBe(
@@ -118,11 +122,18 @@ it("blocks pending and rejected uploads and recovers the same create after a los
   });
   render(<AdminGifts />, { wrapper });
   fireEvent.click(screen.getByRole("button", { name: "إضافة تصميم جديد" }));
+  const dialog = within(screen.getByRole("dialog"));
+  expect(dialog.queryByRole("option", { name: "مؤرشفة" })).toBeNull();
   expect(
-    within(screen.getByRole("dialog")).queryByRole("option", {
-      name: "مؤرشفة",
-    }),
+    dialog.queryByRole("heading", { name: "وسائط محفوظة لهذا النوع" }),
   ).toBeNull();
+  const giftType = dialog.getByLabelText("نوع الهدية");
+  fireEvent.change(giftType, { target: { value: "comment_decoration" } });
+  expect(dialog.getByLabelText("رفع صورة زخرفة مرشحة")).toBeEnabled();
+  expect(
+    dialog.queryByRole("heading", { name: "وسائط محفوظة لهذا النوع" }),
+  ).toBeNull();
+  fireEvent.change(giftType, { target: { value: "avatar_frame" } });
   fireEvent.change(screen.getByLabelText("اسم الهدية"), {
     target: { value: frame.name },
   });
@@ -166,6 +177,7 @@ it("blocks pending and rejected uploads and recovers the same create after a los
     tone: null,
   });
   expect(requests[1]).toEqual(requests[0]);
+  expect(savedMediaReads).toEqual([]);
   expect(createGiftDesignCommandSchema.safeParse(requests[0]).success).toBe(
     true,
   );
@@ -211,6 +223,9 @@ it("uses the edit's opening version and keeps the other admin's fields on delibe
   expect(
     await screen.findByRole("option", { name: "مؤرشفة" }),
   ).toBeInTheDocument();
+  expect(
+    screen.queryByRole("heading", { name: "وسائط محفوظة لهذا النوع" }),
+  ).toBeNull();
   const description = screen.getByLabelText("وصف الهدية");
   fireEvent.change(description, { target: { value: "وصف المسودة" } });
   latest = { ...latest, name: "اسم المدير الآخر", version: 5 };
@@ -223,7 +238,12 @@ it("uses the edit's opening version and keeps the other admin's fields on delibe
   expect(description).toHaveValue("وصف المسودة");
   expect(save).toBeDisabled();
   expect(latest.name).toBe("اسم المدير الآخر");
-  expect(writes).toEqual([expect.objectContaining({ expectedVersion: 4 })]);
+  expect(writes).toEqual([
+    expect.objectContaining({
+      expectedVersion: 4,
+      mediaAssetId: frame.mediaAssetId,
+    }),
+  ]);
   fireEvent.click(review);
   await waitFor(() => expect(save).toBeEnabled());
   fireEvent.click(save);
@@ -236,4 +256,85 @@ it("uses the edit's opening version and keeps the other admin's fields on delibe
       }),
     );
   });
+});
+
+it("wires flex-bounded scrollable form classes for both create and edit dialogs", async () => {
+  const { wrapper } = adminHarness();
+  mockAdminTransport((config) => {
+    if (config.url === "/media/assets")
+      return wire(config, { items: [], pagination: paging(0, 20) });
+    if (config.url === `/media/assets/${frame.mediaAssetId}`)
+      throw rejected(config, 404, "NOT_FOUND");
+    if (config.url === `/admin/gifts/designs/${frame.id}`)
+      return wire(config, frame);
+    throw new Error(`Unexpected request ${config.url ?? ""}`);
+  });
+
+  const createView = render(
+    <AdminGiftDialog isOpen onClose={() => {}} onSaved={() => {}} />,
+    { wrapper },
+  );
+  const createDialog = screen.getByRole("dialog");
+  const createContent = createDialog.firstElementChild;
+  expect(createContent).toHaveClass(styles["modalContent"] ?? "");
+  const createForm = createContent?.querySelector("form");
+  expect(createForm).not.toBeNull();
+  expect(createForm).toHaveClass(styles["modalForm"] ?? "");
+  expect(
+    createForm?.querySelector(`.${styles["modalHeader"] ?? ""}`),
+  ).not.toBeNull();
+  expect(
+    createForm?.querySelector(`.${styles["modalBody"] ?? ""}`),
+  ).not.toBeNull();
+  expect(
+    createForm?.querySelector(`.${styles["modalFooter"] ?? ""}`),
+  ).not.toBeNull();
+  expect(
+    within(createDialog).queryByText("اللون المميز (Accent Color)"),
+  ).toBeNull();
+  expect(within(createDialog).queryByLabelText("رمز اللون المميز")).toBeNull();
+  fireEvent.change(within(createDialog).getByLabelText("نوع الهدية"), {
+    target: { value: "comment_decoration" },
+  });
+  expect(
+    within(createDialog).queryByLabelText("نبرة الزخرفة (Tone)"),
+  ).toBeNull();
+
+  createView.unmount();
+
+  const decoration = {
+    ...frame,
+    id: "22222222-2222-4222-8222-222222222222",
+    type: "comment_decoration" as const,
+    tone: "gold" as const,
+  };
+  mockAdminTransport((config) => {
+    if (config.url === `/media/assets/${decoration.mediaAssetId}`)
+      throw rejected(config, 404, "NOT_FOUND");
+    if (config.url === `/admin/gifts/designs/${decoration.id}`)
+      return wire(config, decoration);
+    throw new Error(`Unexpected request ${config.url ?? ""}`);
+  });
+
+  render(
+    <AdminGiftDialog
+      isOpen
+      giftId={decoration.id}
+      onClose={() => {}}
+      onSaved={() => {}}
+    />,
+    { wrapper },
+  );
+  await screen.findByDisplayValue(decoration.name);
+  const editDialog = screen.getByRole("dialog");
+  const editForm = editDialog.querySelector("form");
+  expect(editForm).toHaveClass(styles["modalForm"] ?? "");
+  expect(
+    editForm?.querySelector(`.${styles["modalBody"] ?? ""}`),
+  ).not.toBeNull();
+  expect(
+    within(editDialog).queryByText("اللون المميز (Accent Color)"),
+  ).toBeNull();
+  expect(within(editDialog).queryByLabelText("رمز اللون المميز")).toBeNull();
+  expect(within(editDialog).queryByLabelText("نبرة الزخرفة (Tone)")).toBeNull();
 });

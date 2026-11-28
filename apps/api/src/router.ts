@@ -6,6 +6,17 @@ import type { DatabaseClient } from "@fury/database";
 
 import { jwtConfig } from "./core/config/auth.config.js";
 import { AppearanceRenditions } from "./infrastructure/media/appearance-rendition.js";
+import { AppearanceController } from "./modules/appearance/appearance.controller.js";
+import { AppearanceMediaService } from "./modules/appearance/appearance-media.service.js";
+import {
+  appearanceRoutes,
+  commentAppearanceRoutes,
+} from "./modules/appearance/appearance.routes.js";
+import { AppearanceService } from "./modules/appearance/appearance.service.js";
+import { NotificationController } from "./modules/notifications/notification.controller.js";
+import { notificationRoutes } from "./modules/notifications/notification.routes.js";
+import { NotificationService } from "./modules/notifications/notification.service.js";
+import { AccountAvatarService } from "./modules/users/account-avatar.service.js";
 import { BulkGrantService } from "./modules/gifts/bulk-grant.service.js";
 import { GiftGrantService } from "./modules/gifts/gift-grant.service.js";
 import { GiftController } from "./modules/gifts/gift.controller.js";
@@ -81,10 +92,15 @@ export const createApiRouter = (
   const healthController = new HealthController(healthService);
   const imageProcessor = new ImageProcessor();
   const mediaService = new MediaService(database, mediaStorage, imageProcessor);
+  const appearanceRenditions = new AppearanceRenditions(
+    database,
+    mediaStorage,
+    imageProcessor,
+  );
   const giftDesigns = new GiftService(
     database,
     mediaService,
-    new AppearanceRenditions(database, mediaStorage, imageProcessor),
+    appearanceRenditions,
   );
   const giftGrants = new GiftGrantService(database, () => new Date());
   const bulkGrants = new BulkGrantService(database, giftGrants, {
@@ -131,6 +147,19 @@ export const createApiRouter = (
     new LibraryReadService(database, readerProgressService),
   );
 
+  const appearanceMedia = new AppearanceMediaService(
+    database,
+    appearanceRenditions,
+  );
+  const appearanceController = new AppearanceController(
+    new AccountAvatarService(database),
+    new AppearanceService(database),
+    appearanceMedia,
+  );
+  const notifications = new NotificationController(
+    new NotificationService(database, jwtConfig.accessSecret),
+    appearanceMedia,
+  );
   const communityController = new CommunityController(
     new CommunityService(database),
     new CommunityReadService(database),
@@ -148,6 +177,14 @@ export const createApiRouter = (
   router.use(openApiRoutes());
   router.use("/auth", authRoutes(authController, authenticationMiddleware));
   router.use("/users", usersRoutes(usersController, authenticationMiddleware));
+  router.use(
+    "/users/me",
+    appearanceRoutes(appearanceController, authenticationMiddleware),
+  );
+  router.use(
+    "/users/me/notifications",
+    notificationRoutes(notifications, authenticationMiddleware),
+  );
   router.use(
     "/content",
     contentRoutes(
@@ -173,6 +210,10 @@ export const createApiRouter = (
     }
     next();
   });
+  router.use(
+    "/community",
+    commentAppearanceRoutes(appearanceController, authenticationMiddleware),
+  );
   router.use(
     "/community",
     communityRoutes(

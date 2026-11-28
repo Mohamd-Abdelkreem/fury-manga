@@ -41,7 +41,7 @@ describe("media storage configuration", () => {
     ).toThrow();
     expect(createMediaConfig(storage, release).root).toBe(storage);
     expect(createMediaConfig(storage, release)).toMatchObject({
-      maxInputBytes: 12 * 1024 * 1024,
+      maxInputBytes: 24 * 1024 * 1024,
       maxDecodedPixels: 24_000_000,
     });
   });

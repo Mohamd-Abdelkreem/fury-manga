@@ -59,9 +59,17 @@ describe("private media wire contracts", () => {
     expect(mediaClassSchema.safeParse("gift_grant").success).toBe(false);
   });
 
-  it("defines the owner-avatar class and its inclusive 4 MiB source boundary", () => {
+  it("defines the source byte ceiling for every media class", () => {
     expect(mediaClassSchema.parse("user_avatar")).toBe("user_avatar");
-    expect(MEDIA_SOURCE_BYTE_LIMITS.user_avatar).toBe(4 * 1024 * 1024);
+    const mib = 1024 * 1024;
+    expect(MEDIA_SOURCE_BYTE_LIMITS).toEqual({
+      work_cover: 16 * mib,
+      work_background: 16 * mib,
+      chapter_page: 24 * mib,
+      user_avatar: 4 * mib,
+      avatar_frame: 8 * mib,
+      comment_decoration: 8 * mib,
+    });
   });
 
   it("rejects owner/path claims and malformed attempt or asset identifiers", () => {

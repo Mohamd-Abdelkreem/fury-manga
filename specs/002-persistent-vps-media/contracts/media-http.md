@@ -42,14 +42,14 @@ There is no P02 public visitor endpoint. Missing and inaccessible protected asse
 
 | Class                    | Source bytes max | Decoded dimensions (inclusive)     | Additional rule                     |
 | ------------------------ | ---------------: | ---------------------------------- | ----------------------------------- |
-| work cover               |            8 MiB | width 300–4,000; height 400–6,000  | width/height 0.65–0.85              |
-| work background          |            8 MiB | width 800–6,000; height 450–4,000  | width/height 1.5–2.0                |
-| illustrated chapter page |           12 MiB | width 300–6,000; height 300–12,000 | ordered parent use later; no ratio  |
+| work cover               |           16 MiB | width 300–4,000; height 400–6,000  | width/height 0.65–0.85              |
+| work background          |           16 MiB | width 800–6,000; height 450–4,000  | width/height 1.5–2.0                |
+| illustrated chapter page |           24 MiB | width 300–6,000; height 300–12,000 | ordered page identity               |
 | user avatar              |            4 MiB | width/height 128–4,096             | retain existing 4 MiB visible limit |
-| avatar frame             |            4 MiB | width/height 128–4,096             | PNG/WebP; decoded non-opaque pixels |
-| comment decoration       |            4 MiB | width/height 64–4,096              | PNG/WebP; decoded non-opaque pixels |
+| avatar frame             |            8 MiB | width/height 128–4,096             | PNG/WebP with non-opaque pixels     |
+| comment decoration       |            8 MiB | width/height 64–4,096              | PNG/WebP with non-opaque pixels     |
 
-All classes have a 24,000,000 decoded-pixel ceiling, one frame, and a bounded decoder resource budget. Cover/background/page/avatar support JPEG/PNG/WebP; frame/decoration support PNG/WebP only. Supported extension, declared MIME, detected decoder format, and canonical output must agree. The limits are P02 validation defaults requiring representative-artwork review at implementation kickoff, not performance or traffic promises. Browser hints mirror server values but cannot authorize upload.
+The table shows inclusive limits for the input file and the canonical image stored by the API. Each image canvas is limited to 24,000,000 pixels. Covers, backgrounds and illustrated pages accept JPEG/PNG/WebP and GIF, with up to 100 frames and 32,000,000 total decoded pixels for animated GIF/WebP. Account avatars accept static JPEG/PNG/WebP. Frames and decorations accept static PNG/WebP. The upload must have a matching supported extension, declared MIME type and detected format. Browser checks mirror the input limits. The API independently enforces size and authorization.
 
 ### Lists and lookups
 

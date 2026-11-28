@@ -8,10 +8,9 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 
 import { useSession } from "@/features/auth/hooks/auth.hooks";
 import { NAV_LINKS } from "@/features/home/model/navigation";
-import {
-  NOTIFICATION_FIXTURES,
-  type NotificationFixture,
-} from "@/features/notifications/data/notifications";
+import { useNotificationNavigation } from "@/features/notifications/hooks/use-notification-navigation";
+import { AppearanceThumbnail } from "@/features/media/components/AppearanceThumbnail";
+import { useNotifications } from "@/features/notifications/hooks/use-notifications";
 import styles from "./Navbar.module.css";
 
 export function NavLogo() {
@@ -60,9 +59,11 @@ export function Navbar({ minimal = false }: Readonly<{ minimal?: boolean }>) {
   const [query, setQuery] = useState("");
   const [mobileOpen, setMobileOpen] = useState(false);
   const [notificationsOpen, setNotificationsOpen] = useState(false);
-  const [notifications, setNotifications] = useState<
-    readonly NotificationFixture[]
-  >(NOTIFICATION_FIXTURES);
+  const notices = useNotifications(notificationsOpen);
+  const navigateNotification = useNotificationNavigation(notices.markOne, () =>
+    setNotificationsOpen(false),
+  );
+  const unreadCount = notices.unreadCount ?? 0;
   const bellRef = useRef<HTMLDivElement>(null);
   const bellButtonRef = useRef<HTMLButtonElement>(null);
   const menuButtonRef = useRef<HTMLButtonElement>(null);
@@ -102,8 +103,6 @@ export function Navbar({ minimal = false }: Readonly<{ minimal?: boolean }>) {
       document.removeEventListener("keydown", closeOnEscape);
     };
   }, [mobileOpen, notificationsOpen]);
-
-  const unreadCount = notifications.filter((item) => item.unread).length;
 
   return (
     <header className={styles["header"]}>
@@ -162,41 +161,36 @@ export function Navbar({ minimal = false }: Readonly<{ minimal?: boolean }>) {
                     >
                       <div className={styles["notificationsHeader"]}>
                         <strong className={styles["notificationsTitle"]}>
-                          الإشعارات ({unreadCount})
+                          {notices.failed
+                            ? "تعذّر تحديث الإشعارات. افتح القائمة مجددًا."
+                            : `الإشعارات (${notices.unreadCount ?? "—"})`}
                         </strong>
                         {unreadCount > 0 ? (
                           <button
                             type="button"
                             className={styles["markAllReadBtn"]}
-                            onClick={() =>
-                              setNotifications((current) =>
-                                current.map((item) => ({
-                                  ...item,
-                                  unread: false,
-                                })),
-                              )
-                            }
+                            disabled={!notices.hasCutoff}
+                            onClick={() => void notices.markAll()}
                           >
                             تحديد الكل كمقروء
                           </button>
                         ) : null}
                       </div>
-                      <div className={styles["notificationsList"]}>
-                        {notifications.map((item) => (
+                      <div
+                        className={styles["notificationsList"]}
+                        onScroll={(event) =>
+                          notices.loadMore(event.currentTarget)
+                        }
+                      >
+                        {notices.items.map((item) => (
                           <Link
                             key={item.id}
-                            href={item.href as Route}
+                            href={(item.href ?? pathname) as Route}
+                            aria-disabled={item.href === null || undefined}
                             className={`${styles["notificationItem"]} ${item.unread ? styles["unreadItem"] : ""}`}
-                            onClick={() => {
-                              setNotifications((current) =>
-                                current.map((candidate) =>
-                                  candidate.id === item.id
-                                    ? { ...candidate, unread: false }
-                                    : candidate,
-                                ),
-                              );
-                              setNotificationsOpen(false);
-                            }}
+                            onClick={(event) =>
+                              void navigateNotification(event, item)
+                            }
                           >
                             {item.unread ? (
                               <span
@@ -206,6 +200,12 @@ export function Navbar({ minimal = false }: Readonly<{ minimal?: boolean }>) {
                             ) : null}
                             <span className={styles["notificationContent"]}>
                               <span className={styles["notificationText"]}>
+                                {item.thumbnail ? (
+                                  <AppearanceThumbnail
+                                    path={item.thumbnail}
+                                    size={28}
+                                  />
+                                ) : null}
                                 {item.text}
                               </span>
                               <span className={styles["notificationTime"]}>

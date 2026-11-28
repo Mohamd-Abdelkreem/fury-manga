@@ -23,6 +23,7 @@ import {
   type EmailDelivery,
 } from "./infrastructure/email/index.js";
 import {
+  accountBackendRouteIdentity,
   adminSupportRouteIdentity,
   apiRouteIdentity,
   communityRouteIdentity,
@@ -98,6 +99,12 @@ export const createApp = ({
   // Global middleware
   app.use(requestId);
   app.use((request, response, next) => {
+    if (accountBackendRouteIdentity(request.originalUrl) !== undefined) {
+      response.setHeader("Cache-Control", "private, no-store");
+      response.vary("Authorization, Cookie");
+      next();
+      return;
+    }
     const communityRoute = communityRouteIdentity(request.originalUrl);
     if (communityRoute !== undefined) {
       const isPublic = isPublicCommunityRequest(request.method, communityRoute);

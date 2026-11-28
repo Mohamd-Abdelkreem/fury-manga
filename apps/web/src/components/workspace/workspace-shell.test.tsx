@@ -1,3 +1,5 @@
+import type { ReactElement } from "react";
+import { personalTestClient } from "@/features/auth/hooks/personal-scope.test-helper";
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -41,6 +43,9 @@ vi.mock("@/services/api/api-client", () => ({
   getApiError: mocks.getApiError,
 }));
 
+const renderWithProvider = (element: ReactElement) =>
+  render(element, { wrapper: personalTestClient("reader").wrapper });
+
 describe("WorkspaceShell session control", () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -49,7 +54,7 @@ describe("WorkspaceShell session control", () => {
   });
 
   it("replaces the page with login only after server logout succeeds", () => {
-    render(
+    renderWithProvider(
       <WorkspaceShell>
         <main>Workspace</main>
       </WorkspaceShell>,
@@ -66,7 +71,7 @@ describe("WorkspaceShell session control", () => {
   });
 
   it("shows an actionable failure without navigating and permits retry", () => {
-    render(
+    renderWithProvider(
       <WorkspaceShell>
         <main>Workspace</main>
       </WorkspaceShell>,
@@ -93,7 +98,7 @@ describe("WorkspaceShell session control", () => {
 
   it("derives the disabled loading state from the mutation", () => {
     mocks.isPending = true;
-    render(
+    renderWithProvider(
       <WorkspaceShell>
         <main>Workspace</main>
       </WorkspaceShell>,

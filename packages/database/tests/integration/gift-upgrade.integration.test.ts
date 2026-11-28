@@ -18,6 +18,7 @@ import { expect, it } from "vitest";
 const execute = promisify(execFile);
 const predecessor = "20261125000000_community_moderation";
 const giftCommandsMigration = "20261127030000_gift_commands";
+const phaseOneMigration = "20261128010000_bulk_gift_confirmation_closure";
 const legacyMigration = "20261127000000_gifts_appearance_media";
 const legacyChecksum =
   "629caf881cf69e84f4ac60e832dfff87ded9d904a69ef6b66c94064736b0d2ee";
@@ -120,6 +121,7 @@ const snapshotRows = async (
     const additions = [
       ...(table === "users" ? ["status_version"] : []),
       ...(table === "gift_designs" ? ["accent_color"] : []),
+      ...(table === "notifications" ? ["delivery_xid"] : []),
       ...(table === "gift_bulk_operations" ? ["confirmation_id"] : []),
       ...(legacy ? (legacyAdditions[table] ?? []) : []),
     ];
@@ -295,7 +297,49 @@ const populateGiftCommands = async (
   return operation;
 };
 
-it("converges fresh, populated baseline, legacy gift and reconciled gift-command schemas with unchanged history and rows", async () => {
+const populatePhaseOneAppearance = async (
+  db: Client,
+  fixture: { user: string; asset: string },
+) => {
+  const unconfiguredReader = randomUUID();
+  const frame = randomUUID();
+  const wrongKind = randomUUID();
+  await db.query(
+    `INSERT INTO users (id,email,password_hash,full_name,status,email_verified_at,updated_at)
+     VALUES ($1,'appearance-upgrade@example.test','fixture-only','Unconfigured Reader','ACTIVE',now(),now())`,
+    [unconfiguredReader],
+  );
+  await db.query(
+    `INSERT INTO gift_designs (id,slug,name,description,type,media_asset_id,updated_at)
+     VALUES ($1,'valid-frame','Valid frame','Retained description','avatar_frame',$3,now()),
+            ($2,'wrong-kind-frame','Wrong slot','Retained description','avatar_frame',$3,now())`,
+    [frame, wrongKind, fixture.asset],
+  );
+  await db.query(
+    `INSERT INTO gift_grants (id,gift_id,user_id,reason,revoked_at)
+     VALUES ($1,$4,$6,'Current frame grant',NULL),
+            ($2,$5,$6,'Current wrong-kind grant',NULL),
+            ($3,$4,$7,'Reader grant without a selection',NULL),
+            ($8,$4,$6,'Previous frame grant',now())`,
+    [
+      randomUUID(),
+      randomUUID(),
+      randomUUID(),
+      frame,
+      wrongKind,
+      fixture.user,
+      unconfiguredReader,
+      randomUUID(),
+    ],
+  );
+  await db.query(
+    `INSERT INTO user_appearance_selections (user_id,avatar_frame_gift_id,comment_decoration_gift_id,version,updated_at)
+     VALUES ($1,$2,$3,7,now())`,
+    [fixture.user, frame, wrongKind],
+  );
+};
+
+it("converges fresh, historical gift and final populated Phase 1 baselines with unchanged history and rows", async () => {
   const connectionString = process.env["DATABASE_URL"];
   if (connectionString === undefined)
     throw new Error("Missing integration database URL.");
@@ -315,6 +359,13 @@ it("converges fresh, populated baseline, legacy gift and reconciled gift-command
   const reconciled = join(directory, "gift-commands");
   await mkdir(tracked);
   await mkdir(reconciled);
+  const phaseOne = join(directory, "phase-one");
+  await mkdir(phaseOne);
+  const phaseOneBaseline = await stageBaseline(
+    phaseOne,
+    names,
+    phaseOneMigration,
+  );
   const baseline = await stageBaseline(tracked, names, predecessor);
   const giftBaseline = await stageBaseline(
     reconciled,
@@ -330,6 +381,7 @@ it("converges fresh, populated baseline, legacy gift and reconciled gift-command
       "baseline",
       "legacy",
       "gift_commands",
+      "phase_one",
     ] as const) {
       const dbName = "gift_upgrade_" + randomUUID().replaceAll("-", "");
       const dbUrl = new URL(connectionString);
@@ -343,16 +395,22 @@ it("converges fresh, populated baseline, legacy gift and reconciled gift-command
           await runPrisma(
             dbUrl.toString(),
             ["deploy"],
-            path === "gift_commands" ? giftBaseline : baseline,
+            path === "phase_one"
+              ? phaseOneBaseline
+              : path === "gift_commands"
+                ? giftBaseline
+                : baseline,
           );
           const fixture = await populateBaseline(db);
           if (path === "legacy") await restoreLegacySnapshot(db, fixture);
           if (path === "gift_commands")
             retainedOperation = await populateGiftCommands(db, fixture);
+          if (path === "phase_one")
+            await populatePhaseOneAppearance(db, fixture);
         }
         const originalLedger = path === "fresh" ? [] : await ledger(db);
         const dataTables =
-          path === "legacy"
+          path === "legacy" || path === "phase_one"
             ? [...baselineTables, ...legacyTables]
             : path === "gift_commands"
               ? [
@@ -396,8 +454,40 @@ it("converges fresh, populated baseline, legacy gift and reconciled gift-command
           ).toEqual(originalRows);
         if (path !== "fresh") {
           const { rows } = await db.query("SELECT status_version FROM users");
-          expect(rows, path).toEqual([{ status_version: 0 }]);
+          expect(rows, path).toEqual(
+            Array.from({ length: path === "phase_one" ? 2 : 1 }, () => ({
+              status_version: 0,
+            })),
+          );
         }
+        const { rows: avatarBindings } = await db.query(
+          "SELECT * FROM account_avatar_bindings",
+        );
+        expect(avatarBindings, path).toEqual([]);
+        const { rows: legacyChoices } = await db.query<{
+          user_id: string;
+          avatar_frame_gift_id: string;
+          version: number;
+        }>("SELECT * FROM user_appearance_selections");
+        const { rows: appearanceSlots } = await db.query(
+          "SELECT * FROM account_appearance_slots ORDER BY kind",
+        );
+        expect(appearanceSlots, path).toEqual(
+          legacyChoices.flatMap((legacy) => [
+            {
+              user_id: legacy.user_id,
+              kind: "avatar_frame",
+              gift_id: legacy.avatar_frame_gift_id,
+              version: legacy.version,
+            },
+            {
+              user_id: legacy.user_id,
+              kind: "comment_decoration",
+              gift_id: null,
+              version: legacy.version,
+            },
+          ]),
+        );
         const { rows: colors } = await db.query(
           "SELECT accent_color FROM gift_designs WHERE accent_color IS NOT NULL",
         );

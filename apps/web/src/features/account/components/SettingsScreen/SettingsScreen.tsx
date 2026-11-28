@@ -7,7 +7,8 @@ import {
   Sparkles,
   UserRound,
 } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useSearchParams } from "next/navigation";
+import { Suspense, useEffect, useState } from "react";
 
 import { AppearanceSettings } from "@/features/account/components/AppearanceSettings/AppearanceSettings";
 import { AvatarPicker } from "@/features/account/components/AvatarPicker/AvatarPicker";
@@ -34,49 +35,49 @@ const sectionLinks = [
   },
 ] as const;
 
-export function SettingsScreen() {
-  const [activeSection, setActiveSection] = useState<string>("account");
+type SettingsSection = (typeof sectionLinks)[number]["id"];
 
+function SettingsSectionNavigation({
+  select,
+}: Readonly<{ select: (section: SettingsSection) => void }>) {
+  const querySection = useSearchParams().get("section");
   useEffect(() => {
-    if (typeof window === "undefined") return;
+    const followLocation = () => {
+      const requested = window.location.hash.slice(1) || querySection;
+      const canonical =
+        requested === "avatar-frames"
+          ? "avatar-frame"
+          : requested === "comment-decorations"
+            ? "comment-decoration"
+            : requested;
+      const target = sectionLinks.find(({ id }) => id === canonical)?.id;
+      select(target ?? "account");
+      if (target)
+        document
+          .getElementById(target)
+          ?.scrollIntoView({ behavior: "smooth", block: "start" });
+    };
+    followLocation();
+    window.addEventListener("hashchange", followLocation);
+    return () => {
+      window.removeEventListener("hashchange", followLocation);
+    };
+  }, [querySection, select]);
+  return null;
+}
 
-    // Check query params for section deep linking (e.g. from workspace notifications)
-    const params = new URLSearchParams(window.location.search);
-    const querySection = params.get("section");
-
-    let targetId: string | null = null;
-    if (querySection === "avatar-frames" || querySection === "avatar-frame") {
-      targetId = "avatar-frame";
-    } else if (
-      querySection === "comment-decorations" ||
-      querySection === "comment-decoration"
-    ) {
-      targetId = "comment-decoration";
-    } else if (querySection === "security") {
-      targetId = "security";
-    } else if (querySection === "account") {
-      targetId = "account";
-    } else if (window.location.hash) {
-      targetId = window.location.hash.replace("#", "");
-    }
-
-    if (targetId) {
-      const element = document.getElementById(targetId);
-      if (element) {
-        element.scrollIntoView({ behavior: "smooth", block: "start" });
-      }
-      const tid = targetId;
-      setTimeout(() => {
-        setActiveSection(tid);
-      }, 0);
-    }
-  }, []);
+export function SettingsScreen() {
+  const [activeSection, setActiveSection] =
+    useState<SettingsSection>("account");
 
   return (
     <main
       className={`workspace-main ${styles["main"] ?? ""}`}
       id="main-content"
     >
+      <Suspense fallback={null}>
+        <SettingsSectionNavigation select={setActiveSection} />
+      </Suspense>
       <header className={styles["hero"]} aria-labelledby="settings-hero-title">
         <div className={styles["heroContent"]}>
           <div className={styles["heroText"]}>
@@ -115,6 +116,7 @@ export function SettingsScreen() {
             href={href}
             key={href}
             className={activeSection === id ? styles["activeNavLink"] : ""}
+            aria-current={activeSection === id ? "location" : undefined}
             onClick={() => {
               setActiveSection(id);
             }}

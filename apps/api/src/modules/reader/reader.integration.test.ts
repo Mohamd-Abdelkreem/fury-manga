@@ -57,7 +57,7 @@ const publications = new PublicationManagementService(database, {
 
 const resetReaderFixture = async (): Promise<void> => {
   await database.$executeRawUnsafe(
-    "TRUNCATE admin_user_notes, user_status_events, support_submissions, community_command_receipts, community_moderation_events, community_comment_reports, community_comment_likes, community_comments, media_reference_events, media_references, upload_attempts, gift_bulk_targets, gift_bulk_operations, starter_gift_receipts, gift_grant_commands, gift_grants, user_appearance_selections, gift_designs, media_assets, publication_events, chapter_pages, chapters, work_tags, work_categories, categories, bookmarks, work_ratings, reading_progress, chapter_opens, works, refresh_tokens, notifications, users",
+    "TRUNCATE admin_user_notes, user_status_events, support_submissions, community_command_receipts, community_moderation_events, community_comment_reports, community_comment_likes, community_comments, media_reference_events, media_references, upload_attempts, gift_bulk_targets, gift_bulk_operations, starter_gift_receipts, gift_grant_commands, gift_grants, user_appearance_selections, account_appearance_slots, account_avatar_bindings, gift_designs, media_assets, publication_events, chapter_pages, chapters, work_tags, work_categories, categories, bookmarks, work_ratings, reading_progress, chapter_opens, works, refresh_tokens, notifications, users",
   );
 };
 
@@ -257,7 +257,7 @@ describe("real HTTP reader boundary", () => {
       const reader = await createIdentity();
       const other = await createIdentity();
       const work = await createPublishedWork(admin.id);
-      await createPublishedChapter(work.id, admin.id, 1);
+      const chapter = await createPublishedChapter(work.id, admin.id, 1);
       const proxyApp = createExpressApp({
         database,
         logger: pino({ level: "silent" }),
@@ -266,14 +266,37 @@ describe("real HTTP reader boundary", () => {
       proxyApp.set("trust proxy", "loopback");
       const proxyServer = await listenOnTestLoopback(proxyApp);
       ownedServers.push(proxyServer);
-      const send = (token: string, source = "203.0.113.10") =>
+      const chapterPath = `/api/v1/reader/works/${work.slug}/chapters/1`;
+      const send = (token: string, source: string, body = {}) =>
         request(proxyServer)
-          [method](`/api/v1/reader/works/${work.slug}/chapters/1/${suffix}`)
+          [method](`${chapterPath}/${suffix}`)
           .set("X-Forwarded-For", source)
           .set("Authorization", "Bearer " + token)
           .set("Cookie", `${csrfConfig.cookieName}=reader-csrf`)
           .set(csrfConfig.headerName, "reader-csrf")
-          .send({});
+          .send(body);
+      const descriptor = await request(proxyServer)
+        .get(chapterPath)
+        .set("Authorization", "Bearer " + reader.token);
+      const { contentToken } = readerDescriptorSchema.parse(
+        successEnvelopeSchema.parse(descriptor.body).data,
+      );
+      const page = {
+        kind: "illustrated",
+        pageId: chapter.pageId,
+        assetId: chapter.assetId,
+      };
+      const validCommand =
+        suffix === "opens"
+          ? { visitId: randomUUID() }
+          : {
+              commandId: randomUUID(),
+              expectedVersion: 0,
+              contentToken,
+              position: { ...page, offset: 0.25 },
+              readingEdge: { ...page, fraction: 0.5 },
+              approximatePercentage: 50,
+            };
       for (let index = 0; index < limit; index++)
         expect(
           (
@@ -283,16 +306,23 @@ describe("real HTTP reader boundary", () => {
             )
           ).status,
         ).toBe(400);
-      const limited = await send(reader.token, "203.0.113.11");
+      const limited = await send(reader.token, "203.0.113.11", validCommand);
       expect(limited.status).toBe(429);
       expect(errorEnvelopeSchema.parse(limited.body).code).toBe(
         "RATE_LIMIT_EXCEEDED",
       );
-      expect(limited.headers["retry-after"]).toBeDefined();
+      expect(Number(limited.headers["retry-after"])).toBeGreaterThan(0);
       expect(limited.headers["cache-control"]).toBe("private, no-store");
-      expect((await send(other.token)).status).toBe(400);
       expect(await database.readingProgress.count()).toBe(0);
       expect(await database.chapterOpen.count()).toBe(0);
+      const otherResponse = await send(
+        other.token,
+        "203.0.113.11",
+        validCommand,
+      );
+      expect(otherResponse.status, otherResponse.text).toBe(
+        suffix === "opens" ? 201 : 200,
+      );
     },
   );
 

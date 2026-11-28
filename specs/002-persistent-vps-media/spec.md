@@ -201,8 +201,8 @@ An operator can restore media and its recorded identities as one coherent set af
 The current owner explicitly approves the existing numerical product limits below.
 This supersedes the former requirement to obtain a representative-artwork decision
 as a prerequisite to these limits (T002/T067, FR-005–006/SC-001 and readiness CHK016).
-No historical/generated-artwork review is claimed. Existing accepted review markers
-remain historical; this dated owner decision supplies the current numerical choice.
+No historical/generated-artwork review is claimed. The table records the limits
+approved on 2026-11-01. The current encoded limits are in the later decision below.
 
 | Class              | Encoded maximum | Width px | Height px | Additional constraint     |
 | ------------------ | --------------- | -------- | --------- | ------------------------- |
@@ -212,6 +212,13 @@ remain historical; this dated owner decision supplies the current numerical choi
 | user_avatar        | 4 MiB           | 128–4096 | 128–4096  | existing owner authority  |
 | avatar_frame       | 4 MiB           | 128–4096 | 128–4096  | PNG/WebP nonopaque pixels |
 | comment_decoration | 4 MiB           | 64–4096  | 64–4096   | PNG/WebP nonopaque pixels |
+
+The owner’s 2026-11-28 decision replaces the encoded-byte column above with
+16 MiB for Work covers and backgrounds, 24 MiB per illustrated Chapter page,
+4 MiB for the account avatar and 8 MiB each for avatar frames and comment
+decorations. These limits apply to source and canonical output bytes. The
+dimensions, ratios, format rules and decoded-resource budgets below still apply.
+See the [current media upload contract](contracts/media-http.md#upload).
 
 Source inspection of shared byte constants and image-validation.ts found no numerical
 discrepancy. The static decoded-pixel ceiling remains24 million. The old unconditional

@@ -1,3 +1,4 @@
+import { AccountIdentityArtwork } from "@/features/account/components/IdentityArtwork/IdentityArtwork";
 import { Compass, LogOut, X } from "lucide-react";
 import Link from "next/link";
 
@@ -73,7 +74,10 @@ export function WorkspaceSidebar({
         {/* User Identity Card */}
         <div className={styles["identityCard"]}>
           <div className={styles["avatarCircle"]} aria-hidden="true">
-            {fullName.slice(0, 1).toLocaleUpperCase("ar")}
+            <AccountIdentityArtwork
+              initials={fullName.slice(0, 1).toLocaleUpperCase("ar")}
+              size={44}
+            />
           </div>
           <div className={styles["identityInfo"]}>
             <div className={styles["userName"]}>{fullName}</div>

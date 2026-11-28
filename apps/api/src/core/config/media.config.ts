@@ -1,6 +1,8 @@
 import { accessSync, constants, lstatSync, statSync } from "node:fs";
 import { isAbsolute, join, parse, relative, resolve, sep } from "node:path";
 
+import { MAX_MEDIA_SOURCE_BYTES } from "@fury/contracts";
+
 import { getEnvVariable } from "./env.js";
 
 export type MediaConfig = Readonly<{
@@ -48,7 +50,7 @@ export const createMediaConfig = (
 
   return {
     root: resolvedRoot,
-    maxInputBytes: 12 * 1024 * 1024,
+    maxInputBytes: MAX_MEDIA_SOURCE_BYTES,
     maxDecodedPixels: 24_000_000,
   };
 };

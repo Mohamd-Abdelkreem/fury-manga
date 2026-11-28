@@ -71,6 +71,7 @@ export const startAdminBackend = async (currentTime?: () => Date) => {
       ?.slice("csrfToken=".length);
     if (csrf === undefined) throw new Error("Login did not send CSRF cookie.");
     return {
+      accessToken: tokens.accessToken,
       authorize: (test: request.Test) =>
         test.set("Authorization", `Bearer ${tokens.accessToken}`),
       write: (test: request.Test) =>
@@ -94,7 +95,17 @@ export const startAdminBackend = async (currentTime?: () => Date) => {
       await rm(root, { recursive: true, force: true });
     }
   };
-  return { database, http, server, createAccount, login, session, close, logs };
+  return {
+    database,
+    http,
+    server,
+    root,
+    createAccount,
+    login,
+    session,
+    close,
+    logs,
+  };
 };
 
 export const contactFields = {

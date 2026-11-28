@@ -1,12 +1,16 @@
 import { randomUUID } from "node:crypto";
 
 import {
+  COMMUNITY_DISCUSSION_PAGE_SIZE,
   publicDiscussionPageSchema,
   viewerDiscussionPageSchema,
 } from "@fury/contracts";
 import { createDatabaseClient, UserRole, UserStatus } from "@fury/database";
 import { afterAll, afterEach, expect, it } from "vitest";
 
+import { createGiftMediaFixture } from "../../test-support/gift-media.test-helper.js";
+import { AppearanceService } from "../appearance/appearance.service.js";
+import { AccountAvatarService } from "../users/account-avatar.service.js";
 import { prepareWorkForPublication } from "../../test-support/content-publication-fixture.test-helper.js";
 import {
   ChapterManagementService,
@@ -34,7 +38,7 @@ afterEach(async () => {
     TRUNCATE admin_user_notes, user_status_events, support_submissions, community_command_receipts, community_moderation_events, community_comment_reports,
       community_comment_likes, community_comments, media_reference_events, media_references,
       upload_attempts, gift_bulk_targets, gift_bulk_operations, starter_gift_receipts, gift_grant_commands, gift_grants,
-    user_appearance_selections, gift_designs, media_assets, publication_events, chapter_pages, chapters, work_tags,
+    user_appearance_selections, account_appearance_slots, account_avatar_bindings, gift_designs, media_assets, publication_events, chapter_pages, chapters, work_tags,
       work_categories, categories, bookmarks, work_ratings, reading_progress, chapter_opens,
       works, refresh_tokens, notifications, users
   `;
@@ -257,9 +261,11 @@ it("projects only the signed-in viewer's like, revision and active report", asyn
   expect(publicDiscussionPageSchema.parse(guest)).toEqual(guest);
   expect(Object.keys(guest.items[0] ?? {}).toSorted()).toEqual([
     "authorName",
+    "avatar",
     "body",
     "createdAt",
     "decoration",
+    "frame",
     "id",
     "likeCount",
   ]);
@@ -312,4 +318,109 @@ it("projects only the signed-in viewer's like, revision and active report", asyn
   await expect(
     reads.listViewerDiscussion(viewer.id, target, 1),
   ).rejects.toMatchObject({ statusCode: 401 });
+});
+
+it("projects repeated authors consistently on full Work and Chapter pages while keeping viewer state private", async () => {
+  const fixture = await createGiftMediaFixture();
+  const observedQueries: string[] = [];
+  const observation = createDatabaseClient(databaseUrl, ({ query }) =>
+    observedQueries.push(query),
+  );
+  const measuredReads = new CommunityReadService(observation);
+  try {
+    const work = await publishWork("TEXT_STORY");
+    const chapter = await publishChapter(work, 1);
+    const admin = await createUser("Artwork admin", UserRole.ADMIN);
+    const author = await createUser("Decorated author");
+    const guestAuthor = await createUser("Default author");
+    const { design } = await fixture.createDesign(admin.id, "avatar_frame");
+    await fixture.grants.issue(admin.id, {
+      giftId: design.id,
+      userId: author.id,
+    });
+    await new AppearanceService(database).setSelection(author.id, {
+      kind: "avatar_frame",
+      designId: design.id,
+      expectedVersion: 0,
+    });
+    const avatar = await fixture.upload(author.id, "user_avatar");
+    await new AccountAvatarService(database).set(author.id, {
+      assetId: avatar.id,
+      expectedVersion: 0,
+    });
+    for (const target of [
+      { kind: "work", workSlug: work.slug },
+      { kind: "chapter", workSlug: work.slug, chapterId: chapter.id },
+    ] as const) {
+      const targetColumns =
+        target.kind === "work"
+          ? { workId: work.id }
+          : { chapterId: chapter.id };
+      const decoratedCount = COMMUNITY_DISCUSSION_PAGE_SIZE - 1;
+      await database.comment.create({
+        data: { ...targetColumns, authorId: author.id, body: "First comment" },
+      });
+      observedQueries.length = 0;
+      await measuredReads.listDiscussion(target, 1);
+      const oneAuthorQueries = observedQueries.filter((query) =>
+        /^SELECT\b/u.test(query.trimStart()),
+      ).length;
+      expect(oneAuthorQueries).toBeGreaterThan(0);
+      await database.comment.createMany({
+        data: [
+          ...Array.from({ length: decoratedCount - 1 }, (_, number) => ({
+            ...targetColumns,
+            authorId: author.id,
+            body: `Comment ${String(number)}`,
+          })),
+          {
+            ...targetColumns,
+            authorId: guestAuthor.id,
+            body: "Default appearance",
+          },
+        ],
+      });
+      observedQueries.length = 0;
+      const publicPage = publicDiscussionPageSchema.parse(
+        await measuredReads.listDiscussion(target, 1),
+      );
+      expect(
+        observedQueries.filter((query) => /^SELECT\b/u.test(query.trimStart())),
+      ).toHaveLength(oneAuthorQueries);
+      const viewerPage = viewerDiscussionPageSchema.parse(
+        await reads.listViewerDiscussion(author.id, target, 1),
+      );
+      const decorated = publicPage.items.filter(
+        ({ authorName }) => authorName === author.fullName,
+      );
+      expect(publicPage.pagination.total).toBe(COMMUNITY_DISCUSSION_PAGE_SIZE);
+      expect(decorated).toHaveLength(decoratedCount);
+      for (const comment of decorated) {
+        expect(comment.avatar?.path).toContain(comment.id);
+        expect(comment.frame).toMatchObject({
+          width: 104,
+          height: 104,
+          purpose: "display",
+        });
+        expect(comment).not.toHaveProperty("isOwn");
+        expect(
+          viewerPage.items.find(({ id }) => id === comment.id),
+        ).toMatchObject({
+          avatar: comment.avatar,
+          frame: comment.frame,
+          isOwn: true,
+          liked: false,
+          hasActiveReport: false,
+        });
+      }
+      expect(
+        publicPage.items.find(
+          ({ authorName }) => authorName === guestAuthor.fullName,
+        ),
+      ).toMatchObject({ avatar: null, frame: null, decoration: null });
+    }
+  } finally {
+    await observation.$disconnect();
+    await fixture.close();
+  }
 });

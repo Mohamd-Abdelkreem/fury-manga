@@ -227,19 +227,41 @@ describe("DashboardOverview bound to the personal library summary", () => {
 
     await waitFor(() => {
       expect(
-        screen.getByText("الإشعارات غير متاحة في هذه المساحة بعد."),
+        screen.getByText("إشعارات حسابك التي لم تقرأها بعد."),
       ).toBeInTheDocument();
     });
     expect(
       screen.getByText(
-        "الهدايا وإطارات الصورة وزخارف التعليقات غير متاحة في هذه المساحة بعد.",
+        "يمكنك إدارة إطارات الصور وزخارف التعليقات من إعدادات الحساب.",
       ),
     ).toBeInTheDocument();
     expect(
-      screen.getByText(
-        "متابعة القراءة وتقدم الفصول غير متاحة في هذه المساحة بعد.",
-      ),
+      screen.getByText("لا توجد قراءة يمكنك متابعتها حاليًا."),
     ).toBeInTheDocument();
+  });
+
+  it("renders persisted unread and owned gift counts in the existing cards", async () => {
+    signIn();
+    vi.spyOn(libraryApi, "getSummary").mockResolvedValue({
+      bookmarkCount: 0,
+      ratingCount: 0,
+      unreadNotificationCount: 3,
+      ownedGiftCount: 4,
+      savedWorks: [],
+    });
+    render(
+      <DashboardProvider>
+        <DashboardOverview />
+      </DashboardProvider>,
+    );
+    const unread = await screen.findByText("إشعارات غير مقروءة");
+    const gifts = screen.getByText("تصاميم وزخارف ممتلكة");
+    expect(unread.previousElementSibling).toHaveTextContent("٣");
+    expect(gifts.previousElementSibling).toHaveTextContent("٤");
+    expect(
+      screen.getByText("إطارات الصور وزخارف التعليقات الممنوحة لحسابك."),
+    ).toBeVisible();
+    expect(screen.getByText("إشعارات حسابك التي لم تقرأها بعد.")).toBeVisible();
   });
 
   it("shows the saved preview from the server", async () => {

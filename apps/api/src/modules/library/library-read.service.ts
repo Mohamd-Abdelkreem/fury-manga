@@ -1,7 +1,7 @@
 import type {
   LibraryEntry,
   LibraryListData,
-  LibrarySummaryData,
+  LibraryDashboardSummaryData,
   PersonalWorkState,
   PublicWorkRatingData,
 } from "@fury/contracts";
@@ -44,6 +44,9 @@ import type {
   LibraryResumeProvider,
   LibrarySelection,
 } from "./library.types.js";
+
+import { countOwnedAppearanceDesigns } from "../appearance/appearance.queries.js";
+import { countUnreadNotifications } from "../notifications/notification.queries.js";
 
 export class LibraryReadService {
   constructor(
@@ -173,11 +176,7 @@ export class LibraryReadService {
     return { ...data, items };
   }
 
-  /**
-   * Summarises the caller's own saved and rated relations in one snapshot. It reports
-   * only what P06 owns, so a later capability is absent rather than a fabricated zero.
-   */
-  async getSummary(userId: string): Promise<LibrarySummaryData> {
+  async getSummary(userId: string): Promise<LibraryDashboardSummaryData> {
     const summary = await this.database.$transaction(
       async (transaction) => {
         await this.assertCurrentOwner(transaction, userId);
@@ -191,7 +190,21 @@ export class LibraryReadService {
           LIBRARY_SUMMARY_PREVIEW_LIMIT,
         );
         const savedWorks = await this.loadEntries(transaction, rows);
-        return { bookmarkCount, ratingCount, savedWorks };
+        const ownedGiftCount = await countOwnedAppearanceDesigns(
+          transaction,
+          userId,
+        );
+        const unreadNotificationCount = await countUnreadNotifications(
+          transaction,
+          userId,
+        );
+        return {
+          bookmarkCount,
+          ratingCount,
+          savedWorks,
+          ownedGiftCount,
+          unreadNotificationCount,
+        };
       },
       { isolationLevel: Prisma.TransactionIsolationLevel.RepeatableRead },
     );
