@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
+import React, { useState } from "react";
 import Link from "next/link";
 import type { Route } from "next";
 import {
@@ -15,119 +15,77 @@ import { Button, ButtonLink } from "@/components/ui/Button/Button";
 import { SearchBar } from "@/components/ui/SearchBar/SearchBar";
 import { SelectMenu } from "@/components/ui/SelectMenu/SelectMenu";
 import { cn } from "@/lib/utils";
-import { useAdminData } from "../../context/admin-context";
-import { useAdminPagination } from "../../hooks/use-admin-pagination";
-import type { AdminContactMessage } from "../../types/admin.types";
+import { supportListQuerySchema } from "@fury/contracts";
+import { ISSUE_TYPES } from "@/features/support/data/issueTypes";
+import { useAdminInbox } from "../../hooks/admin-support.hooks";
+import { useAdminSupportActions } from "../../hooks/use-admin-contact-actions";
+import {
+  presentSupportMessage,
+  supportAction,
+} from "../../model/admin-support";
+import { AdminNoticeBanner } from "../AdminNoticeBanner/AdminNoticeBanner";
+import type { AdminContactStatus } from "../../types/admin.types";
 import { ADMIN_CONTACT_STATUS_LABELS } from "../../types/admin.types";
 import { AdminPageHeader } from "../AdminPageHeader/AdminPageHeader";
 import { AdminPagination } from "../AdminPagination/AdminPagination";
 import styles from "./AdminContact.module.css";
 
-const CATEGORY_LABELS: Record<string, string> = {
-  translation_team: "طلب انضمام لفريق الترجمة",
-  inquiry: "استفسار عام",
-  complaint: "شكوى أو بلاغ",
-  partnership: "شراكة أو إعلان",
-  other: "أخرى",
-};
-
 const ITEMS_PER_PAGE = 8;
+const categoryLabels = Object.fromEntries(
+  ISSUE_TYPES.map(({ value, label }) => [value, label]),
+);
 
 export function AdminContact() {
-  const { contactMessages, updateContactStatus } = useAdminData();
-
   const [searchQuery, setSearchQuery] = useState("");
-  const [statusFilter, setStatusFilter] = useState<string>("all");
-  const [senderFilter, setSenderFilter] = useState<string>("all");
-  const [categoryFilter, setCategoryFilter] = useState<string>("all");
+  const [statusFilter, setStatusFilter] = useState("all");
+  const [senderFilter, setSenderFilter] = useState("all");
+  const [categoryFilter, setCategoryFilter] = useState("all");
+  const [currentPage, setCurrentPage] = useState(1);
+  const [failure, setFailure] = useState(false);
+  const { status, sender, issueType } = supportListQuerySchema.shape;
+  const list = useAdminInbox({
+    page: currentPage,
+    limit: ITEMS_PER_PAGE,
+    search: searchQuery.trim().slice(0, 100) || undefined,
+    status: status.safeParse(statusFilter).data,
+    sender: sender.safeParse(senderFilter).data,
+    kind: categoryFilter === "contact" ? "contact" : undefined,
+    issueType: issueType.safeParse(categoryFilter).data,
+  });
+  const actions = useAdminSupportActions();
+  const paginatedMessages = list.data?.items.map(presentSupportMessage) ?? [];
+  const metrics = list.data?.counts;
+  const totalPages = list.data?.pagination.totalPages ?? 0;
+  if (list.data !== undefined && currentPage > Math.max(totalPages, 1))
+    setCurrentPage(Math.max(totalPages, 1));
 
-  // Dynamic categories
-  const categories = useMemo(() => {
-    const set = new Set<string>();
-    for (const m of contactMessages) {
-      if (m.category) set.add(m.category);
+  async function changeStatus(
+    message: (typeof paginatedMessages)[number],
+    target: AdminContactStatus,
+  ) {
+    if (
+      actions.pending ||
+      message.status === target ||
+      message.status === "archived"
+    )
+      return;
+    setFailure(false);
+    try {
+      await actions.changeStatus(
+        message.id,
+        {
+          action: supportAction(message.status, target),
+          expectedVersion: message.version,
+        },
+        target,
+      );
+    } catch {
+      setFailure(true);
     }
-    return Array.from(set);
-  }, [contactMessages]);
-
-  // Filtered messages
-  const filteredMessages = useMemo(() => {
-    return contactMessages.filter((m) => {
-      // Search
-      if (searchQuery.trim()) {
-        const q = searchQuery.toLowerCase().trim();
-        const matchesSender = m.name.toLowerCase().includes(q);
-        const matchesEmail = m.email.toLowerCase().includes(q);
-        const matchesSubject = m.subject.toLowerCase().includes(q);
-        const matchesMessage = m.message.toLowerCase().includes(q);
-        if (
-          !matchesSender &&
-          !matchesEmail &&
-          !matchesSubject &&
-          !matchesMessage
-        ) {
-          return false;
-        }
-      }
-
-      // Status
-      if (statusFilter !== "all" && m.status !== statusFilter) {
-        return false;
-      }
-
-      // Sender type
-      if (senderFilter !== "all" && m.senderType !== senderFilter) {
-        return false;
-      }
-
-      // Category
-      if (categoryFilter !== "all" && m.category !== categoryFilter) {
-        return false;
-      }
-
-      return true;
-    });
-  }, [
-    contactMessages,
-    searchQuery,
-    statusFilter,
-    senderFilter,
-    categoryFilter,
-  ]);
-
-  // Metrics
-  const {
-    currentPage,
-    totalPages,
-    pageItems: paginatedMessages,
-    setCurrentPage,
-  } = useAdminPagination(filteredMessages, ITEMS_PER_PAGE);
-
-  const metrics = useMemo(() => {
-    const unread = contactMessages.filter((m) => m.status === "unread").length;
-    const open = contactMessages.filter((m) => m.status === "open").length;
-    const resolved = contactMessages.filter(
-      (m) => m.status === "resolved",
-    ).length;
-    const archived = contactMessages.filter(
-      (m) => m.status === "archived",
-    ).length;
-    return { unread, open, resolved, archived };
-  }, [contactMessages]);
-
-  const handleToggleRead = (message: AdminContactMessage) => {
-    if (message.status === "unread") {
-      updateContactStatus(message.id, "open");
-    } else {
-      updateContactStatus(message.id, "unread");
-    }
-  };
-
-  const handleArchive = (messageId: string) => {
-    updateContactStatus(messageId, "archived");
-  };
+  }
 
   const handleResetFilters = () => {
+    setCurrentPage(1);
     setSearchQuery("");
     setStatusFilter("all");
     setSenderFilter("all");
@@ -142,6 +100,26 @@ export function AdminContact() {
 
   return (
     <div className={styles["container"]}>
+      {failure ? (
+        <AdminNoticeBanner
+          title="تعذر تحديث الرسالة"
+          description="راجع حالة الرسالة ثم أعد المحاولة."
+          onDismiss={() => {
+            setFailure(false);
+          }}
+        />
+      ) : null}
+      {list.isError ? (
+        <AdminNoticeBanner
+          title="تعذر تحميل الرسائل"
+          description="أعد المحاولة لعرض صندوق الرسائل."
+          actionLabel="إعادة المحاولة"
+          onAction={() => {
+            void list.refetch();
+          }}
+        />
+      ) : null}
+      {list.isPending ? <p role="status">جارٍ تحميل رسائل التواصل…</p> : null}
       <AdminPageHeader
         breadcrumbs={[
           { label: "لوحة الإدارة", href: "/admin/dashboard" },
@@ -167,7 +145,7 @@ export function AdminContact() {
               رسائل جديدة غير مقروءة
             </span>
             <span className={styles["metricValue"]}>
-              {metrics.unread.toLocaleString("ar-EG")}
+              {(metrics?.unread ?? "—").toLocaleString("ar-EG")}
             </span>
           </div>
         </div>
@@ -184,7 +162,7 @@ export function AdminContact() {
           <div className={styles["metricInfo"]}>
             <span className={styles["metricLabel"]}>قيد المتابعة</span>
             <span className={styles["metricValue"]}>
-              {metrics.open.toLocaleString("ar-EG")}
+              {(metrics?.open ?? "—").toLocaleString("ar-EG")}
             </span>
           </div>
         </div>
@@ -201,7 +179,7 @@ export function AdminContact() {
           <div className={styles["metricInfo"]}>
             <span className={styles["metricLabel"]}>تمت معالجتها</span>
             <span className={styles["metricValue"]}>
-              {metrics.resolved.toLocaleString("ar-EG")}
+              {(metrics?.resolved ?? "—").toLocaleString("ar-EG")}
             </span>
           </div>
         </div>
@@ -218,7 +196,7 @@ export function AdminContact() {
           <div className={styles["metricInfo"]}>
             <span className={styles["metricLabel"]}>رسائل مؤرشفة</span>
             <span className={styles["metricValue"]}>
-              {metrics.archived.toLocaleString("ar-EG")}
+              {(metrics?.archived ?? "—").toLocaleString("ar-EG")}
             </span>
           </div>
         </div>
@@ -232,6 +210,7 @@ export function AdminContact() {
           placeholder="بحث بالمرسل، البريد، العنوان أو المحتوى..."
           value={searchQuery}
           onChange={(e) => {
+            setCurrentPage(1);
             setSearchQuery(e.target.value);
           }}
           aria-label="بحث في رسائل التواصل"
@@ -241,6 +220,7 @@ export function AdminContact() {
           <SelectMenu
             value={statusFilter}
             onChange={(e) => {
+              setCurrentPage(1);
               setStatusFilter(e.target.value);
             }}
             aria-label="تصفية حسب الحالة"
@@ -255,6 +235,7 @@ export function AdminContact() {
           <SelectMenu
             value={senderFilter}
             onChange={(e) => {
+              setCurrentPage(1);
               setSenderFilter(e.target.value);
             }}
             aria-label="تصفية حسب نوع المرسل"
@@ -267,14 +248,16 @@ export function AdminContact() {
           <SelectMenu
             value={categoryFilter}
             onChange={(e) => {
+              setCurrentPage(1);
               setCategoryFilter(e.target.value);
             }}
             aria-label="تصفية حسب التصنيف"
           >
             <option value="all">جميع التصنيفات</option>
-            {categories.map((cat) => (
+            <option value="contact">رسائل التواصل</option>
+            {ISSUE_TYPES.map(({ value: cat }) => (
               <option key={cat} value={cat}>
-                {CATEGORY_LABELS[cat] ?? cat}
+                {categoryLabels[cat] ?? cat}
               </option>
             ))}
           </SelectMenu>
@@ -294,7 +277,7 @@ export function AdminContact() {
 
       {/* Table Card */}
       <div className={styles["tableCard"]}>
-        {filteredMessages.length === 0 ? (
+        {list.isSuccess && paginatedMessages.length === 0 ? (
           <div className={styles["emptyState"]}>
             <Inbox className={styles["emptyIcon"]} />
             <div className={styles["emptyTitle"]}>صندوق الرسائل فارغ</div>
@@ -360,9 +343,8 @@ export function AdminContact() {
                         {/* Category */}
                         <td className={styles["td"]}>
                           <span className={styles["categoryBadge"]}>
-                            {CATEGORY_LABELS[msg.category ?? "other"] ??
-                              msg.category ??
-                              "أخرى"}
+                            {categoryLabels[msg.category ?? ""] ??
+                              "رسالة تواصل"}
                           </span>
                         </td>
 
@@ -429,8 +411,14 @@ export function AdminContact() {
                             <Button
                               variant="secondary"
                               size="iconSm"
+                              disabled={
+                                actions.pending || msg.status === "archived"
+                              }
                               onClick={() => {
-                                handleToggleRead(msg);
+                                void changeStatus(
+                                  msg,
+                                  msg.status === "unread" ? "open" : "unread",
+                                );
                               }}
                               title={
                                 isUnread ? "تعيين كمقروءة" : "تعيين كغير مقروءة"
@@ -448,7 +436,7 @@ export function AdminContact() {
                                 variant="secondary"
                                 size="iconSm"
                                 onClick={() => {
-                                  handleArchive(msg.id);
+                                  void changeStatus(msg, "archived");
                                 }}
                                 title="أرشفة الرسالة"
                               >
@@ -467,7 +455,7 @@ export function AdminContact() {
               <AdminPagination
                 currentPage={currentPage}
                 totalPages={totalPages}
-                totalItems={filteredMessages.length}
+                totalItems={list.data?.pagination.total ?? 0}
                 itemsPerPage={ITEMS_PER_PAGE}
                 onPageChange={setCurrentPage}
                 itemName={"رسالة"}

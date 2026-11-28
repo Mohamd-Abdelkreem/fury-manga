@@ -2,7 +2,7 @@
 
 import React, { useEffect, useState, type ReactNode } from "react";
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname } from "next/navigation";
 import type { Route } from "next";
 import {
   Award,
@@ -21,11 +21,18 @@ import {
   Users,
   X,
 } from "lucide-react";
+import { assignBrowserLocation } from "@/services/api/browser-location";
 import { Button } from "@/components/ui/Button/Button";
 import { cn } from "@/lib/utils";
+import { AdminUserListProvider } from "../../context/admin-user-list-context";
 import { useModerationQueue } from "@/features/community/hooks/moderation.hooks";
-import { INITIAL_ADMIN_REPORT_PREVIEW_COUNT } from "../../data/adminFixtures";
-import { useAdminData } from "../../context/admin-context";
+import { useLogout } from "@/features/auth/hooks/auth.hooks";
+import { useAdminOverview } from "../../hooks/admin-overview.hooks";
+import {
+  useAdminCacheBoundary,
+  useAdminSession,
+} from "../../hooks/admin-session.hooks";
+import { presentOverviewActivity } from "../../model/admin-overview";
 import { AdminNoticeBanner } from "../AdminNoticeBanner/AdminNoticeBanner";
 import styles from "./AdminLayout.module.css";
 
@@ -43,9 +50,26 @@ interface NavGroup {
 
 export function AdminLayout({ children }: { children: ReactNode }) {
   const pathname = usePathname();
-  const router = useRouter();
-  const { user, metrics, activities, contactMessages } = useAdminData();
+  const scope = useAdminCacheBoundary();
+  return scope === null ? null : (
+    <AdminUserListProvider key={scope}>
+      <AdminSessionLayout pathname={pathname}>{children}</AdminSessionLayout>
+    </AdminUserListProvider>
+  );
+}
 
+function AdminSessionLayout({
+  children,
+  pathname,
+}: {
+  children: ReactNode;
+  pathname: string;
+}) {
+  const { actor: user } = useAdminSession();
+  const overview = useAdminOverview();
+  const logout = useLogout();
+  const metrics = overview.data?.metrics;
+  const activities = overview.data?.activity.map(presentOverviewActivity) ?? [];
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [notifOpen, setNotifOpen] = useState(false);
 
@@ -71,11 +95,10 @@ export function AdminLayout({ children }: { children: ReactNode }) {
     };
   }, [sidebarOpen, notifOpen]);
 
-  const unreadContactCount = contactMessages.filter(
-    (m) => m.status === "unread",
-  ).length;
   const moderationPage =
     pathname === "/admin/comments" || pathname === "/admin/reports";
+  const unreadContactCount = metrics?.unreadMessages;
+  const openReports = metrics?.openReports;
 
   const navGroups: NavGroup[] = [
     {
@@ -120,9 +143,7 @@ export function AdminLayout({ children }: { children: ReactNode }) {
           label: "البلاغات",
           href: "/admin/reports",
           icon: ShieldAlert,
-          count: moderationPage
-            ? undefined
-            : INITIAL_ADMIN_REPORT_PREVIEW_COUNT,
+          count: openReports || undefined,
         },
       ],
     },
@@ -143,7 +164,7 @@ export function AdminLayout({ children }: { children: ReactNode }) {
           label: "رسائل التواصل",
           href: "/admin/contact",
           icon: Mail,
-          count: unreadContactCount > 0 ? unreadContactCount : undefined,
+          count: unreadContactCount || undefined,
         },
         {
           label: "إعدادات الإعلانات",
@@ -155,7 +176,12 @@ export function AdminLayout({ children }: { children: ReactNode }) {
   ];
 
   const handleLogout = () => {
-    router.push("/");
+    void logout.mutateAsync().then(
+      () => {
+        assignBrowserLocation("/");
+      },
+      () => undefined,
+    );
   };
 
   return (
@@ -246,17 +272,20 @@ export function AdminLayout({ children }: { children: ReactNode }) {
           <div className={styles["adminProfile"]}>
             <div className={styles["adminDetails"]}>
               <div className={styles["adminAvatar"]} aria-hidden="true">
-                {user.name.slice(0, 1)}
+                {user?.fullName.slice(0, 1)}
               </div>
               <div className={styles["adminInfo"]}>
-                <span className={styles["adminName"]}>{user.name}</span>
-                <span className={styles["adminRole"]}>{user.role}</span>
+                <span className={styles["adminName"]}>{user?.fullName}</span>
+                <span className={styles["adminRole"]}>
+                  {user === null ? "" : "مدير النظام والمحتوى"}
+                </span>
               </div>
             </div>
             <Button
               variant="ghost"
               size="iconSm"
               onClick={handleLogout}
+              disabled={logout.isPending}
               className={styles["logoutBtn"]}
               aria-label="تسجيل الخروج من لوحة الإدارة"
               title="تسجيل الخروج"
@@ -303,10 +332,10 @@ export function AdminLayout({ children }: { children: ReactNode }) {
               aria-haspopup="true"
             >
               <Bell size={18} aria-hidden="true" />
-              {metrics.openReports > 0 ? (
+              {openReports !== undefined && openReports > 0 ? (
                 <span
                   className={styles["unreadDot"]}
-                  aria-label={`${String(metrics.openReports)} بلاغات جديدة`}
+                  aria-label={`${String(openReports)} بلاغات جديدة`}
                 />
               ) : null}
             </Button>
@@ -336,7 +365,7 @@ export function AdminLayout({ children }: { children: ReactNode }) {
                     <div key={act.id} className={styles["notificationItem"]}>
                       <span className={styles["notifTitle"]}>{act.title}</span>
                       <span className={styles["notifTime"]}>
-                        {act.timestamp} — {act.actor}
+                        {act.timestamp}
                       </span>
                     </div>
                   ))}
@@ -350,12 +379,15 @@ export function AdminLayout({ children }: { children: ReactNode }) {
         <main className={styles["contentArea"]} id="main-admin-content">
           <AdminNoticeBanner
             variant="info"
-            title="بيانات الإدارة للمعاينة"
+            title={logout.isError ? "تعذر تسجيل الخروج" : "حالة أقسام الإدارة"}
             description={
-              moderationPage
-                ? "التعليقات والبلاغات في صفحات الإشراف متصلة بالخادم. بيانات المستخدمين والإعلانات والأقسام التجريبية الأخرى للمعاينة المحلية."
-                : "التصنيفات والأعمال والفصول متصلة بالخادم وتُحفظ. بيانات المستخدمين والإعلانات والأقسام الأخرى هنا للمعاينة المحلية فقط."
+              logout.isError
+                ? "أعد المحاولة لإنهاء الجلسة."
+                : "قسم الإعلانات للمعاينة المحلية فقط."
             }
+            {...(logout.isError
+              ? { actionLabel: "إعادة المحاولة", onAction: handleLogout }
+              : {})}
           />
           {children}
         </main>

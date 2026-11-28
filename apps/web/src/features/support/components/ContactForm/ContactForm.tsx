@@ -1,7 +1,12 @@
 "use client";
 
 import { useState, type SyntheticEvent } from "react";
+import type { z } from "zod";
 
+import { contactSubmissionInputSchema } from "@fury/contracts";
+import { supportApi } from "../../api/support.api";
+import { useSupportSubmission } from "../../hooks/use-support-submission";
+import { useAuthGeneration } from "@/features/auth/hooks/auth.session-generation";
 import { FeatureState } from "@/components/ui/FeatureState/FeatureState";
 import { useSession } from "@/features/auth/hooks/auth.hooks";
 import {
@@ -27,7 +32,7 @@ const EMPTY_VALUES: ContactValues = {
   message: "",
 };
 
-const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/u;
+const submissionFields = contactSubmissionInputSchema.omit({ attemptId: true });
 
 const validateContact = (values: ContactValues): ContactErrors => {
   const errors: ContactErrors = {};
@@ -39,7 +44,10 @@ const validateContact = (values: ContactValues): ContactErrors => {
   if (name.length < 2) errors.name = "اكتب اسمًا من حرفين على الأقل.";
   else if (name.length > 100) errors.name = "يجب ألا يتجاوز الاسم 100 حرف.";
 
-  if (!EMAIL_PATTERN.test(email))
+  if (
+    !submissionFields.shape.email.safeParse(email).success &&
+    email.length <= 320
+  )
     errors.email = "أدخل بريدًا إلكترونيًا صالحًا.";
   else if (email.length > 320)
     errors.email = "يجب ألا يتجاوز البريد الإلكتروني 320 حرفًا.";
@@ -60,7 +68,14 @@ const validateContact = (values: ContactValues): ContactErrors => {
 const describedBy = (id: string, error: string | undefined): string =>
   error === undefined ? `${id}-hint` : `${id}-hint ${id}-error`;
 
-export function ContactForm({
+export function ContactForm(
+  props: Readonly<{ viewState?: "loading" | "ready" | "error" }>,
+) {
+  const generation = useAuthGeneration();
+  return <ContactFormView key={generation.id} {...props} />;
+}
+
+function ContactFormView({
   viewState = "ready",
 }: Readonly<{ viewState?: "loading" | "ready" | "error" }>) {
   const user = useSession().data?.user ?? null;
@@ -71,7 +86,10 @@ export function ContactForm({
   }));
   const [errors, setErrors] = useState<ContactErrors>({});
   const [state, setState] = useState(viewState);
-  const [succeeded, setSucceeded] = useState(false);
+  const submission = useSupportSubmission<z.output<typeof submissionFields>>(
+    (input) => supportApi.contact(input),
+  );
+  const locked = submission.pending || submission.uncertain;
 
   const updateContactField = (
     field: ContactField,
@@ -94,7 +112,22 @@ export function ContactForm({
     setErrors(nextErrors);
     if (Object.keys(nextErrors).length > 0) return;
 
-    setSucceeded(true);
+    const parsed = submissionFields.safeParse(values);
+    if (!parsed.success) {
+      const fieldErrors: Partial<Record<keyof ContactValues, string>> = {};
+      for (const { path } of parsed.error.issues) {
+        const field = path[0];
+        if (
+          typeof field === "string" &&
+          Object.hasOwn(submissionFields.shape, field)
+        )
+          fieldErrors[field as keyof ContactValues] =
+            "راجع قيمة هذا الحقل قبل الإرسال.";
+      }
+      setErrors(fieldErrors);
+      return;
+    }
+    void submission.submit(parsed.data);
   };
 
   if (state === "loading") {
@@ -121,16 +154,16 @@ export function ContactForm({
     );
   }
 
-  if (succeeded) {
+  if (submission.accepted) {
     return (
       <SupportSuccess
-        title="معاينة محلية للطلب"
-        message="اكتمل التحقق من الحقول في هذه الصفحة فقط. لم يُرسل طلبك ولم يُحفظ."
+        title="تم استلام رسالتك"
+        message="وصلت رسالتك إلى صندوق رسائل التواصل."
         actionLabel="كتابة رسالة أخرى"
         onReset={() => {
           setValues(EMPTY_VALUES);
           setErrors({});
-          setSucceeded(false);
+          submission.reset();
         }}
       />
     );
@@ -150,6 +183,7 @@ export function ContactForm({
             name="name"
             autoComplete="name"
             maxLength={100}
+            disabled={locked}
             value={values.name}
             aria-invalid={errors.name === undefined ? undefined : true}
             aria-describedby={describedBy("contact-name", errors.name)}
@@ -174,6 +208,7 @@ export function ContactForm({
             dir="ltr"
             autoComplete="email"
             maxLength={320}
+            disabled={locked}
             value={values.email}
             aria-invalid={errors.email === undefined ? undefined : true}
             aria-describedby={describedBy("contact-email", errors.email)}
@@ -196,6 +231,7 @@ export function ContactForm({
               id="contact-subject"
               name="subject"
               maxLength={160}
+              disabled={locked}
               value={values.subject}
               aria-invalid={errors.subject === undefined ? undefined : true}
               aria-describedby={describedBy("contact-subject", errors.subject)}
@@ -220,6 +256,7 @@ export function ContactForm({
               id="contact-message"
               name="message"
               maxLength={3000}
+              disabled={locked}
               value={values.message}
               aria-invalid={errors.message === undefined ? undefined : true}
               aria-describedby={describedBy("contact-message", errors.message)}
@@ -234,8 +271,17 @@ export function ContactForm({
         </div>
       </div>
       <div className={styles["formActions"]}>
-        <button className="button" type="submit">
-          معاينة الطلب
+        {submission.uncertain ? (
+          <p role="alert">
+            لم يصل تأكيد الاستلام. أعد الإرسال للتحقق من المحاولة نفسها.
+          </p>
+        ) : submission.failure ? (
+          <p role="alert">
+            تعذر إرسال الطلب. راجع الحقول والاتصال ثم أعد المحاولة.
+          </p>
+        ) : null}
+        <button className="button" type="submit" disabled={submission.pending}>
+          إرسال الطلب
         </button>
       </div>
     </form>

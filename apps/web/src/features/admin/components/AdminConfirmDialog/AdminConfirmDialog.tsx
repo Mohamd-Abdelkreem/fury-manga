@@ -10,7 +10,11 @@ interface AdminConfirmDialogProps {
   confirmLabel?: string;
   cancelLabel?: string;
   busy?: boolean;
-  onConfirm: () => void;
+  cancelDisabled?: boolean;
+  confirmDisabled?: boolean;
+  initialFocusRef?: React.RefObject<HTMLElement | null>;
+  children?: React.ReactNode;
+  onConfirm?: () => void;
   onCancel: () => void;
 }
 
@@ -21,33 +25,51 @@ export function AdminConfirmDialog({
   confirmLabel = "تأكيد",
   cancelLabel = "إلغاء",
   busy = false,
+  cancelDisabled = false,
+  confirmDisabled = false,
+  initialFocusRef,
+  children,
   onConfirm,
   onCancel,
 }: AdminConfirmDialogProps) {
   const dialogRef = useRef<HTMLDivElement>(null);
   const confirmBtnRef = useRef<HTMLButtonElement>(null);
+  const cancelBtnRef = useRef<HTMLButtonElement>(null);
+  const canConfirm = onConfirm !== undefined;
+  const canCancel = !busy && !cancelDisabled;
 
   useEffect(() => {
     if (!isOpen) return;
 
     const opener = document.activeElement;
-    confirmBtnRef.current?.focus();
+    (
+      initialFocusRef?.current ??
+      (canConfirm ? confirmBtnRef : cancelBtnRef).current
+    )?.focus();
 
     return () => {
       if (opener instanceof HTMLElement && opener.isConnected) {
         opener.focus();
       }
     };
-  }, [isOpen]);
+  }, [canConfirm, initialFocusRef, isOpen]);
 
   useEffect(() => {
-    if (isOpen && busy) dialogRef.current?.focus();
-  }, [isOpen, busy]);
+    if (!isOpen) return;
+    if (busy) dialogRef.current?.focus();
+    else if (document.activeElement === dialogRef.current)
+      (
+        initialFocusRef?.current ??
+        (confirmBtnRef.current?.disabled === false
+          ? confirmBtnRef.current
+          : cancelBtnRef.current)
+      )?.focus();
+  }, [isOpen, busy, initialFocusRef]);
 
   const onDialogKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
     if (event.key === "Escape") {
       event.preventDefault();
-      if (!busy) onCancel();
+      if (canCancel) onCancel();
       return;
     }
     if (event.key !== "Tab") return;
@@ -56,13 +78,13 @@ export function AdminConfirmDialog({
       return;
     }
 
-    const buttons = dialogRef.current?.querySelectorAll<HTMLButtonElement>(
-      "button:not([disabled])",
+    const controls = dialogRef.current?.querySelectorAll<HTMLElement>(
+      "button:not(:disabled), input:not(:disabled), textarea:not(:disabled)",
     );
-    if (!buttons || buttons.length === 0) return;
+    if (!controls || controls.length === 0) return;
 
-    const first = buttons.item(0);
-    const last = buttons.item(buttons.length - 1);
+    const first = controls.item(0);
+    const last = controls.item(controls.length - 1);
     if (event.shiftKey && document.activeElement === first) {
       event.preventDefault();
       last.focus();
@@ -78,7 +100,7 @@ export function AdminConfirmDialog({
     <div
       className={styles["backdrop"]}
       onClick={(e) => {
-        if (!busy && e.target === e.currentTarget) {
+        if (canCancel && e.target === e.currentTarget) {
           onCancel();
         }
       }}
@@ -86,6 +108,7 @@ export function AdminConfirmDialog({
       <div
         ref={dialogRef}
         className={styles["dialog"]}
+        data-has-content={children === undefined ? undefined : true}
         onKeyDown={onDialogKeyDown}
         role="dialog"
         aria-modal="true"
@@ -107,14 +130,16 @@ export function AdminConfirmDialog({
           </div>
         </div>
 
+        {children}
         {busy ? <p role="status">جارٍ تأكيد الطلب…</p> : null}
 
         <div className={styles["footer"]}>
           <Button
             variant="secondary"
             size="md"
+            ref={cancelBtnRef}
             onClick={onCancel}
-            disabled={busy}
+            disabled={!canCancel}
           >
             {cancelLabel}
           </Button>
@@ -123,7 +148,7 @@ export function AdminConfirmDialog({
             variant="dangerSolid"
             size="md"
             onClick={onConfirm}
-            disabled={busy}
+            disabled={busy || !canConfirm || confirmDisabled}
           >
             {confirmLabel}
           </Button>

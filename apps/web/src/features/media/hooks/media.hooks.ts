@@ -212,6 +212,8 @@ const useMediaCandidate = (
   candidateScope: "admin" | "owner",
 ) => {
   const upload = useMediaUpload(mediaClass, actorId);
+  const isGiftCandidate =
+    mediaClass === "avatar_frame" || mediaClass === "comment_decoration";
   const queryClient = useQueryClient();
   const [state, setState] = useState<CandidateState>(initialCandidate);
   const current = useRef<{
@@ -336,6 +338,11 @@ const useMediaCandidate = (
         staleTime: 30_000,
       });
       if (generation !== current.current.generation) return false;
+      if (
+        isGiftCandidate &&
+        (asset.id !== assetId || asset.mediaClass !== mediaClass)
+      )
+        throw new SafeMediaError("MEDIA_UNAVAILABLE", 409, "");
       await accept(asset.id, generation, controller);
       return true;
     } catch (error) {
@@ -359,6 +366,11 @@ const useMediaCandidate = (
     try {
       const attempt = await mediaApi.getAttempt(attemptId, controller.signal);
       if (generation !== current.current.generation) return;
+      if (
+        isGiftCandidate &&
+        (attempt.id !== attemptId || attempt.mediaClass !== mediaClass)
+      )
+        throw new SafeMediaError("MEDIA_UNAVAILABLE", 409, "");
       if (attempt.state === "accepted" && attempt.assetId !== null) {
         await accept(attempt.assetId, generation, controller);
       } else if (attempt.state === "pending") {
@@ -426,6 +438,8 @@ const useMediaCandidate = (
       });
       if (generation !== current.current.generation) return;
       current.current.controller = null;
+      if (isGiftCandidate && asset.mediaClass !== mediaClass)
+        throw new SafeMediaError("MEDIA_UNAVAILABLE", 409, "");
       await accept(asset.id, generation);
     } catch (error) {
       if (generation !== current.current.generation) return;

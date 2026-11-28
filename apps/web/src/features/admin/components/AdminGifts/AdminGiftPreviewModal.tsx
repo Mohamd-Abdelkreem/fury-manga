@@ -4,14 +4,16 @@ import React, { useState } from "react";
 import Image from "next/image";
 import { Sparkles, X } from "lucide-react";
 import { Button } from "@/components/ui/Button/Button";
-import type { AdminGiftDesign } from "../../types/admin.types";
+import type { GiftDesignDto } from "@fury/contracts";
+import { markerColor } from "../../model/admin-gifts";
+import { GiftArtwork } from "./GiftArtwork";
 import { useAdminDialogFocus } from "../../hooks/use-admin-dialog-focus";
 import styles from "./AdminGifts.module.css";
 
 interface AdminGiftPreviewModalProps {
   isOpen: boolean;
   onClose: () => void;
-  gift?: AdminGiftDesign | undefined;
+  gift?: GiftDesignDto | undefined;
 }
 
 const SAMPLE_AVATARS = [
@@ -119,8 +121,8 @@ export function AdminGiftPreviewModal({
                     borderRadius: "9999px",
                     position: "relative",
                     padding: "6px",
-                    border: `3px solid ${gift.accentColor}`,
-                    boxShadow: `0 0 24px ${gift.ringColor || "rgba(255,71,71,0.3)"}`,
+                    border: `3px solid ${markerColor(gift)}`,
+                    boxShadow: `0 0 24px ${markerColor(gift)}4d`,
                     background: "#161616",
                   }}
                 >
@@ -142,6 +144,7 @@ export function AdminGiftPreviewModal({
                       unoptimized
                     />
                   </div>
+                  <GiftArtwork gift={gift} purpose="display" />
                 </div>
 
                 <div style={{ textAlign: "center" }}>
@@ -158,7 +161,7 @@ export function AdminGiftPreviewModal({
                   <span
                     style={{
                       fontSize: "0.75rem",
-                      color: gift.accentColor,
+                      color: markerColor(gift),
                       fontWeight: 700,
                     }}
                   >
@@ -201,7 +204,7 @@ export function AdminGiftPreviewModal({
                         position: "relative",
                         border:
                           selectedAvatar === url
-                            ? `2px solid ${gift.accentColor}`
+                            ? `2px solid ${markerColor(gift)}`
                             : "2px solid rgba(255,255,255,0.1)",
                         cursor: "pointer",
                         padding: 0,
@@ -244,7 +247,8 @@ export function AdminGiftPreviewModal({
               <div
                 style={{
                   background: "#161616",
-                  borderRight: `4px solid ${gift.accentColor}`,
+                  position: "relative",
+                  borderRight: `4px solid ${markerColor(gift)}`,
                   borderTop: "1px solid rgba(255,255,255,0.06)",
                   borderLeft: "1px solid rgba(255,255,255,0.06)",
                   borderBottom: "1px solid rgba(255,255,255,0.06)",
@@ -253,7 +257,7 @@ export function AdminGiftPreviewModal({
                   display: "flex",
                   flexDirection: "column",
                   gap: "0.75rem",
-                  boxShadow: `0 4px 16px rgba(0,0,0,0.4), inset 0 0 12px ${gift.accentColor}10`,
+                  boxShadow: `0 4px 16px rgba(0,0,0,0.4), inset 0 0 12px ${markerColor(gift)}10`,
                 }}
               >
                 <div
@@ -315,10 +319,10 @@ export function AdminGiftPreviewModal({
                       fontSize: "0.7rem",
                       padding: "0.2rem 0.5rem",
                       borderRadius: "0.25rem",
-                      background: `${gift.accentColor}20`,
-                      color: gift.accentColor,
+                      background: `${markerColor(gift)}20`,
+                      color: markerColor(gift),
                       fontWeight: 750,
-                      border: `1px solid ${gift.accentColor}40`,
+                      border: `1px solid ${markerColor(gift)}40`,
                     }}
                   >
                     {gift.name}
@@ -337,6 +341,7 @@ export function AdminGiftPreviewModal({
                   واختيار الخطوط في المشاهد القتالية يضفي حماساً كبيراً. بانتظار
                   الفصل القادم بشوق!
                 </p>
+                <GiftArtwork gift={gift} purpose="display" />
               </div>
             </div>
           )}

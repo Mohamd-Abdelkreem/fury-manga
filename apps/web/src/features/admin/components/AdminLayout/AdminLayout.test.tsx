@@ -1,153 +1,134 @@
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from "@testing-library/react";
+import { afterEach, expect, it, vi } from "vitest";
 import { AUTH_SESSION_QUERY_KEY } from "@/features/auth/hooks/auth.hooks";
-import { fireEvent, render, screen } from "@testing-library/react";
-import type { ReactNode } from "react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
-import { AdminDataProvider } from "../../context/admin-context";
+import { rotateAuthGeneration } from "@/features/auth/hooks/auth.session-generation";
+import {
+  admin,
+  adminHarness,
+  overview,
+  mockAdminTransport,
+  restoreAdminAdapter,
+  wire,
+} from "../../test/admin-transport";
 import { AdminLayout } from "./AdminLayout";
 
-let currentPath = "/admin/dashboard";
-
-vi.mock("next/link", () => ({
-  default: ({
-    children,
-    href,
-    ...props
-  }: {
-    children: ReactNode;
-    href: string;
-    [key: string]: unknown;
-  }) => (
-    <a href={href} {...props}>
-      {children}
-    </a>
-  ),
-}));
-
 vi.mock("next/navigation", () => ({
-  usePathname: () => currentPath,
-  useRouter: () => ({ push: vi.fn() }),
+  usePathname: () => "/admin/dashboard",
+  useRouter: () => ({ replace: vi.fn() }),
 }));
 
-describe("AdminLayout Component", () => {
-  beforeEach(() => {
-    currentPath = "/admin/dashboard";
-  });
+afterEach(restoreAdminAdapter);
 
-  it("renders the FURY brand and navigation groups with correct active state", () => {
-    render(
-      <AdminDataProvider>
-        <AdminLayout>
-          <div>محتوى تجريبي</div>
-        </AdminLayout>
-      </AdminDataProvider>,
-    );
-
-    // Verify Brand
-    expect(screen.getByText("URY")).toBeInTheDocument();
-    expect(screen.getByText("لوحة الإدارة")).toBeInTheDocument();
-
-    // Verify Main nav items
-    const dashboardLink = screen.getByRole("link", { name: /لوحة التحكم/ });
-    expect(dashboardLink).toBeInTheDocument();
-    expect(dashboardLink).toHaveAttribute("aria-current", "page");
-
-    // Verify other nav items exist
-    expect(screen.getByRole("link", { name: /الأعمال/ })).toBeInTheDocument();
-    expect(
-      screen.getByRole("link", { name: /المستخدمون/ }),
-    ).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: /البلاغات/ })).toHaveTextContent(
-      "٣",
-    );
-    expect(
-      screen.getByRole("link", { name: /رسائل التواصل/ }),
-    ).toBeInTheDocument();
-
-    // Verify public site link
-    expect(
-      screen.getByRole("link", { name: /زيارة الموقع العام/ }),
-    ).toHaveAttribute("href", "/");
-
-    // Verify content rendered
-    expect(screen.getByText("محتوى تجريبي")).toBeInTheDocument();
-  });
-
-  it("uses the unavailable live count and scoped notice on moderation routes", () => {
-    currentPath = "/admin/comments";
-    const client = new QueryClient({
-      defaultOptions: { queries: { retry: false } },
+it("shows authenticated identity and confirmed sidebar counts while retaining keyboard controls", async () => {
+  const { wrapper } = adminHarness();
+  mockAdminTransport((config) => {
+    const data = overview();
+    return wire(config, {
+      ...data,
+      metrics: { ...data.metrics, openReports: 3, unreadMessages: 2 },
     });
-    client.setQueryData(AUTH_SESSION_QUERY_KEY, null);
-    render(
-      <QueryClientProvider client={client}>
-        <AdminDataProvider>
-          <AdminLayout>
-            <div>محتوى</div>
-          </AdminLayout>
-        </AdminDataProvider>
-      </QueryClientProvider>,
-    );
-    expect(screen.getByLabelText("عدد البلاغات غير متاح")).toHaveTextContent(
-      "—",
-    );
-    expect(
-      screen.getByText(/التعليقات والبلاغات في صفحات الإشراف متصلة بالخادم/),
-    ).toBeInTheDocument();
   });
-
-  it("toggles the mobile sidebar menu and closes on Escape", () => {
-    render(
-      <AdminDataProvider>
-        <AdminLayout>
-          <div>محتوى</div>
-        </AdminLayout>
-      </AdminDataProvider>,
-    );
-
-    const toggleBtn = screen.getByRole("button", { name: "فتح القائمة" });
-    expect(toggleBtn).toHaveAttribute("aria-expanded", "false");
-
-    // Open sidebar
-    fireEvent.click(toggleBtn);
-    expect(toggleBtn).toHaveAttribute("aria-expanded", "true");
-
-    // Close on Escape
-    fireEvent.keyDown(window, { key: "Escape" });
-    expect(toggleBtn).toHaveAttribute("aria-expanded", "false");
+  render(
+    <AdminLayout>
+      <p>محتوى</p>
+    </AdminLayout>,
+    { wrapper },
+  );
+  expect(screen.getByText(admin.user.fullName)).toBeInTheDocument();
+  expect(screen.getByRole("link", { name: "لوحة التحكم" })).toHaveAttribute(
+    "aria-current",
+    "page",
+  );
+  await waitFor(() =>
+    expect(screen.getByRole("link", { name: /^البلاغات/ })).toHaveTextContent(
+      "٣",
+    ),
+  );
+  expect(
+    screen.getByRole("link", { name: /^رسائل التواصل/ }),
+  ).toHaveTextContent("٢");
+  expect(screen.getByRole("link", { name: "الأعمال" })).toHaveAttribute(
+    "href",
+    "/admin/works",
+  );
+  const menu = screen.getByRole("button", { name: "فتح القائمة" });
+  fireEvent.click(menu);
+  expect(menu).toHaveAttribute("aria-expanded", "true");
+  fireEvent.keyDown(window, { key: "Escape" });
+  expect(menu).toHaveAttribute("aria-expanded", "false");
+  const notifications = screen.getByRole("button", {
+    name: /الإشعارات الإدارية/,
   });
+  fireEvent.click(notifications);
+  expect(
+    screen.getByRole("region", { name: "قائمة الإشعارات" }),
+  ).toBeInTheDocument();
+  fireEvent.keyDown(window, { key: "Escape" });
+  expect(
+    screen.queryByRole("region", { name: "قائمة الإشعارات" }),
+  ).not.toBeInTheDocument();
+});
 
-  it("opens and closes notifications popover on toggle and Escape", () => {
-    render(
-      <AdminDataProvider>
-        <AdminLayout>
-          <div>محتوى</div>
-        </AdminLayout>
-      </AdminDataProvider>,
+it("drops the previous admin's overview immediately on a same-browser account switch", async () => {
+  const { wrapper, client } = adminHarness();
+  const firstOverview = overview();
+  const next = {
+    ...admin,
+    user: {
+      ...admin.user,
+      id: "79f3a761-39e2-4716-8f19-5fa371893d1e",
+      fullName: "Second Admin",
+    },
+  };
+  let calls = 0;
+  mockAdminTransport((config) => {
+    calls++;
+    return wire(
+      config,
+      calls === 1
+        ? {
+            ...firstOverview,
+            metrics: { ...firstOverview.metrics, openReports: 7 },
+          }
+        : {
+            ...overview(next.user.fullName),
+            actor: {
+              ...firstOverview.actor,
+              id: next.user.id,
+              name: next.user.fullName,
+            },
+          },
     );
-
-    const notifBtn = screen.getByRole("button", { name: "الإشعارات الإدارية" });
-    expect(notifBtn).toHaveAttribute("aria-expanded", "false");
-
-    // Click to open popover
-    fireEvent.click(notifBtn);
-    expect(notifBtn).toHaveAttribute("aria-expanded", "true");
-    expect(screen.getByText("التنبيهات الإدارية")).toBeInTheDocument();
-
-    // Escape closes popover
-    fireEvent.keyDown(window, { key: "Escape" });
-    expect(screen.queryByText("التنبيهات الإدارية")).not.toBeInTheDocument();
   });
-
-  it("keeps work navigation free of fixture totals", () => {
-    render(
-      <AdminDataProvider>
-        <AdminLayout>Content</AdminLayout>
-      </AdminDataProvider>,
-    );
-
-    const workLink = screen.getByRole("link", { name: "الأعمال" });
-    expect(workLink).toHaveAttribute("href", "/admin/works");
-    expect(workLink).not.toHaveTextContent(/[٠-٩0-9]/u);
+  render(
+    <AdminLayout>
+      <p>محتوى</p>
+    </AdminLayout>,
+    { wrapper },
+  );
+  await waitFor(() =>
+    expect(screen.getByRole("link", { name: /^البلاغات/ })).toHaveTextContent(
+      "٧",
+    ),
+  );
+  act(() => {
+    rotateAuthGeneration();
+    client.setQueryData(AUTH_SESSION_QUERY_KEY, next);
   });
+  expect(screen.getByText("Second Admin")).toBeInTheDocument();
+  expect(screen.queryByText("First Admin")).not.toBeInTheDocument();
+  expect(screen.getByRole("link", { name: /^البلاغات/ })).not.toHaveTextContent(
+    "٧",
+  );
+  expect(
+    client
+      .getQueriesData({ queryKey: ["admin-live"] })
+      .every(([key]) => String(key[1]).startsWith(next.user.id)),
+  ).toBe(true);
 });

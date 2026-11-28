@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import type { Route } from "next";
@@ -71,6 +71,17 @@ export function AdminChapterForm({ workId, chapterId }: AdminChapterFormProps) {
     pages?: string;
   }>({});
   const [previewOpen, setPreviewOpen] = useState(false);
+  const [activeBatchScope, setActiveBatchScope] = useState<string | null>(null);
+  const editorScope = `${work.actorId ?? ""}:${workId}:${chapterId ?? "new"}`;
+  const batchActive = activeBatchScope === editorScope;
+  const changeBatchActivity = useCallback(
+    (active: boolean) => {
+      setActiveBatchScope((current) =>
+        active ? editorScope : current === editorScope ? null : current,
+      );
+    },
+    [editorScope],
+  );
   const [loadedRevision, setLoadedRevision] = useState<{
     chapterId: string;
     version: number;
@@ -91,8 +102,14 @@ export function AdminChapterForm({ workId, chapterId }: AdminChapterFormProps) {
     previousRevision?.chapterId === detail.data.id &&
     previousRevision.actorId === work.actorId &&
     detail.data.version > previousRevision.version &&
-    (hasUnsavedChanges || save.isPending);
+    (hasUnsavedChanges || save.isPending || batchActive);
   const requiresComparison = needsReconcile || serverRevisionChanged;
+  const saveBlocked =
+    save.isPending ||
+    publication.isPending ||
+    batchActive ||
+    requiresComparison;
+  const publicationBlocked = saveBlocked || hasUnsavedChanges;
 
   useEffect(() => {
     activeActor.current = work.actorId;
@@ -112,7 +129,8 @@ export function AdminChapterForm({ workId, chapterId }: AdminChapterFormProps) {
       loadedRevision.actorId !== work.actorId ||
       (incoming.version > loadedRevision.version &&
         !hasUnsavedChanges &&
-        !save.isPending))
+        !save.isPending &&
+        !batchActive))
   ) {
     setLoadedRevision({
       chapterId: incoming.id,
@@ -142,14 +160,12 @@ export function AdminChapterForm({ workId, chapterId }: AdminChapterFormProps) {
 
   const handleSave = async () => {
     if (
-      save.isPending ||
-      publication.isPending ||
+      saveBlocked ||
       work.data === undefined ||
       work.denied ||
       detail.denied ||
       work.isError ||
       detail.isError ||
-      requiresComparison ||
       work.actorId === null ||
       activeActor.current !== work.actorId
     )
@@ -282,10 +298,7 @@ export function AdminChapterForm({ workId, chapterId }: AdminChapterFormProps) {
       detail.denied ||
       work.isError ||
       detail.isError ||
-      publication.isPending ||
-      save.isPending ||
-      hasUnsavedChanges ||
-      requiresComparison
+      publicationBlocked
     )
       return;
     setMessage("");
@@ -404,11 +417,7 @@ export function AdminChapterForm({ workId, chapterId }: AdminChapterFormProps) {
                     variant="secondary"
                     size="md"
                     disabled={
-                      publication.isPending ||
-                      save.isPending ||
-                      hasUnsavedChanges ||
-                      requiresComparison ||
-                      !detail.data?.readyForPublication
+                      publicationBlocked || !detail.data?.readyForPublication
                     }
                     onClick={() => {
                       setPublicationTarget("published");
@@ -420,12 +429,7 @@ export function AdminChapterForm({ workId, chapterId }: AdminChapterFormProps) {
                   <Button
                     variant="secondary"
                     size="md"
-                    disabled={
-                      publication.isPending ||
-                      save.isPending ||
-                      hasUnsavedChanges ||
-                      requiresComparison
-                    }
+                    disabled={publicationBlocked}
                     onClick={() => {
                       setPublicationTarget("draft");
                     }}
@@ -436,12 +440,7 @@ export function AdminChapterForm({ workId, chapterId }: AdminChapterFormProps) {
                   <Button
                     variant="subtle"
                     size="md"
-                    disabled={
-                      publication.isPending ||
-                      save.isPending ||
-                      hasUnsavedChanges ||
-                      requiresComparison
-                    }
+                    disabled={publicationBlocked}
                     onClick={() => {
                       setPublicationTarget("draft");
                     }}
@@ -453,12 +452,7 @@ export function AdminChapterForm({ workId, chapterId }: AdminChapterFormProps) {
                   <Button
                     variant="danger"
                     size="md"
-                    disabled={
-                      publication.isPending ||
-                      save.isPending ||
-                      hasUnsavedChanges ||
-                      requiresComparison
-                    }
+                    disabled={publicationBlocked}
                     onClick={() => {
                       setPublicationTarget("archived");
                     }}
@@ -480,9 +474,7 @@ export function AdminChapterForm({ workId, chapterId }: AdminChapterFormProps) {
             <Button
               variant="primary"
               size="md"
-              disabled={
-                save.isPending || publication.isPending || requiresComparison
-              }
+              disabled={saveBlocked}
               onClick={() => {
                 void handleSave();
               }}
@@ -545,7 +537,18 @@ export function AdminChapterForm({ workId, chapterId }: AdminChapterFormProps) {
           </section>
           {illustrated ? (
             <>
-              <IllustratedChapterEditor pages={pages} onChange={changePages} />
+              <IllustratedChapterEditor
+                key={editorScope}
+                pages={pages}
+                batchActive={batchActive}
+                onChange={changePages}
+                selectionDisabled={
+                  save.isPending ||
+                  publication.isPending ||
+                  publicationTarget !== null
+                }
+                onBatchActiveChange={changeBatchActivity}
+              />
               {fieldErrors.pages ? (
                 <p className={styles["errorText"]} role="alert">
                   {fieldErrors.pages}

@@ -142,7 +142,9 @@ describe("administrator media query identity", () => {
     "preserves %s candidate selection and progress for existing parent editors",
     async (mediaClass) => {
       let reportProgress: ((percent: number) => void) | undefined;
-      let finish: ((asset: { id: string }) => void) | undefined;
+      let finish:
+        | ((asset: { id: string; mediaClass: typeof mediaClass }) => void)
+        | undefined;
       mediaApiMock.upload.mockImplementation(
         (
           requestedClass: string,
@@ -178,7 +180,7 @@ describe("administrator media query identity", () => {
         progress: 60,
       });
       await act(async () => {
-        finish?.({ id: `asset-${mediaClass}` });
+        finish?.({ id: `asset-${mediaClass}`, mediaClass });
         await selection;
       });
       expect(result.current.state).toMatchObject({

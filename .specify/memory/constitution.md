@@ -1,4 +1,13 @@
 <!--
+Sync Impact Report (2026-11-28, Phase 1 account-management authorization)
+- Version 2.7.0 -> 2.8.0 (MINOR: bounded P1-055 presentation exception).
+- Principle VI admits the owner-approved private note and suspension reason inputs.
+- The amendment requires no database schema or data migration.
+- Updated the runtime guidance and legacy template summaries that enumerate exceptions.
+- Phase 1 acceptance and release authority remain separate.
+-->
+
+<!--
 Sync Impact Report (2026-11-25, P08 presentation authorization)
 - Version 2.6.0 -> 2.7.0 (MINOR: bounded P08 presentation exception).
 - Principle VI adds the owner-approved D3 placements and verification obligations.
@@ -603,6 +612,22 @@ Capture the pre-change baseline, verify production-build journeys with persisted
 data, and record separate requirements and engineering verdicts. Backend admission
 and separate release authorization still apply.
 
+### Phase 1 account-management exception (owner decision 2026-11-28)
+
+For `P1-055` in [REMAINING-PLAN.md](../../REMAINING-PLAN.md), the owner
+authorizes a private note input and Save action inside the existing admin
+user-detail notes panel, and a required suspension reason inside the existing
+confirmation on the user list and user detail. Use the established Arabic RTL
+components, keyboard behavior and feedback surfaces. Preserve the existing
+reactivation confirmation, layouts, navigation and other admin controls.
+
+Save feedback requires server acknowledgement. Preserve a failed draft and
+replay an unchanged note attempt without creating a second note. Suspension
+requires explicit confirmation of the reviewed account version, with a fresh
+review after a conflict. Capture wide and narrow browser evidence, verify
+administrator-only access and keep separate requirements and engineering
+verdicts. Backend admission and phase acceptance still apply.
+
 ### VII. Evidence-Driven Testing and Completion
 
 - Every feature specification MUST require meaningful automated tests appropriate to
@@ -856,4 +881,4 @@ mandatory violations block the affected acceptance. Recording a justified except
 does not amend a rule or confer owner approval. The selected command still controls
 whether findings may be repaired, reported or appended as remediation tasks.
 
-**Version**: 2.7.0 | **Ratified**: 2026-09-22 | **Last Amended**: 2026-11-25
+**Version**: 2.8.0 | **Ratified**: 2026-09-22 | **Last Amended**: 2026-11-28

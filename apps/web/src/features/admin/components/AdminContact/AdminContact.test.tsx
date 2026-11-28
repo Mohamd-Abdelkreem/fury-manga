@@ -1,151 +1,80 @@
-import { fireEvent, render, screen } from "@testing-library/react";
-import type { ReactNode } from "react";
-import { describe, expect, it, vi } from "vitest";
-import { AdminDataProvider } from "../../context/admin-context";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { afterEach, expect, it } from "vitest";
+import {
+  adminHarness,
+  paging,
+  mockAdminTransport,
+  restoreAdminAdapter,
+  supportDetail,
+  supportItem,
+  wire,
+} from "../../test/admin-transport";
 import { AdminContact } from "./AdminContact";
 
-vi.mock("next/link", () => ({
-  default: ({
-    children,
-    href,
-    ...props
-  }: {
-    children: ReactNode;
-    href: string;
-    [key: string]: unknown;
-  }) => (
-    <a href={href} {...props}>
-      {children}
-    </a>
-  ),
-}));
+afterEach(restoreAdminAdapter);
 
-vi.mock("next/navigation", () => ({
-  usePathname: () => "/admin/contact",
-  useSearchParams: () => new URLSearchParams(),
-  useRouter: () => ({ push: vi.fn() }),
-}));
-
-describe("AdminContact Component", () => {
-  it("renders contact inbox metrics, filter controls, and messages table", () => {
-    render(
-      <AdminDataProvider>
-        <AdminContact />
-      </AdminDataProvider>,
-    );
-
-    // Metrics
-    expect(screen.getByText("رسائل جديدة غير مقروءة")).toBeInTheDocument();
-    expect(screen.getAllByText("قيد المتابعة").length).toBeGreaterThanOrEqual(
-      1,
-    );
-    expect(screen.getByText("تمت معالجتها")).toBeInTheDocument();
-    expect(screen.getByText("رسائل مؤرشفة")).toBeInTheDocument();
-
-    // Controls
-    expect(screen.getByLabelText("بحث في رسائل التواصل")).toBeInTheDocument();
-    expect(screen.getByLabelText("تصفية حسب الحالة")).toBeInTheDocument();
-    expect(screen.getByLabelText("تصفية حسب نوع المرسل")).toBeInTheDocument();
-    expect(screen.getByLabelText("تصفية حسب التصنيف")).toBeInTheDocument();
-
-    // Fixture messages
-    expect(screen.getByText("عمر الفاروق")).toBeInTheDocument();
-    expect(
-      screen.getByText("طلب انضمام لفريق الترجمة والتبييض"),
-    ).toBeInTheDocument();
-  });
-
-  it("filters messages by search query matching sender or subject", () => {
-    render(
-      <AdminDataProvider>
-        <AdminContact />
-      </AdminDataProvider>,
-    );
-
-    const searchInput = screen.getByLabelText("بحث في رسائل التواصل");
-    fireEvent.change(searchInput, { target: { value: "وسم تصنيف" } });
-
-    expect(
-      screen.getByText("اقتراح إضافة وسم تصنيف جديد للروايات"),
-    ).toBeInTheDocument();
-    expect(
-      screen.queryByText("طلب انضمام لفريق الترجمة والتبييض"),
-    ).not.toBeInTheDocument();
-  });
-
-  it("filters messages by status", () => {
-    render(
-      <AdminDataProvider>
-        <AdminContact />
-      </AdminDataProvider>,
-    );
-
-    const statusFilter = screen.getByLabelText("تصفية حسب الحالة");
-    fireEvent.change(statusFilter, { target: { value: "unread" } });
-
-    expect(
-      screen.getByText("طلب انضمام لفريق الترجمة والتبييض"),
-    ).toBeInTheDocument();
-    expect(
-      screen.queryByText("اقتراح إضافة وسم تصنيف جديد للروايات"),
-    ).not.toBeInTheDocument();
-  });
-
-  it("filters messages by sender type", () => {
-    render(
-      <AdminDataProvider>
-        <AdminContact />
-      </AdminDataProvider>,
-    );
-
-    const senderFilter = screen.getByLabelText("تصفية حسب نوع المرسل");
-    fireEvent.change(senderFilter, { target: { value: "registered" } });
-
-    expect(
-      screen.getByText("اقتراح إضافة وسم تصنيف جديد للروايات"),
-    ).toBeInTheDocument();
-    expect(
-      screen.queryByText("طلب انضمام لفريق الترجمة والتبييض"),
-    ).not.toBeInTheDocument();
-  });
-
-  it("toggles read status of an unread message", () => {
-    render(
-      <AdminDataProvider>
-        <AdminContact />
-      </AdminDataProvider>,
-    );
-
-    const markReadButtons = screen.getAllByTitle("تعيين كمقروءة");
-    const firstBtn = markReadButtons[0];
-    expect(firstBtn).toBeDefined();
-    if (firstBtn) {
-      fireEvent.click(firstBtn);
+it("uses server filters and persists read and archive commands with current versions", async () => {
+  const { wrapper } = adminHarness();
+  let row = supportItem;
+  const filters: unknown[] = [];
+  const writes: unknown[] = [];
+  mockAdminTransport((config) => {
+    if (config.url === "/admin/support") {
+      filters.push(config.params);
+      return wire(config, {
+        items: [row],
+        pagination: paging(1),
+        counts: {
+          unread: Number(row.status === "unread"),
+          open: Number(row.status === "open"),
+          resolved: 0,
+          archived: Number(row.status === "archived"),
+        },
+      });
     }
-
-    // Unread count decreases or toggles to "تعيين كغير مقروءة"
-    expect(
-      screen.getAllByTitle("تعيين كغير مقروءة").length,
-    ).toBeGreaterThanOrEqual(1);
-  });
-
-  it("archives a contact message", () => {
-    render(
-      <AdminDataProvider>
-        <AdminContact />
-      </AdminDataProvider>,
-    );
-
-    const archiveButtons = screen.getAllByTitle("أرشفة الرسالة");
-    const initialArchiveBtnCount = archiveButtons.length;
-    const firstArchiveBtn = archiveButtons[0];
-    expect(firstArchiveBtn).toBeDefined();
-    if (firstArchiveBtn) {
-      fireEvent.click(firstArchiveBtn);
+    if (config.url?.endsWith("/status")) {
+      const input = JSON.parse(String(config.data)) as {
+        action: string;
+        expectedVersion: number;
+      };
+      writes.push(input);
+      row = {
+        ...row,
+        version: row.version + 1,
+        status: input.action === "archive" ? "archived" : "open",
+      };
     }
-
-    // Now one less message eligible for archiving (since it's already archived)
-    const remainingArchiveButtons = screen.getAllByTitle("أرشفة الرسالة");
-    expect(remainingArchiveButtons.length).toBe(initialArchiveBtnCount - 1);
+    return wire(config, {
+      ...supportDetail,
+      ...row,
+      archivedFrom: row.status === "archived" ? "open" : null,
+    });
   });
+  render(<AdminContact />, { wrapper });
+  expect(await screen.findByText(supportItem.subject)).toBeInTheDocument();
+  fireEvent.change(
+    screen.getByRole("textbox", { name: "بحث في رسائل التواصل" }),
+    { target: { value: "محفوظة" } },
+  );
+  await waitFor(() => {
+    expect(filters).toContainEqual(
+      expect.objectContaining({ search: "محفوظة", page: 1 }),
+    );
+  });
+  const readButton = await screen.findByTitle("تعيين كمقروءة");
+  fireEvent.click(readButton);
+  await waitFor(() => {
+    expect(writes[0]).toEqual({ action: "read", expectedVersion: 0 });
+  });
+  fireEvent.click(await screen.findByTitle("أرشفة الرسالة"));
+  await waitFor(() => {
+    expect(writes[1]).toEqual({ action: "archive", expectedVersion: 1 });
+  });
+  await waitFor(() => {
+    expect(screen.queryByTitle("أرشفة الرسالة")).toBeNull();
+  });
+  const archivedUnread = screen.getByTitle("تعيين كغير مقروءة");
+  expect(archivedUnread).toBeDisabled();
+  fireEvent.click(archivedUnread);
+  expect(writes).toHaveLength(2);
 });

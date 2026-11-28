@@ -6,6 +6,22 @@ import {
   type Prisma,
 } from "@fury/database";
 
+import { hasGiftMediaReference } from "../../infrastructure/media/media-asset.queries.js";
+
+export const hasBlockingMediaReferences = async (
+  database: Pick<
+    Prisma.TransactionClient,
+    "mediaReference" | "giftDesign" | "notification"
+  >,
+  assetId: string,
+): Promise<boolean> => {
+  const reference = await database.mediaReference.findFirst({
+    where: { assetId, retiredAt: null },
+    select: { id: true },
+  });
+  return reference !== null || (await hasGiftMediaReference(database, assetId));
+};
+
 export const findActorUploadAttempt = (
   database: DatabaseClient,
   actorUserId: string,

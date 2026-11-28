@@ -53,10 +53,18 @@ vi.mock("../../hooks/admin-chapter.hooks", () => ({
 vi.mock("@/features/media/components/AdminMediaCandidatePicker", () => ({
   AdminMediaCandidatePicker: ({
     onAssetSelected,
+    onBatchActiveChange,
   }: {
     onAssetSelected: (assetId: string) => void;
+    onBatchActiveChange?: (active: boolean) => void;
   }) => (
     <>
+      <button type="button" onClick={() => onBatchActiveChange?.(true)}>
+        ابدأ الدفعة
+      </button>
+      <button type="button" onClick={() => onBatchActiveChange?.(false)}>
+        أنه الدفعة
+      </button>
       <button
         type="button"
         onClick={() => {
@@ -163,6 +171,43 @@ beforeEach(() => {
 });
 
 describe("illustrated Chapter form", () => {
+  it.each(["create", "update"] as const)(
+    "blocks %s and any publication of a partial batch until it finishes",
+    async (operation) => {
+      if (operation === "update") mocks.detail.data = savedChapter;
+      render(
+        <AdminChapterForm
+          workId="work-one"
+          chapterId={operation === "update" ? savedChapter.id : undefined}
+        />,
+      );
+      if (operation === "create")
+        fireEvent.change(screen.getByLabelText("عنوان الفصل"), {
+          target: { value: "A full Chapter selection" },
+        });
+      const button = (name: string) => screen.getByRole("button", { name });
+      fireEvent.click(button("ابدأ الدفعة"));
+      if (operation === "update") {
+        expect(button("نشر الفصل")).toBeDisabled();
+        fireEvent.click(button("نشر الفصل"));
+        expect(mocks.publish).not.toHaveBeenCalled();
+      } else fireEvent.click(button("أضف الأولى"));
+      expect(button("حفظ المسودة")).toBeDisabled();
+      fireEvent.click(button("حفظ المسودة"));
+      expect(mocks.save).not.toHaveBeenCalled();
+      expect(mocks.replace).not.toHaveBeenCalled();
+      if (operation === "create") fireEvent.click(button("أضف الثانية"));
+      fireEvent.click(button("أنه الدفعة"));
+      fireEvent.click(button("حفظ المسودة"));
+      await waitFor(() => {
+        expect(mocks.save).toHaveBeenCalledTimes(1);
+      });
+      expect(mocks.save).toHaveBeenCalledWith(
+        expect.objectContaining({ operation }),
+      );
+    },
+  );
+
   it("adopts a newer confirmed Chapter when the editor is pristine", async () => {
     mocks.detail.data = savedChapter;
     const view = render(

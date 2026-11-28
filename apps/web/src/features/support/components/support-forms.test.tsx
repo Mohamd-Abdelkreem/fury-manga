@@ -1,68 +1,98 @@
-import { fireEvent, render, screen } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
-
+import {
+  contactSubmissionInputSchema,
+  issueSubmissionInputSchema,
+} from "@fury/contracts";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { AxiosError } from "axios";
+import { afterEach, expect, it } from "vitest";
 import { ContactForm } from "./ContactForm/ContactForm";
 import { IssueReportForm } from "./IssueReportForm/IssueReportForm";
+import {
+  adminHarness,
+  mockAdminTransport,
+  restoreAdminAdapter,
+  wire,
+} from "@/features/admin/test/admin-transport";
 
-vi.mock("@/features/auth/hooks/auth.hooks", () => ({
-  useSession: () => ({ data: null }),
-}));
+afterEach(restoreAdminAdapter);
 
-describe("public support forms", () => {
-  it("shows field-level contact validation then states the request was not delivered", async () => {
-    render(<ContactForm />);
-    fireEvent.click(screen.getByRole("button", { name: "معاينة الطلب" }));
-    expect(screen.getAllByRole("alert").length).toBeGreaterThanOrEqual(4);
+const input = (label: string, value: string) =>
+  fireEvent.change(screen.getByLabelText(label), { target: { value } });
 
-    fireEvent.change(screen.getByLabelText("الاسم"), {
-      target: { value: "سلمى" },
-    });
-    fireEvent.change(screen.getByLabelText("البريد الإلكتروني"), {
-      target: { value: "salma@example.com" },
-    });
-    fireEvent.change(screen.getByLabelText("الموضوع"), {
-      target: { value: "استفسار عن الحساب" },
-    });
-    fireEvent.change(screen.getByLabelText("الرسالة"), {
-      target: { value: "هذه رسالة واضحة تتجاوز الحد الأدنى المطلوب للاختبار." },
-    });
-    fireEvent.click(screen.getByRole("button", { name: "معاينة الطلب" }));
-
-    expect(
-      await screen.findByRole("heading", { name: "معاينة محلية للطلب" }),
-    ).toBeInTheDocument();
-    expect(screen.getByText(/لم يُرسل طلبك ولم يُحفظ/)).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "كتابة رسالة أخرى" }));
-    expect(
-      screen.getByRole("button", { name: "معاينة الطلب" }),
-    ).toBeInTheDocument();
+it("keeps the contact draft and original submission identity after a lost response", async () => {
+  const { wrapper } = adminHarness(null);
+  const requests: unknown[] = [];
+  mockAdminTransport((config) => {
+    expect(config.url).toBe("/support/contact");
+    expect(config.method).toBe("post");
+    requests.push(JSON.parse(String(config.data)) as unknown);
+    if (requests.length === 1)
+      throw new AxiosError("Response lost", "ERR_NETWORK", config);
+    return wire(config, { accepted: true });
   });
-
-  it("prefills the report URL, validates the form, and never invents a ticket", async () => {
-    render(<IssueReportForm initialUrl="/story/trait-hoarder/chapter/43" />);
-    expect(
-      screen.getByLabelText("رابط الصفحة أو العمل أو الفصل أو التعليق"),
-    ).toHaveValue("/story/trait-hoarder/chapter/43");
-
-    fireEvent.click(screen.getByRole("button", { name: "معاينة البلاغ" }));
-    expect(screen.getByText("اختر نوع المشكلة.")).toBeInTheDocument();
-    expect(screen.getByText(/اكتب وصفًا من 30 حرفًا/)).toBeInTheDocument();
-
-    fireEvent.change(screen.getByLabelText("نوع المشكلة"), {
-      target: { value: "broken-image" },
-    });
-    fireEvent.change(screen.getByLabelText("وصف المشكلة"), {
-      target: {
-        value:
-          "الصورة الثالثة في الفصل لا تظهر بينما بقية الصور تعمل بصورة طبيعية.",
-      },
-    });
-    fireEvent.click(screen.getByRole("button", { name: "معاينة البلاغ" }));
-
-    expect(
-      await screen.findByRole("heading", { name: "معاينة محلية للبلاغ" }),
-    ).toBeInTheDocument();
-    expect(screen.getByText(/لم يُرسل البلاغ ولم يُحفظ/)).toBeInTheDocument();
-    expect(screen.queryByText(/رقم تذكرة:/)).not.toBeInTheDocument();
+  render(<ContactForm />, { wrapper });
+  const submit = screen.getByRole("button", { name: "إرسال الطلب" });
+  fireEvent.click(submit);
+  expect(screen.getAllByRole("alert")).toHaveLength(4);
+  expect(requests).toHaveLength(0);
+  input("الاسم", "سلمى");
+  input("البريد الإلكتروني", "salma@example.com");
+  input("الموضوع", "استفسار عن الحساب");
+  const message = "هذه رسالة واضحة تتجاوز الحد الأدنى المطلوب للاختبار.";
+  input("الرسالة", message);
+  fireEvent.click(submit);
+  expect(await screen.findByText(/لم يصل تأكيد الاستلام/)).toBeInTheDocument();
+  expect(screen.getByLabelText("الرسالة")).toHaveValue(message);
+  expect(screen.queryByText("تم استلام رسالتك")).not.toBeInTheDocument();
+  fireEvent.click(submit);
+  expect(
+    await screen.findByRole("heading", { name: "تم استلام رسالتك" }),
+  ).toBeInTheDocument();
+  expect(requests).toHaveLength(2);
+  expect(requests[0]).toMatchObject({
+    name: "سلمى",
+    email: "salma@example.com",
+    subject: "استفسار عن الحساب",
+    message,
   });
+  expect(requests[1]).toEqual(requests[0]);
+  expect(contactSubmissionInputSchema.safeParse(requests[0]).success).toBe(
+    true,
+  );
+});
+
+it("submits the normalized issue details only after its existing fields pass validation", async () => {
+  const { wrapper } = adminHarness(null);
+  const requests: unknown[] = [];
+  mockAdminTransport((config) => {
+    expect(config.url).toBe("/support/issues");
+    requests.push(JSON.parse(String(config.data)) as unknown);
+    return wire(config, { accepted: true });
+  });
+  const url = "/story/trait-hoarder/chapter/43";
+  render(<IssueReportForm initialUrl={url} />, { wrapper });
+  expect(
+    screen.getByLabelText("رابط الصفحة أو العمل أو الفصل أو التعليق"),
+  ).toHaveValue(url);
+  const submit = screen.getByRole("button", { name: "إرسال البلاغ" });
+  fireEvent.click(submit);
+  expect(screen.getByText("اختر نوع المشكلة.")).toBeInTheDocument();
+  expect(screen.getByText(/اكتب وصفًا من 30 حرفًا/)).toBeInTheDocument();
+  expect(requests).toHaveLength(0);
+  input("نوع المشكلة", "broken-image");
+  const description =
+    "الصورة الثالثة في الفصل لا تظهر بينما بقية الصور تعمل بصورة طبيعية.";
+  input("وصف المشكلة", description);
+  fireEvent.click(submit);
+  await waitFor(() =>
+    expect(screen.getByText("تم استلام البلاغ")).toBeInTheDocument(),
+  );
+  expect(requests).toHaveLength(1);
+  expect(requests[0]).toMatchObject({
+    type: "broken-image",
+    url,
+    description,
+    email: "",
+  });
+  expect(issueSubmissionInputSchema.safeParse(requests[0]).success).toBe(true);
 });

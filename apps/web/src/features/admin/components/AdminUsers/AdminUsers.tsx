@@ -1,8 +1,7 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useState } from "react";
 import Link from "next/link";
-import Image from "next/image";
 import type { Route } from "next";
 import {
   Ban,
@@ -17,14 +16,21 @@ import {
 import { Button, ButtonLink } from "@/components/ui/Button/Button";
 import { SearchBar } from "@/components/ui/SearchBar/SearchBar";
 import { SelectMenu } from "@/components/ui/SelectMenu/SelectMenu";
-import { useAdminData } from "../../context/admin-context";
-import { useAdminPagination } from "../../hooks/use-admin-pagination";
+import {
+  adminUserQuerySchema,
+  adminUserRoleSchema,
+  adminUserStatusSchema,
+  type adminUserRowSchema,
+} from "@fury/contracts";
+import type { z } from "zod";
+import { useUserListFilters } from "../../context/admin-user-list-context";
+import { useAdminUsers } from "../../hooks/admin-users.hooks";
+import { adminDate } from "../../model/admin-overview";
 import {
   ADMIN_USER_ROLE_LABELS,
   ADMIN_USER_STATUS_LABELS,
-  type AdminUser,
 } from "../../types/admin.types";
-import { AdminConfirmDialog } from "../AdminConfirmDialog/AdminConfirmDialog";
+import { AdminAccountStatusDialog } from "../AdminAccountStatusDialog/AdminAccountStatusDialog";
 import { AdminNoticeBanner } from "../AdminNoticeBanner/AdminNoticeBanner";
 import { cn } from "@/lib/utils";
 import { AdminPagination } from "../AdminPagination/AdminPagination";
@@ -32,14 +38,48 @@ import { AdminStatCard } from "../AdminStatCard/AdminStatCard";
 import styles from "./AdminUsers.module.css";
 
 const USERS_PER_PAGE = 8;
+type AdminUser = z.infer<typeof adminUserRowSchema>;
 
 export function AdminUsers() {
-  const { users, suspendUser, reactivateUser } = useAdminData();
-
-  const [search, setSearch] = useState("");
-  const [statusFilter, setStatusFilter] = useState<string>("all");
-  const [giftFilter, setGiftFilter] = useState<string>("all");
-  const [roleFilter, setRoleFilter] = useState<string>("all");
+  const [filters, setFilters] = useUserListFilters();
+  const {
+    search,
+    status: statusFilter,
+    role: roleFilter,
+    gifts: giftFilter,
+    page: currentPage,
+  } = filters;
+  const setSearch = (value: string) => {
+    setFilters({ ...filters, search: value, page: 1 });
+  };
+  const setStatusFilter = (value: string) => {
+    setFilters({ ...filters, status: value, page: 1 });
+  };
+  const setGiftFilter = (value: string) => {
+    setFilters({ ...filters, gifts: value, page: 1 });
+  };
+  const setRoleFilter = (value: string) => {
+    setFilters({ ...filters, role: value, page: 1 });
+  };
+  const setCurrentPage = (page: number) => {
+    setFilters({ ...filters, page });
+  };
+  const list = useAdminUsers({
+    page: currentPage,
+    limit: USERS_PER_PAGE,
+    search: search.trim().slice(0, 100) || undefined,
+    status: adminUserStatusSchema.safeParse(statusFilter).data,
+    role: adminUserRoleSchema.safeParse(roleFilter).data,
+    gifts: adminUserQuerySchema.shape.gifts.safeParse(giftFilter).data,
+  });
+  const totals = useAdminUsers({ page: 1, limit: 1 });
+  const paginatedUsers = list.data?.items ?? [];
+  const totalPages = list.data?.pagination.totalPages ?? 0;
+  const pageLimit =
+    list.data === undefined ? currentPage : Math.max(1, totalPages);
+  useEffect(() => {
+    if (currentPage > pageLimit) setFilters({ ...filters, page: pageLimit });
+  }, [currentPage, filters, pageLimit, setFilters]);
 
   const [notice, setNotice] = useState<{
     type: "warning" | "success" | "info";
@@ -47,78 +87,34 @@ export function AdminUsers() {
     description: string;
   } | null>(null);
 
-  // Suspend dialog state
-  const [suspendDialog, setSuspendDialog] = useState<{
-    isOpen: boolean;
-    user: AdminUser | null;
-    reason: string;
-  }>({
-    isOpen: false,
-    user: null,
-    reason: "",
-  });
+  const [statusConfirmation, setStatusConfirmation] = useState<{
+    user: AdminUser;
+    target: "active" | "suspended";
+  } | null>(null);
 
-  // Calculate metrics
-  const totalCount = users.length;
-  const activeCount = users.filter((u) => u.status === "active").length;
-  const suspendedCount = users.filter((u) => u.status === "suspended").length;
-  const giftHoldersCount = users.filter((u) => u.giftsCount > 0).length;
-
-  // Filter users
-  const filteredUsers = useMemo(() => {
-    const q = search.trim().toLowerCase();
-    return users.filter((u) => {
-      if (q) {
-        const matchName = u.name.toLowerCase().includes(q);
-        const matchEmail = u.email.toLowerCase().includes(q);
-        if (!matchName && !matchEmail) return false;
-      }
-      if (statusFilter !== "all" && u.status !== statusFilter) return false;
-      if (roleFilter !== "all" && u.role !== roleFilter) return false;
-      if (giftFilter === "has_gifts" && u.giftsCount === 0) return false;
-      if (giftFilter === "no_gifts" && u.giftsCount > 0) return false;
-      return true;
-    });
-  }, [users, search, statusFilter, roleFilter, giftFilter]);
-
-  const {
-    currentPage,
-    totalPages,
-    pageItems: paginatedUsers,
-    setCurrentPage,
-  } = useAdminPagination(filteredUsers, USERS_PER_PAGE);
+  const totalCount = totals.data?.pagination.total ?? "—";
+  const activeCount = list.data?.counts.active ?? "—";
+  const suspendedCount = list.data?.counts.suspended ?? "—";
+  const giftHoldersCount = list.data?.counts.hasGifts ?? "—";
 
   const handleOpenSuspend = (u: AdminUser) => {
-    if (u.role === "admin") return;
-    setSuspendDialog({
-      isOpen: true,
-      user: u,
-      reason: "مخالفة معايير المجتمع وقواعد النشر",
-    });
-  };
-
-  const handleConfirmSuspend = () => {
-    if (!suspendDialog.user) return;
-    suspendUser(suspendDialog.user.id, suspendDialog.reason || "مخالفة الشروط");
-    setNotice({
-      type: "warning",
-      title: "معاينة محلية لتعليق الحساب",
-      description: `ظهر حساب (${suspendDialog.user.name}) معلقًا في هذه المعاينة فقط؛ لم تتغير حالة الحساب الحقيقية.`,
-    });
-    setSuspendDialog({ isOpen: false, user: null, reason: "" });
-  };
-
-  const handleReactivate = (u: AdminUser) => {
-    reactivateUser(u.id);
-    setNotice({
-      type: "success",
-      title: "معاينة محلية لاستعادة النشاط",
-      description: `ظهر حساب (${u.name}) نشطًا في هذه المعاينة فقط؛ لم تتغير حالة الحساب الحقيقية.`,
-    });
+    if (u.role === "admin" || u.status !== "active") return;
+    setStatusConfirmation({ target: "suspended", user: u });
   };
 
   return (
     <div className={styles["container"]}>
+      {list.isPending ? <p role="status">جارٍ تحميل المستخدمين…</p> : null}
+      {list.isError ? (
+        <AdminNoticeBanner
+          title="تعذر تحميل المستخدمين"
+          description="أعد المحاولة لعرض القائمة."
+          actionLabel="إعادة المحاولة"
+          onAction={() => {
+            void list.refetch();
+          }}
+        />
+      ) : null}
       {notice && (
         <AdminNoticeBanner
           title={notice.title}
@@ -170,7 +166,6 @@ export function AdminUsers() {
           value={search}
           onChange={(e) => {
             setSearch(e.target.value);
-            setCurrentPage(1);
           }}
           placeholder="البحث باسم المستخدم أو البريد الإلكتروني..."
           aria-label="البحث عن مستخدم"
@@ -181,7 +176,6 @@ export function AdminUsers() {
             value={statusFilter}
             onChange={(e) => {
               setStatusFilter(e.target.value);
-              setCurrentPage(1);
             }}
             aria-label="تصفية حسب الحالة"
           >
@@ -194,7 +188,6 @@ export function AdminUsers() {
             value={roleFilter}
             onChange={(e) => {
               setRoleFilter(e.target.value);
-              setCurrentPage(1);
             }}
             aria-label="تصفية حسب الدور"
           >
@@ -207,7 +200,6 @@ export function AdminUsers() {
             value={giftFilter}
             onChange={(e) => {
               setGiftFilter(e.target.value);
-              setCurrentPage(1);
             }}
             aria-label="تصفية حسب الهدايا"
           >
@@ -225,7 +217,7 @@ export function AdminUsers() {
 
       {/* Users Table */}
       <div className={styles["tableCard"]}>
-        {paginatedUsers.length === 0 ? (
+        {list.isSuccess && paginatedUsers.length === 0 ? (
           <div className={styles["emptyState"]}>
             <Users className={styles["emptyIcon"]} />
             <h3 className={styles["emptyTitle"]}>لا يوجد مستخدمون مطابقون</h3>
@@ -258,14 +250,16 @@ export function AdminUsers() {
                       <td className={styles["td"]}>
                         <div className={styles["userCell"]}>
                           <div className={styles["avatar"]}>
-                            <Image
-                              src={u.avatarUrl || "/anime/341452.jpg"}
-                              alt={u.name}
-                              fill
-                              sizes="40px"
-                              style={{ objectFit: "cover" }}
-                              unoptimized
-                            />
+                            <span
+                              aria-hidden="true"
+                              style={{
+                                display: "grid",
+                                placeItems: "center",
+                                height: "100%",
+                              }}
+                            >
+                              {u.name.slice(0, 1)}
+                            </span>
                           </div>
                           <div className={styles["userNameCol"]}>
                             <Link
@@ -347,7 +341,7 @@ export function AdminUsers() {
                             color: "rgba(255,255,255,0.6)",
                           }}
                         >
-                          {u.joinedAt}
+                          {adminDate(u.joinedAt)}
                         </span>
                       </td>
 
@@ -358,7 +352,7 @@ export function AdminUsers() {
                             color: "rgba(255,255,255,0.6)",
                           }}
                         >
-                          {u.lastActiveAt}
+                          {adminDate(u.lastActiveAt)}
                         </span>
                       </td>
 
@@ -397,7 +391,10 @@ export function AdminUsers() {
                               variant="success"
                               size="iconSm"
                               onClick={() => {
-                                handleReactivate(u);
+                                setStatusConfirmation({
+                                  target: "active",
+                                  user: u,
+                                });
                               }}
                               title="إلغاء تعليق الحساب"
                               aria-label={`إلغاء تعليق ${u.name}`}
@@ -416,7 +413,7 @@ export function AdminUsers() {
                               onClick={() => {
                                 handleOpenSuspend(u);
                               }}
-                              disabled={isAdmin}
+                              disabled={isAdmin || u.status !== "active"}
                               title={
                                 isAdmin
                                   ? "لا يمكن تعليق حسابات الإدارة"
@@ -447,7 +444,7 @@ export function AdminUsers() {
             <AdminPagination
               currentPage={currentPage}
               totalPages={totalPages}
-              totalItems={filteredUsers.length}
+              totalItems={list.data?.pagination.total ?? 0}
               itemsPerPage={USERS_PER_PAGE}
               onPageChange={setCurrentPage}
               itemName="مستخدم"
@@ -456,18 +453,24 @@ export function AdminUsers() {
         )}
       </div>
 
-      {/* Suspend Confirmation Dialog */}
-      <AdminConfirmDialog
-        isOpen={suspendDialog.isOpen}
-        title="تأكيد تعليق حساب المستخدم"
-        description={`هل تريد معاينة تعليق حساب (${suspendDialog.user?.name ?? ""})؟ لن تتغير حالة الحساب الحقيقية.`}
-        confirmLabel="تأكيد التعليق"
-        cancelLabel="إلغاء"
-        onConfirm={handleConfirmSuspend}
-        onCancel={() => {
-          setSuspendDialog({ isOpen: false, user: null, reason: "" });
-        }}
-      />
+      {statusConfirmation !== null ? (
+        <AdminAccountStatusDialog
+          user={statusConfirmation.user}
+          target={statusConfirmation.target}
+          onCancel={() => {
+            setStatusConfirmation(null);
+          }}
+          onConfirmed={() => {
+            const { target, user } = statusConfirmation;
+            setNotice({
+              type: "success",
+              title: target === "active" ? "استعادة النشاط" : "تم تحديث الحساب",
+              description: `حساب (${user.name}): ${ADMIN_USER_STATUS_LABELS[target]}.`,
+            });
+            setStatusConfirmation(null);
+          }}
+        />
+      ) : null}
     </div>
   );
 }

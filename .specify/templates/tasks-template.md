@@ -44,6 +44,12 @@ admin moderation placements for persisted discussions, feedback, bounded selecti
 accessibility. Preserve established design, navigation and unrelated previews. Backend
 admission, before/after evidence and separate phase acceptance remain required.
 
+The Phase 1 account-management exception in Constitution VI (owner decision
+2026-11-28) applies only to `P1-055`. It admits a private note input and Save
+action in the existing admin user-detail notes panel and a required reason
+input in the existing user list and detail suspension confirmation. Reuse
+the existing Arabic RTL design, keyboard behavior and feedback surfaces.
+
 **Roadmap Phase**: [exact PHASE_ID and title from PLAN.md]
 **Feature Directory**: [exact selected path; verify pointer/spec match]
 **Input**: [accepted matching spec.md/plan.md and applicable design artifacts]

@@ -3,7 +3,10 @@ import type { NextFunction, Request, Response } from "express";
 import { UserStatus, type DatabaseClient } from "@fury/database";
 
 import { UnauthorizedException } from "../core/errors/unauthorized.error.js";
-import { mapSafeUser } from "../modules/users/users.mapper.js";
+import {
+  mapSafeUser,
+  SAFE_USER_SELECT,
+} from "../modules/users/users.mapper.js";
 import { verifyAccessToken } from "../infrastructure/security/jwt-tokens.js";
 
 type UserLookupClient = Pick<DatabaseClient, "user">;
@@ -29,10 +32,12 @@ export const createAuthenticationMiddleware =
 
     const user = await database.user.findUnique({
       where: { id: verified.payload.userId },
+      select: { ...SAFE_USER_SELECT, statusVersion: true },
     });
     if (
       user === null ||
       user.status !== UserStatus.ACTIVE ||
+      user.statusVersion !== verified.payload.statusVersion ||
       user.emailVerifiedAt === null
     ) {
       throw new UnauthorizedException(

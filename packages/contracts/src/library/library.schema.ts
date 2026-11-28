@@ -1,4 +1,4 @@
-import { readerResumeSchema } from "../reader/reader.schema.js";
+import { readerResumeSchema } from "../reader/reader.schema.ts";
 import { z } from "zod";
 
 import {

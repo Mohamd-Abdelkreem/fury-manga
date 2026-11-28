@@ -274,6 +274,12 @@ export const requestPublicRecoveryFocus = (
 ): void => {
   stateFor(client, slug).focusAfterRecovery = afterServerRender;
 };
+export const clearPublicRecoveryFocus = (
+  client: QueryClient,
+  slug: string,
+): void => {
+  stateFor(client, slug).focusAfterRecovery = undefined;
+};
 export const consumePublicRecoveryFocus = (
   client: QueryClient,
   slug: string,

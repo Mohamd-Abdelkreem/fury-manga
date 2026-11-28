@@ -14,6 +14,8 @@ import {
   communityWriteResponseSchemas,
   discussionResponseSchema,
   moderationReadResponseSchemas,
+  reportReasonSchema,
+  type FileReportInput,
 } from "@fury/contracts";
 import { createDatabaseClient, UserRole, UserStatus } from "@fury/database";
 
@@ -52,10 +54,11 @@ const publications = new PublicationManagementService(database, {
 });
 
 const reset = () => database.$executeRaw`
-  TRUNCATE community_command_receipts, community_moderation_events, community_comment_reports, community_comment_likes,
-    community_comments, media_reference_events, media_references, upload_attempts, media_assets, publication_events,
+  TRUNCATE admin_user_notes, user_status_events, support_submissions, community_command_receipts, community_moderation_events, community_comment_reports, community_comment_likes,
+    community_comments, media_reference_events, media_references, upload_attempts, gift_bulk_targets, gift_bulk_operations, starter_gift_receipts, gift_grant_commands, gift_grants,
+    user_appearance_selections, gift_designs, media_assets, publication_events,
     chapter_pages, chapters, work_tags, work_categories, categories, bookmarks, work_ratings, reading_progress,
-    chapter_opens, works, refresh_tokens, users
+    chapter_opens, works, refresh_tokens, notifications, users
 `;
 beforeEach(async () => {
   await reset();
@@ -149,6 +152,7 @@ const fileReport = async (
   commentId: string,
   description?: string,
   expectedVersion = 1,
+  reason: FileReportInput["reason"] = "spam",
 ) => {
   const reporter = await createActor();
   const response = await authorize(
@@ -158,7 +162,7 @@ const fileReport = async (
     .send({
       commandId: randomUUID(),
       expectedVersion,
-      reason: "spam",
+      reason,
       description,
     })
     .expect(201);
@@ -633,4 +637,40 @@ it("shares the 30-write limit per actor across reader commands and moderation wh
   ).toBe(0);
   expect(await database.moderationEvent.count()).toBe(0);
   expect(logs.join("")).not.toContain("Quota fixture report");
+});
+
+it("persists every report reason and projects it through the authorized Work report queue", async () => {
+  const fixture = await createFixture();
+  const expected = new Map<string, FileReportInput["reason"]>();
+  for (const reason of reportReasonSchema.options) {
+    const { reportId } = await fileReport(
+      fixture.commentId,
+      undefined,
+      1,
+      reason,
+    );
+    expected.set(reportId, reason);
+  }
+
+  const response = await authorize(
+    request(server).post(adminPrefix + "/reports/search"),
+    fixture.admin,
+  )
+    .send({ commentId: fixture.commentId })
+    .expect(200);
+  const reports = moderationReadResponseSchemas.listAdminReports.parse(
+    response.body,
+  ).data;
+  expect(reports.totals.open).toBe(expected.size);
+  expect(reports.items.map(({ work }) => work.id)).toEqual(
+    reportReasonSchema.options.map(() => fixture.work.id),
+  );
+  expect(new Map(reports.items.map(({ id, reason }) => [id, reason]))).toEqual(
+    expected,
+  );
+  expect(
+    await database.commentReport.count({
+      where: { commentId: fixture.commentId },
+    }),
+  ).toBe(expected.size);
 });

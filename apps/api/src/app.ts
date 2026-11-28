@@ -23,8 +23,10 @@ import {
   type EmailDelivery,
 } from "./infrastructure/email/index.js";
 import {
+  adminSupportRouteIdentity,
   apiRouteIdentity,
   communityRouteIdentity,
+  giftRouteIdentity,
   isPublicCommunityRequest,
   isPrivateLibraryRoute,
   isReaderRoute,
@@ -45,6 +47,7 @@ type AppDependencies = Readonly<{
   emailDelivery?: EmailDelivery;
   mediaConfig?: MediaConfig;
   mediaStorage?: MediaStorage;
+  currentTime?: () => Date;
 }>;
 
 /**
@@ -79,6 +82,7 @@ export const createApp = ({
   emailDelivery = createEmailDelivery(),
   mediaConfig = getMediaConfig(),
   mediaStorage = new MediaStorage(mediaConfig),
+  currentTime,
 }: AppDependencies): Application => {
   const app = express();
 
@@ -102,6 +106,15 @@ export const createApp = ({
         isPublic ? "no-store" : "private, no-store",
       );
       if (!isPublic) response.vary("Authorization, Cookie");
+      next();
+      return;
+    }
+    if (
+      giftRouteIdentity(request.originalUrl) !== undefined ||
+      adminSupportRouteIdentity(request.originalUrl) !== undefined
+    ) {
+      response.setHeader("Cache-Control", "private, no-store");
+      response.vary("Authorization, Cookie");
       next();
       return;
     }
@@ -131,7 +144,8 @@ export const createApp = ({
     cors<Request>((request, callback) => {
       callback(
         null,
-        communityRouteIdentity(request.originalUrl) === undefined
+        communityRouteIdentity(request.originalUrl) === undefined &&
+          adminSupportRouteIdentity(request.originalUrl) === undefined
           ? corsOptions
           : { ...corsOptions, exposedHeaders: ["Retry-After"] },
       );
@@ -157,12 +171,20 @@ export const createApp = ({
   app.use(
     appConfig.apiPrefix,
     createApiRateLimitMiddleware(),
-    createApiRouter(database, new EmailService(emailDelivery), mediaStorage),
+    createApiRouter(
+      database,
+      new EmailService(emailDelivery),
+      mediaStorage,
+      currentTime,
+    ),
   );
 
   // Final middleware
   app.use((request, response, next) => {
-    if (communityRouteIdentity(request.originalUrl) !== undefined) {
+    if (
+      communityRouteIdentity(request.originalUrl) !== undefined ||
+      adminSupportRouteIdentity(request.originalUrl) !== undefined
+    ) {
       next(new NotFoundException("Resource not found."));
       return;
     }

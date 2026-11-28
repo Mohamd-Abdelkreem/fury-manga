@@ -1,7 +1,12 @@
 "use client";
 
 import { useState, type SyntheticEvent } from "react";
+import type { z } from "zod";
 
+import { issueSubmissionInputSchema } from "@fury/contracts";
+import { supportApi } from "../../api/support.api";
+import { useSupportSubmission } from "../../hooks/use-support-submission";
+import { useAuthGeneration } from "@/features/auth/hooks/auth.session-generation";
 import { FeatureState } from "@/components/ui/FeatureState/FeatureState";
 import { useSession } from "@/features/auth/hooks/auth.hooks";
 import {
@@ -24,18 +29,7 @@ type IssueValues = Readonly<{
 type IssueField = keyof IssueValues;
 type IssueErrors = Partial<Record<IssueField, string | undefined>>;
 
-const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/u;
-
-const isValidRelatedUrl = (candidateUrl: string): boolean => {
-  if (candidateUrl.startsWith("/") && !candidateUrl.startsWith("//"))
-    return true;
-  try {
-    const parsed = new URL(candidateUrl);
-    return parsed.protocol === "http:" || parsed.protocol === "https:";
-  } catch {
-    return false;
-  }
-};
+const submissionFields = issueSubmissionInputSchema.omit({ attemptId: true });
 
 const validateIssue = (values: IssueValues): IssueErrors => {
   const errors: IssueErrors = {};
@@ -46,14 +40,20 @@ const validateIssue = (values: IssueValues): IssueErrors => {
   if (values.type.length === 0) errors.type = "اختر نوع المشكلة.";
   if (url.length === 0)
     errors.url = "أضف رابط الصفحة أو العمل المرتبط بالمشكلة.";
-  else if (url.length > 2048 || !isValidRelatedUrl(url))
+  else if (
+    url.length > 2048 ||
+    !submissionFields.shape.url.safeParse(url).success
+  )
     errors.url = "أدخل مسارًا يبدأ بـ / أو رابط HTTP/HTTPS صالحًا.";
   if (description.length < 30)
     errors.description =
       "اكتب وصفًا من 30 حرفًا على الأقل يساعد على فهم المشكلة.";
   else if (description.length > 3000)
     errors.description = "يجب ألا يتجاوز الوصف 3000 حرف.";
-  if (email.length > 0 && (!EMAIL_PATTERN.test(email) || email.length > 320))
+  if (
+    email.length > 0 &&
+    !submissionFields.shape.email.safeParse(email).success
+  )
     errors.email = "أدخل بريدًا إلكترونيًا صالحًا أو اترك الحقل فارغًا.";
 
   return errors;
@@ -62,7 +62,17 @@ const validateIssue = (values: IssueValues): IssueErrors => {
 const describedBy = (id: string, error: string | undefined): string =>
   error === undefined ? `${id}-hint` : `${id}-hint ${id}-error`;
 
-export function IssueReportForm({
+export function IssueReportForm(
+  props: Readonly<{
+    initialUrl?: string;
+    viewState?: "loading" | "ready" | "error";
+  }>,
+) {
+  const generation = useAuthGeneration();
+  return <IssueReportFormView key={generation.id} {...props} />;
+}
+
+function IssueReportFormView({
   initialUrl = "",
   viewState = "ready",
 }: Readonly<{
@@ -78,7 +88,10 @@ export function IssueReportForm({
   }));
   const [errors, setErrors] = useState<IssueErrors>({});
   const [state, setState] = useState(viewState);
-  const [succeeded, setSucceeded] = useState(false);
+  const submission = useSupportSubmission<z.output<typeof submissionFields>>(
+    (input) => supportApi.issue(input),
+  );
+  const locked = submission.pending || submission.uncertain;
 
   const updateIssueField = (field: IssueField, fieldValue: string): void => {
     setValues((current) => ({ ...current, [field]: fieldValue }));
@@ -98,7 +111,22 @@ export function IssueReportForm({
     setErrors(nextErrors);
     if (Object.keys(nextErrors).length > 0) return;
 
-    setSucceeded(true);
+    const parsed = submissionFields.safeParse(values);
+    if (!parsed.success) {
+      const fieldErrors: Partial<Record<keyof IssueValues, string>> = {};
+      for (const { path } of parsed.error.issues) {
+        const field = path[0];
+        if (
+          typeof field === "string" &&
+          Object.hasOwn(submissionFields.shape, field)
+        )
+          fieldErrors[field as keyof IssueValues] =
+            "راجع قيمة هذا الحقل قبل الإرسال.";
+      }
+      setErrors(fieldErrors);
+      return;
+    }
+    void submission.submit(parsed.data);
   };
 
   if (state === "loading") {
@@ -125,16 +153,16 @@ export function IssueReportForm({
     );
   }
 
-  if (succeeded) {
+  if (submission.accepted) {
     return (
       <SupportSuccess
-        title="معاينة محلية للبلاغ"
-        message="اكتمل التحقق من الحقول في هذه الصفحة فقط. لم يُرسل البلاغ ولم يُحفظ."
+        title="تم استلام البلاغ"
+        message="وصل بلاغك إلى صندوق رسائل التواصل."
         actionLabel="كتابة بلاغ آخر"
         onReset={() => {
           setValues({ type: "", url: initialUrl, description: "", email: "" });
           setErrors({});
-          setSucceeded(false);
+          submission.reset();
         }}
       />
     );
@@ -152,6 +180,7 @@ export function IssueReportForm({
           <select
             id="issue-type"
             name="type"
+            disabled={locked}
             value={values.type}
             aria-invalid={errors.type === undefined ? undefined : true}
             aria-describedby={describedBy("issue-type", errors.type)}
@@ -183,6 +212,7 @@ export function IssueReportForm({
             dir="ltr"
             autoComplete="email"
             maxLength={320}
+            disabled={locked}
             value={values.email}
             aria-invalid={errors.email === undefined ? undefined : true}
             aria-describedby={describedBy("issue-email", errors.email)}
@@ -207,6 +237,7 @@ export function IssueReportForm({
               type="url"
               dir="ltr"
               maxLength={2048}
+              disabled={locked}
               value={values.url}
               aria-invalid={errors.url === undefined ? undefined : true}
               aria-describedby={describedBy("issue-url", errors.url)}
@@ -231,6 +262,7 @@ export function IssueReportForm({
               id="issue-description"
               name="description"
               maxLength={3000}
+              disabled={locked}
               value={values.description}
               aria-invalid={errors.description === undefined ? undefined : true}
               aria-describedby={describedBy(
@@ -248,8 +280,17 @@ export function IssueReportForm({
         </div>
       </div>
       <div className={styles["formActions"]}>
-        <button className="button" type="submit">
-          معاينة البلاغ
+        {submission.uncertain ? (
+          <p role="alert">
+            لم يصل تأكيد الاستلام. أعد الإرسال للتحقق من المحاولة نفسها.
+          </p>
+        ) : submission.failure ? (
+          <p role="alert">
+            تعذر إرسال الطلب. راجع الحقول والاتصال ثم أعد المحاولة.
+          </p>
+        ) : null}
+        <button className="button" type="submit" disabled={submission.pending}>
+          إرسال البلاغ
         </button>
       </div>
     </form>

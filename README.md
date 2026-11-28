@@ -40,6 +40,12 @@ admin moderation placements for persisted discussions, feedback, bounded selecti
 accessibility. Preserve established design, navigation and unrelated previews. Backend
 admission, before/after evidence and separate phase acceptance remain required.
 
+The Phase 1 account-management exception in Constitution VI (owner decision
+2026-11-28) applies only to `P1-055`. It admits a private note input and Save
+action in the existing admin user-detail notes panel and a required reason
+input in the existing user list and detail suspension confirmation. Reuse
+the existing Arabic RTL design, keyboard behavior and feedback surfaces.
+
 A Next.js 16, Express 5, PostgreSQL, and Prisma 7 foundation with a complete
 email/password account lifecycle, P01 content records, private P02 media, and
 P03 saved category and work administration, and the P04 admin Chapter authoring

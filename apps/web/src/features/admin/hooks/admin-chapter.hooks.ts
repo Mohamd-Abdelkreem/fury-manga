@@ -1,5 +1,6 @@
 "use client";
 
+import { refreshAdminOverview } from "./admin-overview.hooks";
 import {
   onlineManager,
   useMutation,
@@ -508,6 +509,7 @@ export const usePublishAdminChapter = () => {
         )
       )
         return;
+      refreshAdminOverview(queryClient);
       await queryClient.invalidateQueries({
         queryKey: adminChapterKeys.work(context.actorId, context.workId),
       });

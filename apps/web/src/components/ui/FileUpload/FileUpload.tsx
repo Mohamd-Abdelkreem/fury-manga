@@ -10,6 +10,7 @@ export interface FileUploadControlProps {
   accept?: string | undefined;
   ariaDescribedBy?: string | undefined;
   disabled?: boolean | undefined;
+  multiple?: boolean | undefined;
   onChange: ChangeEventHandler<HTMLInputElement>;
   inputRef?: Ref<HTMLInputElement> | undefined;
   variant?: "dropzone" | "button" | undefined;
@@ -28,6 +29,7 @@ export function FileUploadControl({
   accept,
   ariaDescribedBy,
   disabled = false,
+  multiple = false,
   onChange,
   inputRef,
   variant = "dropzone",
@@ -47,6 +49,7 @@ export function FileUploadControl({
           ? { "aria-describedby": ariaDescribedBy }
           : {})}
         disabled={disabled}
+        multiple={multiple}
         onChange={onChange}
         className={cn("sr-only", styles["visuallyHiddenInput"])}
       />

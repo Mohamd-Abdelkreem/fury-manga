@@ -1,5 +1,5 @@
 import { accessSync, constants, lstatSync, mkdirSync, statSync } from "node:fs";
-import { open, readdir, rename, unlink } from "node:fs/promises";
+import { link, open, readdir, rename, unlink } from "node:fs/promises";
 import { join } from "node:path";
 
 import type { MediaConfig } from "../../core/config/media.config.js";
@@ -153,6 +153,78 @@ export class MediaStorage {
     } catch (error) {
       if (!isMissingFile(error)) throw error;
     }
+  }
+
+  async readAppearanceIfPresent(key: string): Promise<Buffer | null> {
+    this.checkHealth();
+    try {
+      const handle = await open(
+        this.appearancePath(key),
+        constants.O_RDONLY | constants.O_NOFOLLOW,
+      );
+      try {
+        const file = await handle.stat();
+        if (!file.isFile() || file.size > this.config.maxInputBytes) {
+          throw new Error("Invalid appearance rendition.");
+        }
+        return await handle.readFile();
+      } finally {
+        await handle.close();
+      }
+    } catch (error) {
+      if (isMissingFile(error)) return null;
+      throw error;
+    }
+  }
+
+  async publishAppearance(key: string, bytes: Buffer): Promise<void> {
+    this.checkHealth();
+    const final = this.appearancePath(key);
+    if (bytes.length === 0 || bytes.length > this.config.maxInputBytes) {
+      throw new Error("Rendition bytes are outside storage bounds.");
+    }
+    // The caller holds the rendition key lock. Any stage is from a failed publish.
+    const staging = join(this.stagingRoot, `appearance-${key}.bin`);
+    try {
+      await unlink(staging);
+    } catch (error) {
+      if (!isMissingFile(error)) throw error;
+    }
+    const handle = await open(
+      staging,
+      constants.O_CREAT |
+        constants.O_EXCL |
+        constants.O_WRONLY |
+        constants.O_NOFOLLOW,
+      0o600,
+    );
+    try {
+      try {
+        await handle.writeFile(bytes);
+        await handle.sync();
+      } finally {
+        await handle.close();
+      }
+      try {
+        await link(staging, final);
+        await this.syncDirectory();
+      } catch (error) {
+        if (!(
+          error instanceof Error &&
+          "code" in error &&
+          error.code === "EEXIST"
+        ))
+          throw error;
+      }
+    } finally {
+      await unlink(staging);
+    }
+  }
+
+  private appearancePath(key: string): string {
+    if (!/^[0-9a-f]{64}$/u.test(key))
+      throw new Error("Invalid appearance rendition key.");
+    return join(this.config.root, `appearance-${key}.bin`);
   }
 
   async listStagedAssetIds(limit: number): Promise<string[]> {

@@ -1,7 +1,10 @@
 "use client";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
-import { consumePublicRecoveryFocus } from "../hooks/public-catalog.access";
+import {
+  clearPublicRecoveryFocus,
+  consumePublicRecoveryFocus,
+} from "../hooks/public-catalog.access";
 import { CancelledError, useQueryClient } from "@tanstack/react-query";
 import type { CatalogDetailData } from "@fury/contracts";
 import { FeatureState } from "@/components/ui/FeatureState/FeatureState";
@@ -83,8 +86,9 @@ export function PublicWorkDetails({
       node.isConnected &&
       node.getClientRects().length > 0 &&
       consumePublicRecoveryFocus(client, slug, serverRenderId)
-    )
-      node.focus();
+    ) {
+      if (document.activeElement === document.body) node.focus();
+    }
   }, [client, slug, serverRenderId, data, result.isFetching, result.isError]);
   useEffect(() => {
     if (seed?.work.slug !== slug || data === undefined) return;
@@ -113,7 +117,15 @@ export function PublicWorkDetails({
       target={result.denied ? null : { kind: "work", workSlug }}
       workPath={pathname}
     >
-      <div className={styles["pageWrapper"]} dir="rtl">
+      <div
+        className={styles["pageWrapper"]}
+        dir="rtl"
+        onFocus={(event) => {
+          if (event.target !== recoveryNode.current) {
+            clearPublicRecoveryFocus(client, slug);
+          }
+        }}
+      >
         <div style={{ position: "relative", zIndex: 10 }}>
           <Navbar />
           {failed || data === undefined ? (

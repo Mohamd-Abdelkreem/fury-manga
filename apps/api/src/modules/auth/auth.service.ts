@@ -246,13 +246,18 @@ export class AuthService {
     }
     this.validateActiveUser(user);
 
-    const generated = this.buildTokenPair(user, data.rememberMe);
-    await this.database.refreshToken.create({ data: generated.record });
-    return {
-      user: mapSafeUser(user),
-      tokens: generated.tokens,
-      rememberMe: data.rememberMe,
-    };
+    return this.database.$transaction(async (transaction) => {
+      const current = await this.lockSessionOwner(transaction, user.id);
+      if (current.passwordHash !== user.passwordHash)
+        throw new UnauthorizedException("Invalid credentials.");
+      const generated = this.buildTokenPair(current, data.rememberMe);
+      await transaction.refreshToken.create({ data: generated.record });
+      return {
+        user: mapSafeUser(current),
+        tokens: generated.tokens,
+        rememberMe: data.rememberMe,
+      };
+    });
   }
 
   async logout(userId: string, refreshToken: string): Promise<void> {
@@ -296,31 +301,26 @@ export class AuthService {
     if (absoluteExpiry <= now) {
       throw new UnauthorizedException("Refresh token has expired.");
     }
-    const replacement = this.buildTokenPairWithExpiry(
-      oldToken.user,
-      verified.payload.rememberMe,
-      absoluteExpiry,
-    );
-
-    await this.database.$transaction(async (transaction) => {
+    return this.database.$transaction(async (transaction) => {
+      const user = await this.lockSessionOwner(transaction, oldToken.userId);
       const deleted = await transaction.refreshToken.deleteMany({
-        where: {
-          id: oldToken.id,
-          userId: oldToken.userId,
-          tokenHash: oldTokenHash,
-        },
+        where: { id: oldToken.id, userId: user.id, tokenHash: oldTokenHash },
       });
       if (deleted.count !== 1) {
         throw new UnauthorizedException("Refresh token has already been used.");
       }
+      const replacement = this.buildTokenPairWithExpiry(
+        user,
+        verified.payload.rememberMe,
+        absoluteExpiry,
+      );
       await transaction.refreshToken.create({ data: replacement.record });
+      return {
+        user: mapSafeUser(user),
+        tokens: replacement.tokens,
+        rememberMe: verified.payload.rememberMe,
+      };
     });
-
-    return {
-      user: mapSafeUser(oldToken.user),
-      tokens: replacement.tokens,
-      rememberMe: verified.payload.rememberMe,
-    };
   }
 
   async forgotPassword(
@@ -439,6 +439,8 @@ export class AuthService {
     return { user: mapSafeUser(updated) };
   }
 
+  // Helper methods
+
   private async findUserByResetToken(token: string): Promise<User> {
     const verified = verifyResetToken(token);
     if (!verified.valid) {
@@ -523,6 +525,7 @@ export class AuthService {
       tokenId,
       role: user.role,
       email: user.email,
+      statusVersion: user.statusVersion,
       rememberMe,
       absoluteExpiresAt: expiresAt,
     });
@@ -535,6 +538,18 @@ export class AuthService {
         expiresAt,
       },
     };
+  }
+
+  private async lockSessionOwner(
+    transaction: Prisma.TransactionClient,
+    userId: string,
+  ): Promise<User> {
+    await transaction.$queryRaw`SELECT id FROM users WHERE id = ${userId}::uuid FOR SHARE`;
+    const user = await transaction.user.findUnique({ where: { id: userId } });
+    if (user === null)
+      throw new UnauthorizedException("The account is unavailable.");
+    this.validateActiveUser(user);
+    return user;
   }
 
   private validateActiveUser(

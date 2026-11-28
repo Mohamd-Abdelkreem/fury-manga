@@ -125,7 +125,7 @@ export const AVAILABLE_GENRES: readonly string[] = [
 ];
 
 export type AdminUserRole = Lowercase<UserRole>;
-export type AdminUserStatus = "active" | "suspended";
+export type AdminUserStatus = "active" | "suspended" | "pending_verification";
 
 export interface AdminUser {
   id: string;
@@ -218,6 +218,7 @@ export const ADMIN_USER_ROLE_LABELS: Record<AdminUserRole, string> = {
 export const ADMIN_USER_STATUS_LABELS: Record<AdminUserStatus, string> = {
   active: "نشط",
   suspended: "موقوف",
+  pending_verification: "بانتظار التحقق",
 };
 
 export const ADMIN_GIFT_TYPE_LABELS: Record<AdminGiftType, string> = {

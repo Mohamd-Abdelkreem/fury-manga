@@ -1,5 +1,7 @@
 import type { Request, Response } from "express";
 
+import { trendingWorksResponseSchema } from "@fury/contracts";
+
 import { parsePagination } from "../../core/pagination/pagination.js";
 import { ResponseHelper } from "../../core/responses/api-response.js";
 import {
@@ -38,6 +40,22 @@ export class PublicContentController {
     const requestPath = request.path;
     const requestId = request.requestId;
     return ResponseHelper.ok(response, data, message, requestPath, requestId);
+  };
+
+  getTrendingWorks = async (
+    request: Request,
+    response: Response,
+  ): Promise<Response> => {
+    const data = trendingWorksResponseSchema.shape.data.parse(
+      await this.content.getTrendingWorks(),
+    );
+    return ResponseHelper.ok(
+      response,
+      data,
+      "Trending Works loaded.",
+      request.path,
+      request.requestId,
+    );
   };
 
   getCatalogHome = async (

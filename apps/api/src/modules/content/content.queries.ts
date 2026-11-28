@@ -839,3 +839,21 @@ export const READER_ELIGIBLE_CHAPTER_SQL = Prisma.sql`
  * serves it, so a withdrawn or unpublished Work is never readable.
  */
 export const READER_ELIGIBLE_WORK_SQL = PUBLIC_READY_WORK_SQL;
+
+export const readContentPublicationCounts = async (
+  transaction: Prisma.TransactionClient,
+) => {
+  const publishedWorks = await transaction.work.count({
+    where: { publicationStatus: PublicationStatus.PUBLISHED },
+  });
+  const draftWorks = await transaction.work.count({
+    where: { publicationStatus: PublicationStatus.DRAFT },
+  });
+  const publishedChapters = await transaction.chapter.count({
+    where: {
+      publicationStatus: PublicationStatus.PUBLISHED,
+      work: { publicationStatus: PublicationStatus.PUBLISHED },
+    },
+  });
+  return { publishedWorks, draftWorks, publishedChapters };
+};

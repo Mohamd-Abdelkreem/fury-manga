@@ -16,25 +16,59 @@ import {
   Shield,
   Trash2,
 } from "lucide-react";
-import { useAdminData } from "../../context/admin-context";
+import { giftIdSchema } from "@fury/contracts";
+import { useAdminUser } from "../../hooks/admin-users.hooks";
+import { useAdminSession } from "../../hooks/admin-session.hooks";
+import { useAccountNoteAction } from "../../hooks/use-admin-user-actions";
+import { useGiftGrantActions } from "../../hooks/use-admin-gift-actions";
+import { useGiftHistory } from "../../hooks/admin-gifts.hooks";
+import { presentAdminUser } from "../../model/admin-users";
+import { adminDate } from "../../model/admin-overview";
+import { FeatureState } from "@/components/ui/FeatureState/FeatureState";
+import { ContractRequestError } from "@/services/api/contract-request";
 import {
   ADMIN_GIFT_TYPE_LABELS,
   ADMIN_USER_ROLE_LABELS,
   ADMIN_USER_STATUS_LABELS,
 } from "../../types/admin.types";
+import { AdminAccountStatusDialog } from "../AdminAccountStatusDialog/AdminAccountStatusDialog";
 import { AdminConfirmDialog } from "../AdminConfirmDialog/AdminConfirmDialog";
 import { AdminNoticeBanner } from "../AdminNoticeBanner/AdminNoticeBanner";
+import { AdminPagination } from "../AdminPagination/AdminPagination";
+import { AdminUserNoteForm } from "./AdminUserNoteForm";
 import styles from "./AdminUserDetail.module.css";
 
 interface AdminUserDetailProps {
   userId: string;
 }
 
-export function AdminUserDetail({ userId }: AdminUserDetailProps) {
-  const { getUser, suspendUser, reactivateUser, revokeGiftFromUser } =
-    useAdminData();
+const grantsPerPage = 20;
 
-  const user = getUser(userId);
+export function AdminUserDetail({ userId }: AdminUserDetailProps) {
+  const { scope } = useAdminSession();
+  const id = giftIdSchema.safeParse(userId).data;
+  if (scope === null) return null;
+  return <UserDetailView key={`${scope}:${id ?? userId}`} id={id} />;
+}
+
+function UserDetailView({ id }: { id: string | undefined }) {
+  const detail = useAdminUser(id);
+  // A failed read can hide the editor while the same administrator reviews this account.
+  const noteDraft = useAccountNoteAction(id);
+  const grants = useGiftGrantActions();
+  const [grantPage, setGrantPage] = useState(1);
+  const owned = useGiftHistory(
+    { page: grantPage, limit: grantsPerPage, userId: id, status: "active" },
+    detail.data !== undefined && id !== undefined,
+  );
+  const pagination = owned.data?.pagination;
+  if (
+    pagination !== undefined &&
+    grantPage > Math.max(1, pagination.totalPages)
+  )
+    setGrantPage(Math.max(1, pagination.totalPages));
+  const user =
+    detail.data === undefined ? undefined : presentAdminUser(detail.data);
 
   const [notice, setNotice] = useState<{
     type: "warning" | "success" | "info";
@@ -42,17 +76,46 @@ export function AdminUserDetail({ userId }: AdminUserDetailProps) {
     description: string;
   } | null>(null);
 
-  const [suspendDialog, setSuspendDialog] = useState<boolean>(false);
+  const [statusConfirmation, setStatusConfirmation] = useState<{
+    target: "active" | "suspended";
+    version: number;
+  } | null>(null);
   const [revokeDialog, setRevokeDialog] = useState<{
     isOpen: boolean;
-    giftId: string;
+    grantId: string;
     giftName: string;
   }>({
     isOpen: false,
-    giftId: "",
+    grantId: "",
     giftName: "",
   });
 
+  if (user === undefined && detail.isPending && id !== undefined)
+    return (
+      <FeatureState
+        kind="loading"
+        title="جارٍ تحميل المستخدم"
+        message="جارٍ جلب بيانات الحساب."
+      />
+    );
+  if (
+    detail.isError &&
+    !(
+      detail.error instanceof ContractRequestError &&
+      detail.error.status === 404
+    )
+  )
+    return (
+      <FeatureState
+        kind="error"
+        title="تعذر تحميل المستخدم"
+        message="أعد المحاولة لعرض بيانات الحساب."
+        actionLabel="إعادة المحاولة"
+        onRetry={() => {
+          void detail.refetch();
+        }}
+      />
+    );
   if (!user) {
     return (
       <div className={styles["container"]}>
@@ -86,35 +149,24 @@ export function AdminUserDetail({ userId }: AdminUserDetailProps) {
   const isAdmin = user.role === "admin";
   const isSuspended = user.status === "suspended";
 
-  const handleConfirmSuspend = () => {
-    suspendUser(user.id, "إجراء إداري من صفحة تفاصيل المستخدم");
-    setNotice({
-      type: "warning",
-      title: "معاينة محلية لتعليق الحساب",
-      description: `ظهر حساب (${user.name}) معلقًا في هذه المعاينة فقط؛ لم تتغير حالة الحساب الحقيقية.`,
-    });
-    setSuspendDialog(false);
-  };
-
-  const handleConfirmReactivate = () => {
-    reactivateUser(user.id);
-    setNotice({
-      type: "success",
-      title: "معاينة محلية لاستعادة النشاط",
-      description: `ظهر حساب (${user.name}) نشطًا في هذه المعاينة فقط؛ لم تتغير حالة الحساب الحقيقية.`,
-    });
-  };
-
-  const handleConfirmRevoke = () => {
-    if (!revokeDialog.giftId) return;
-    revokeGiftFromUser(user.id, revokeDialog.giftId);
-    setNotice({
-      type: "warning",
-      title: "معاينة محلية لسحب الهدية",
-      description: `اختفت الهدية (${revokeDialog.giftName}) من هذه المعاينة فقط؛ لم تتغير هدايا الحساب الحقيقية.`,
-    });
-    setRevokeDialog({ isOpen: false, giftId: "", giftName: "" });
-  };
+  async function handleConfirmRevoke() {
+    if (!revokeDialog.grantId || grants.pending) return;
+    try {
+      await grants.revoke({ grantId: revokeDialog.grantId });
+      setNotice({
+        type: "success",
+        title: "تم سحب الهدية",
+        description: `سُحبت هدية (${revokeDialog.giftName}) من الحساب.`,
+      });
+      setRevokeDialog({ isOpen: false, grantId: "", giftName: "" });
+    } catch {
+      setNotice({
+        type: "warning",
+        title: "تعذر تأكيد السحب",
+        description: "تحقق من السجل ثم أعد المحاولة.",
+      });
+    }
+  }
 
   return (
     <div className={styles["container"]}>
@@ -133,14 +185,12 @@ export function AdminUserDetail({ userId }: AdminUserDetailProps) {
       <div className={styles["profileCard"]}>
         <div className={styles["profileMain"]}>
           <div className={styles["avatar"]}>
-            <Image
-              src={user.avatarUrl || "/anime/341452.jpg"}
-              alt={user.name}
-              fill
-              sizes="72px"
-              style={{ objectFit: "cover" }}
-              unoptimized
-            />
+            <span
+              aria-hidden="true"
+              style={{ display: "grid", placeItems: "center", height: "100%" }}
+            >
+              {user.name.slice(0, 1)}
+            </span>
           </div>
           <div className={styles["profileInfo"]}>
             <div className={styles["nameRow"]}>
@@ -209,7 +259,12 @@ export function AdminUserDetail({ userId }: AdminUserDetailProps) {
             <Button
               variant="secondary"
               size="md"
-              onClick={handleConfirmReactivate}
+              onClick={() => {
+                setStatusConfirmation({
+                  target: "active",
+                  version: user.statusVersion,
+                });
+              }}
             >
               <RotateCcw
                 style={{ width: "1rem", height: "1rem", color: "#4ade80" }}
@@ -221,9 +276,12 @@ export function AdminUserDetail({ userId }: AdminUserDetailProps) {
               variant="danger"
               size="md"
               onClick={() => {
-                setSuspendDialog(true);
+                setStatusConfirmation({
+                  target: "suspended",
+                  version: user.statusVersion,
+                });
               }}
-              disabled={isAdmin}
+              disabled={isAdmin || user.status !== "active"}
               title={
                 isAdmin ? "لا يمكن تعليق حسابات الإدارة" : "تعليق حساب المستخدم"
               }
@@ -245,7 +303,7 @@ export function AdminUserDetail({ userId }: AdminUserDetailProps) {
               سجل القراءة والمتابعة
             </h2>
             <span className={styles["countBadge"]}>
-              {String(user.readingProgress.length)}
+              {String(user.totals.readingProgress)}
             </span>
           </div>
 
@@ -283,7 +341,7 @@ export function AdminUserDetail({ userId }: AdminUserDetailProps) {
               قائمة المحفوظات (المفضلة)
             </h2>
             <span className={styles["countBadge"]}>
-              {String(user.bookmarks.length)}
+              {String(user.totals.bookmarks)}
             </span>
           </div>
 
@@ -296,14 +354,18 @@ export function AdminUserDetail({ userId }: AdminUserDetailProps) {
               {user.bookmarks.map((bm) => (
                 <div key={bm.workId} className={styles["bookmarkCard"]}>
                   <div className={styles["bookmarkThumb"]}>
-                    <Image
-                      src={bm.coverImage}
-                      alt={bm.workTitle}
-                      fill
-                      sizes="140px"
-                      style={{ objectFit: "cover" }}
-                      unoptimized
-                    />
+                    {bm.coverImage === null ? (
+                      <BookOpen aria-hidden="true" />
+                    ) : (
+                      <Image
+                        src={bm.coverImage}
+                        alt={bm.workTitle}
+                        fill
+                        sizes="140px"
+                        style={{ objectFit: "cover" }}
+                        unoptimized
+                      />
+                    )}
                   </div>
                   <h4 className={styles["bookmarkTitle"]} title={bm.workTitle}>
                     {bm.workTitle}
@@ -331,11 +393,22 @@ export function AdminUserDetail({ userId }: AdminUserDetailProps) {
               الهدايا التقديرية المملوكة
             </h2>
             <span className={styles["countBadge"]}>
-              {String(user.ownedGifts.length)}
+              {String(pagination?.total ?? user.totals.ownedGifts)}
             </span>
           </div>
 
-          {user.ownedGifts.length === 0 ? (
+          {owned.isError ? (
+            <AdminNoticeBanner
+              title="تعذر تحميل الهدايا"
+              description="أعد المحاولة لعرض الهدايا المملوكة."
+              actionLabel="إعادة المحاولة"
+              onAction={() => {
+                void owned.refetch();
+              }}
+            />
+          ) : owned.data === undefined ? (
+            <p role="status">جارٍ تحميل الهدايا…</p>
+          ) : owned.data.items.length === 0 ? (
             <div style={{ textAlign: "center", padding: "1.5rem 0" }}>
               <p className={styles["emptyState"]}>
                 لا يمتلك هذا المستخدم أي هدايا تقديرية مخصصة.
@@ -351,8 +424,8 @@ export function AdminUserDetail({ userId }: AdminUserDetailProps) {
             </div>
           ) : (
             <div className={styles["giftsList"]}>
-              {user.ownedGifts.map((gift) => (
-                <div key={gift.grantId} className={styles["giftItem"]}>
+              {owned.data.items.map((gift) => (
+                <div key={gift.id} className={styles["giftItem"]}>
                   <div className={styles["giftInfo"]}>
                     <span className={styles["giftName"]}>
                       <Award
@@ -377,7 +450,8 @@ export function AdminUserDetail({ userId }: AdminUserDetailProps) {
                       السبب: {gift.reason}
                     </span>
                     <span className={styles["giftMeta"]}>
-                      مُنحت بواسطة {gift.grantedBy} بتاريخ {gift.grantedAt}
+                      مُنحت بواسطة {gift.grantedByName ?? "—"} بتاريخ{" "}
+                      {adminDate(gift.grantedAt)}
                     </span>
                   </div>
 
@@ -387,7 +461,7 @@ export function AdminUserDetail({ userId }: AdminUserDetailProps) {
                     onClick={() => {
                       setRevokeDialog({
                         isOpen: true,
-                        giftId: gift.giftId,
+                        grantId: gift.id,
                         giftName: gift.giftName,
                       });
                     }}
@@ -403,6 +477,16 @@ export function AdminUserDetail({ userId }: AdminUserDetailProps) {
                   </Button>
                 </div>
               ))}
+              {pagination !== undefined && pagination.totalPages > 1 ? (
+                <AdminPagination
+                  currentPage={grantPage}
+                  totalPages={pagination.totalPages}
+                  totalItems={pagination.total}
+                  itemsPerPage={grantsPerPage}
+                  onPageChange={setGrantPage}
+                  itemName="هدية"
+                />
+              ) : null}
             </div>
           )}
         </div>
@@ -415,9 +499,16 @@ export function AdminUserDetail({ userId }: AdminUserDetailProps) {
               سجل الإشراف والملاحظات الإدارية
             </h2>
             <span className={styles["countBadge"]}>
-              {String(user.moderationNotes.length)}
+              {String(user.moderationHistoryTotal)}
             </span>
           </div>
+
+          <AdminUserNoteForm
+            note={noteDraft}
+            onSaved={() => {
+              void detail.refetch();
+            }}
+          />
 
           {user.moderationNotes.length === 0 ? (
             <p className={styles["emptyState"]}>
@@ -439,18 +530,27 @@ export function AdminUserDetail({ userId }: AdminUserDetailProps) {
         </div>
       </div>
 
-      {/* Suspend Confirm Dialog */}
-      <AdminConfirmDialog
-        isOpen={suspendDialog}
-        title="تأكيد تعليق حساب المستخدم"
-        description={`هل تريد معاينة تعليق حساب (${user.name})؟ لن تتغير حالة الحساب الحقيقية.`}
-        confirmLabel="تأكيد التعليق"
-        cancelLabel="إلغاء"
-        onConfirm={handleConfirmSuspend}
-        onCancel={() => {
-          setSuspendDialog(false);
-        }}
-      />
+      {statusConfirmation !== null ? (
+        <AdminAccountStatusDialog
+          user={{
+            id: user.id,
+            name: user.name,
+            statusVersion: statusConfirmation.version,
+          }}
+          target={statusConfirmation.target}
+          onCancel={() => {
+            setStatusConfirmation(null);
+          }}
+          onConfirmed={() => {
+            setNotice({
+              type: "success",
+              title: "تم تحديث الحساب",
+              description: `حساب (${user.name}): ${ADMIN_USER_STATUS_LABELS[statusConfirmation.target]}.`,
+            });
+            setStatusConfirmation(null);
+          }}
+        />
+      ) : null}
 
       {/* Revoke Gift Confirm Dialog */}
       <AdminConfirmDialog
@@ -459,9 +559,12 @@ export function AdminUserDetail({ userId }: AdminUserDetailProps) {
         description={`هل أنت متأكد من رغبتك في سحب هدية (${revokeDialog.giftName}) من المستخدم (${user.name})؟ لن يعود بإمكان المستخدم تفعيل هذا الإطار أو الزخرفة.`}
         confirmLabel="تأكيد السحب"
         cancelLabel="إلغاء"
-        onConfirm={handleConfirmRevoke}
+        busy={grants.pending}
+        onConfirm={() => {
+          void handleConfirmRevoke();
+        }}
         onCancel={() => {
-          setRevokeDialog({ isOpen: false, giftId: "", giftName: "" });
+          setRevokeDialog({ isOpen: false, grantId: "", giftName: "" });
         }}
       />
     </div>

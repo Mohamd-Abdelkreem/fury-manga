@@ -4,12 +4,31 @@ import { randomUUID } from "node:crypto";
 
 import type { DatabaseClient } from "@fury/database";
 
+import { jwtConfig } from "./core/config/auth.config.js";
+import { AppearanceRenditions } from "./infrastructure/media/appearance-rendition.js";
+import { BulkGrantService } from "./modules/gifts/bulk-grant.service.js";
+import { GiftGrantService } from "./modules/gifts/gift-grant.service.js";
+import { GiftController } from "./modules/gifts/gift.controller.js";
+import { giftRoutes } from "./modules/gifts/gift.routes.js";
+import { GiftService } from "./modules/gifts/gift.service.js";
 import { NotFoundException } from "./core/errors/not-found.error.js";
 import { openApiRoutes } from "./infrastructure/openapi/openapi.routes.js";
 import type { MediaStorage } from "./infrastructure/media/media-storage.js";
 import type { EmailService } from "./infrastructure/email/email.service.js";
 import { createAuthenticationMiddleware } from "./middlewares/auth.middleware.js";
 import { createCommunityWriteRateLimiter } from "./middlewares/rate-limit.middleware.js";
+import { AdminOverviewController } from "./modules/admin/admin-overview.controller.js";
+import { adminOverviewRoutes } from "./modules/admin/admin-overview.routes.js";
+import { AdminOverviewService } from "./modules/admin/admin-overview.service.js";
+import { SupportController } from "./modules/support/support.controller.js";
+import {
+  supportAdminRoutes,
+  supportPublicRoutes,
+} from "./modules/support/support.routes.js";
+import { SupportService } from "./modules/support/support.service.js";
+import { AdminUsersController } from "./modules/users/admin-users.controller.js";
+import { adminUsersRoutes } from "./modules/users/admin-users.routes.js";
+import { AdminUsersService } from "./modules/users/admin-users.service.js";
 import {
   AuthController,
   authRoutes,
@@ -54,15 +73,29 @@ export const createApiRouter = (
   database: DatabaseClient,
   emailService: EmailService,
   mediaStorage: MediaStorage,
+  currentTime: () => Date = () => new Date(),
 ): Router => {
   const router = Router();
 
   const healthService = new HealthService(database, mediaStorage);
   const healthController = new HealthController(healthService);
-  const mediaService = new MediaService(
+  const imageProcessor = new ImageProcessor();
+  const mediaService = new MediaService(database, mediaStorage, imageProcessor);
+  const giftDesigns = new GiftService(
     database,
-    mediaStorage,
-    new ImageProcessor(),
+    mediaService,
+    new AppearanceRenditions(database, mediaStorage, imageProcessor),
+  );
+  const giftGrants = new GiftGrantService(database, () => new Date());
+  const bulkGrants = new BulkGrantService(database, giftGrants, {
+    secret: jwtConfig.accessSecret,
+    createIdentifier: randomUUID,
+    batchSize: 20,
+  });
+  const giftController = new GiftController(
+    giftDesigns,
+    giftGrants,
+    bulkGrants,
   );
   const mediaController = new MediaController(mediaService);
   const authenticationMiddleware = createAuthenticationMiddleware(database);
@@ -75,7 +108,7 @@ export const createApiRouter = (
     createIdentifier: randomUUID,
   };
   const publicContentController = new PublicContentController(
-    new PublicContentService(database, mediaStorage),
+    new PublicContentService(database, mediaStorage, currentTime),
   );
   const contentManagementController = new ContentManagementController(
     new CategoryManagementService(database),
@@ -89,7 +122,7 @@ export const createApiRouter = (
   const readerController = new ReaderController(
     new ReaderContentService(database, mediaStorage),
     readerProgressService,
-    new ChapterOpensService(database, { currentTime: () => new Date() }),
+    new ChapterOpensService(database, { currentTime }),
   );
   const libraryController = new LibraryController(
     new LibraryService(database, {
@@ -107,6 +140,11 @@ export const createApiRouter = (
   );
   const communityWriteLimit = createCommunityWriteRateLimiter();
 
+  const adminUsers = new AdminUsersController(new AdminUsersService(database));
+  const overview = new AdminOverviewController(
+    new AdminOverviewService(database, currentTime),
+  );
+  const support = new SupportController(new SupportService(database));
   router.use(openApiRoutes());
   router.use("/auth", authRoutes(authController, authenticationMiddleware));
   router.use("/users", usersRoutes(usersController, authenticationMiddleware));
@@ -150,6 +188,26 @@ export const createApiRouter = (
       authenticationMiddleware,
       communityWriteLimit,
     ),
+  );
+  router.use(
+    "/admin/gifts",
+    giftRoutes(giftController, authenticationMiddleware),
+  );
+  router.use(
+    "/admin/users",
+    adminUsersRoutes(adminUsers, authenticationMiddleware),
+  );
+  router.use(
+    "/admin/overview",
+    adminOverviewRoutes(overview, authenticationMiddleware),
+  );
+  router.use(
+    "/admin/support",
+    supportAdminRoutes(support, authenticationMiddleware),
+  );
+  router.use(
+    "/support",
+    supportPublicRoutes(support, authenticationMiddleware),
   );
   router.use("/health", healthRoutes(healthController));
   router.use("/media", mediaRoutes(mediaController, authenticationMiddleware));

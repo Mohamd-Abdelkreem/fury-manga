@@ -1,79 +1,58 @@
 "use client";
 
-import { useCallback, type Dispatch, type SetStateAction } from "react";
-import type {
-  AdminContactMessage,
-  AdminContactStatus,
-} from "../types/admin.types";
+import { useQueryClient } from "@tanstack/react-query";
+import type { SupportNoteInput, SupportStatusInput } from "@fury/contracts";
+import { adminSupportApi } from "../api/admin-support.api";
+import { useAdminCommand, useAdminSession } from "./admin-session.hooks";
+import { supportDetailKey } from "./admin-support.hooks";
 
-interface AdminContactActionState {
-  contactMessages: AdminContactMessage[];
-  setContactMessages: Dispatch<SetStateAction<AdminContactMessage[]>>;
-}
+export function useAdminSupportActions() {
+  const command =
+    useAdminCommand<Awaited<ReturnType<typeof adminSupportApi.detail>>>();
+  const { scope } = useAdminSession();
+  const client = useQueryClient();
 
-export function useAdminContactActions({
-  contactMessages,
-  setContactMessages,
-}: AdminContactActionState) {
-  const getContactMessage = useCallback(
-    (messageId: string): AdminContactMessage | undefined =>
-      contactMessages.find(
-        (m) => m.id.toLowerCase() === messageId.toLowerCase(),
-      ),
-    [contactMessages],
-  );
-
-  const markContactRead = useCallback(
-    (messageId: string): void => {
-      setContactMessages((prev) =>
-        prev.map((m) =>
-          m.id.toLowerCase() === messageId.toLowerCase()
-            ? {
-                ...m,
-                isRead: true,
-                status: m.status === "unread" ? "open" : m.status,
-              }
-            : m,
-        ),
-      );
-    },
-    [setContactMessages],
-  );
-
-  const updateContactStatus = useCallback(
-    (messageId: string, status: AdminContactStatus): void => {
-      setContactMessages((prev) =>
-        prev.map((m) =>
-          m.id.toLowerCase() === messageId.toLowerCase()
-            ? {
-                ...m,
-                status,
-                isRead: status === "unread" ? false : true,
-              }
-            : m,
-        ),
-      );
-    },
-    [setContactMessages],
-  );
-
-  const updateContactInternalNote = useCallback(
-    (messageId: string, note: string): void => {
-      setContactMessages((prev) =>
-        prev.map((m) =>
-          m.id.toLowerCase() === messageId.toLowerCase()
-            ? { ...m, internalNote: note }
-            : m,
-        ),
-      );
-    },
-    [setContactMessages],
-  );
+  async function run(
+    id: string,
+    action: () => Promise<Awaited<ReturnType<typeof adminSupportApi.detail>>>,
+  ) {
+    const saved = await command.run(action, ["support", "overview"]);
+    client.setQueryData<Awaited<ReturnType<typeof adminSupportApi.detail>>>(
+      ["admin-live", scope, ...supportDetailKey(id)],
+      (current) =>
+        current !== undefined && current.version > saved.version
+          ? current
+          : { ...saved, navigation: saved.navigation ?? current?.navigation },
+    );
+    return saved;
+  }
 
   return {
-    getContactMessage,
-    markContactRead,
-    updateContactStatus,
-    updateContactInternalNote,
+    pending: command.pending,
+    markRead: (id: string) =>
+      run(id, async () => {
+        const current = await adminSupportApi.detail(id);
+        if (current.status !== "unread") return current;
+        return adminSupportApi.status(id, {
+          action: "read",
+          expectedVersion: current.version,
+        });
+      }),
+    changeStatus: (
+      id: string,
+      data: SupportStatusInput,
+      desiredStatus: string,
+    ) =>
+      run(id, async () => {
+        const current = await adminSupportApi.detail(id);
+        if (current.status === desiredStatus) return current;
+        return adminSupportApi.status(id, data);
+      }),
+    saveNote: (id: string, data: SupportNoteInput) =>
+      run(id, async () => {
+        const current = await adminSupportApi.detail(id);
+        if (current.internalNote === data.internalNote) return current;
+        return adminSupportApi.note(id, data);
+      }),
   };
 }

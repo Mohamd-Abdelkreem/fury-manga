@@ -65,6 +65,7 @@ export const generateTokenPair = (input: {
   role: UserRole;
   email: string;
   rememberMe: boolean;
+  statusVersion?: number;
   absoluteExpiresAt: Date;
 }): TokenPair => {
   const accessToken = jwt.sign(
@@ -75,6 +76,7 @@ export const generateTokenPair = (input: {
       tokenId: input.tokenId,
       role: input.role,
       email: input.email,
+      statusVersion: input.statusVersion ?? 0,
       type: "ACCESS",
     },
     jwtConfig.accessSecret,
@@ -137,6 +139,8 @@ export const verifyAccessToken = (
   const email = readString(result.payload, "email");
   const type = readString(result.payload, "type");
   const role: unknown = result.payload["role"];
+  // Pre-migration access tokens belong to the original account revision.
+  const statusVersion: unknown = result.payload["statusVersion"] ?? 0;
   if (
     userId === undefined ||
     tokenId === undefined ||
@@ -144,7 +148,10 @@ export const verifyAccessToken = (
     type !== "ACCESS" ||
     result.payload.sub !== userId ||
     result.payload.jti !== tokenId ||
-    !isUserRole(role)
+    !isUserRole(role) ||
+    typeof statusVersion !== "number" ||
+    !Number.isSafeInteger(statusVersion) ||
+    statusVersion < 0
   ) {
     return { valid: false, error: "Invalid access token claims" };
   }
@@ -157,6 +164,7 @@ export const verifyAccessToken = (
       tokenId,
       email,
       role,
+      statusVersion,
       type: "ACCESS",
     },
   };

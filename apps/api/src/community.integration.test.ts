@@ -37,6 +37,8 @@ import {
 import { prepareWorkForPublication } from "./test-support/content-publication-fixture.test-helper.js";
 import {
   closeTestServers,
+  portOf,
+  startReplyDropProxy,
   listenOnTestLoopback,
 } from "./test-support/http-server.test-helper.js";
 
@@ -64,10 +66,11 @@ const publications = new PublicationManagementService(database, {
 const chapterManagement = new ChapterManagementService(database);
 
 const reset = () => database.$executeRaw`
-  TRUNCATE community_command_receipts, community_moderation_events, community_comment_reports, community_comment_likes,
-    community_comments, media_reference_events, media_references, upload_attempts, media_assets, publication_events,
+  TRUNCATE admin_user_notes, user_status_events, support_submissions, community_command_receipts, community_moderation_events, community_comment_reports, community_comment_likes,
+    community_comments, media_reference_events, media_references, upload_attempts, gift_bulk_targets, gift_bulk_operations, starter_gift_receipts, gift_grant_commands, gift_grants,
+    user_appearance_selections, gift_designs, media_assets, publication_events,
     chapter_pages, chapters, work_tags, work_categories, categories, bookmarks, work_ratings, reading_progress,
-    chapter_opens, works, refresh_tokens, users
+    chapter_opens, works, refresh_tokens, notifications, users
 `;
 beforeEach(async () => {
   await reset();
@@ -759,42 +762,12 @@ it.each(["withdrawal", "suspension", "role loss"] as const)(
   },
 );
 
-const portOf = (listener: Server): number => {
-  const address = listener.address();
-  if (typeof address !== "object" || address === null)
-    throw new Error("Missing fixture server TCP address.");
-  return address.port;
-};
-
-const startReplyDropProxy = async (): Promise<Server> => {
-  const proxy = createServer((incoming, outgoing) => {
-    const upstream = sendHttp(
-      {
-        hostname: "127.0.0.1",
-        port: portOf(server),
-        method: incoming.method,
-        path: incoming.url,
-        headers: incoming.headers,
-      },
-      (reply) => {
-        reply.resume();
-        reply.on("end", () => outgoing.destroy());
-      },
-    );
-    upstream.on("error", () => outgoing.destroy());
-    incoming.pipe(upstream);
-  });
-  proxy.listen(0, "127.0.0.1");
-  await once(proxy, "listening");
-  servers.push(proxy);
-  return proxy;
-};
-
 it("recovers an original committed HTTP response lost at the socket and binds retries to its actor and input", async () => {
   const actor = await createActor();
   const other = await createActor();
   const target = await createPublishedTarget();
-  const proxy = await startReplyDropProxy();
+  const proxy = await startReplyDropProxy(server);
+  servers.push(proxy);
   const commandId = randomUUID();
   const text = "Indistinguishable body";
   await expect(
@@ -893,7 +866,8 @@ it("closes an original attempt whose upload ended before dispatch and recovers a
     state: "unconfirmed",
     commandId,
   });
-  const proxy = await startReplyDropProxy();
+  const proxy = await startReplyDropProxy(server);
+  servers.push(proxy);
   await expect(
     authorize(request(proxy).post(path + "/closure"), actor.bearer).send({
       operation: "createComment",
@@ -1143,4 +1117,104 @@ it("serializes replay and duplicate filing attempts through independent HTTP req
       where: { actorId: reporter.user.id },
     }),
   ).toBe(1);
+});
+
+it("reconciles the original T110 inline report after its response is lost and the same Work is reread", async () => {
+  const author = await createActor();
+  const reporter = await createActor({ forLogin: true });
+  const { work, discussionPath } = await createPublishedTarget();
+  const login = await request(server)
+    .post("/api/v1/auth/login")
+    .send({
+      email: reporter.user.email,
+      password: testPassword,
+      rememberMe: false,
+    })
+    .expect(200);
+  const { tokens } = authSessionDataSchema.parse(
+    successEnvelopeSchema.parse(login.body).data,
+  );
+  const bearer = tokens.accessToken;
+  const written = await submitComment(
+    discussionPath,
+    author.bearer,
+    randomUUID(),
+    "A visible report target on this Work",
+  ).expect(201);
+  const { commentId } = communityWriteResponseSchemas.createComment.parse(
+    written.body,
+  ).data;
+  const viewerPath = prefix + "/me/works/" + work.slug + "/comments";
+  const viewer = async () =>
+    viewerDiscussionResponseSchema
+      .parse(
+        (await authorize(request(server).get(viewerPath), bearer).expect(200))
+          .body,
+      )
+      .data.items.find(({ id }) => id === commentId);
+  expect(await viewer()).toMatchObject({
+    id: commentId,
+    isOwn: false,
+    hasActiveReport: false,
+    version: 1,
+  });
+
+  const commandId = randomUUID();
+  const input = { commandId, expectedVersion: 1, reason: "spam" };
+  const proxy = await startReplyDropProxy(server);
+  servers.push(proxy);
+  await expect(
+    authorize(
+      request(proxy).post(prefix + "/comments/" + commentId + "/reports"),
+      bearer,
+    ).send(input),
+  ).rejects.toThrow();
+  expect(await viewer()).toMatchObject({
+    id: commentId,
+    isOwn: false,
+    hasActiveReport: true,
+    version: 1,
+  });
+
+  const readReceipt = async (token: string) =>
+    communityReceiptResponseSchema.parse(
+      (
+        await authorize(
+          request(server).get(prefix + "/me/commands/" + commandId),
+          token,
+        ).expect(200)
+      ).body,
+    ).data;
+  const receipt = await readReceipt(bearer);
+  const reports = await database.commentReport.findMany({
+    where: { commentId, reporterId: reporter.user.id },
+  });
+  expect(reports).toEqual([
+    expect.objectContaining({
+      status: "open",
+      reportedCommentVersion: 1,
+      reason: "spam",
+    }),
+  ]);
+  expect(receipt).toMatchObject({
+    state: "committed",
+    ack: {
+      commandId,
+      operation: "fileReport",
+      commentId,
+      reportId: reports[0]?.id,
+      version: 1,
+    },
+  });
+  expect(await readReceipt(bearer)).toEqual(receipt);
+  expect(await readReceipt(author.bearer)).toEqual({
+    state: "unconfirmed",
+    commandId,
+  });
+  expect(
+    await database.communityCommandReceipt.count({
+      where: { actorId: reporter.user.id, commandId, state: "committed" },
+    }),
+  ).toBe(1);
+  expect(await database.commentReport.count({ where: { commentId } })).toBe(1);
 });

@@ -16,6 +16,7 @@ export interface AccessTokenPayload {
   tokenId: string;
   email: string;
   role: UserRole;
+  statusVersion: number;
   type: "ACCESS";
 }
 

@@ -492,3 +492,8 @@ export const writeModerationVisibility = async (
   });
   return version;
 };
+
+export const countUnresolvedReports = (transaction: Transaction) =>
+  transaction.commentReport.count({
+    where: { status: { in: [...ACTIVE_REPORT_STATUSES] } },
+  });

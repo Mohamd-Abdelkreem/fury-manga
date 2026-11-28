@@ -33,7 +33,9 @@ export const publicContentRouteIdentity = (
   const relative = path.slice(prefix.length);
   if (/^\/admin(?:\/|$)/iu.test(relative)) return undefined;
   const staticRoute =
-    /^\/catalog\/(works|categories|home|sitemap-works)\/?$/iu.exec(relative);
+    /^\/catalog\/(works|categories|home|trending|sitemap-works)\/?$/iu.exec(
+      relative,
+    );
   if (staticRoute !== null)
     return `${prefix}/catalog/${staticRoute[1]?.toLowerCase() ?? ""}`;
   if (/^\/catalog\/works\/[^/]+\/?$/iu.test(relative))
@@ -160,6 +162,63 @@ export const isPublicCommunityRequest = (
     route ===
       COMMUNITY_PREFIX + "/works/:workSlug/chapters/:chapterId/comments");
 
+const GIFT_PREFIX = `${appConfig.apiPrefix}/admin/gifts`;
+
+export const giftRouteIdentity = (value: string): string | undefined => {
+  const path = (value.split(/[?#]/u, 1)[0] ?? "").toLowerCase();
+  const prefix = GIFT_PREFIX.toLowerCase();
+  if (path !== prefix && !path.startsWith(prefix + "/")) return undefined;
+
+  const relative = path.slice(prefix.length).replace(/\/$/u, "");
+  if (
+    /^\/(?:designs|grants|grants\/bulk\/(?:preview|confirm))$/u.test(relative)
+  )
+    return GIFT_PREFIX + relative;
+  const design = /^\/designs\/[^/]+(\/(?:lifecycle|rendition))?$/u.exec(
+    relative,
+  );
+  if (design) return GIFT_PREFIX + "/designs/:giftId" + (design[1] ?? "");
+  if (/^\/grants\/[^/]+\/revocation$/u.test(relative))
+    return GIFT_PREFIX + "/grants/:grantId/revocation";
+  const bulk = /^\/grants\/bulk\/[^/]+(\/(?:resume|closure))?$/u.exec(relative);
+  if (bulk) return GIFT_PREFIX + "/grants/bulk/:operationId" + (bulk[1] ?? "");
+  return GIFT_PREFIX + "/[unknown]";
+};
+
+export const adminSupportRouteIdentity = (
+  value: string,
+): string | undefined => {
+  const path = (value.split(/[?#]/u, 1)[0] ?? "")
+    .toLowerCase()
+    .replace(/\/$/u, "");
+  const prefix = appConfig.apiPrefix.toLowerCase();
+  if (!path.startsWith(prefix + "/")) return undefined;
+  const relative = path.slice(prefix.length);
+  if (
+    [
+      "/admin/users",
+      "/admin/support",
+      "/admin/overview",
+      "/support/contact",
+      "/support/issues",
+    ].includes(relative)
+  )
+    return appConfig.apiPrefix + relative;
+  const user = /^\/admin\/users\/[^/]+(\/(?:notes|status))?$/u.exec(relative);
+  if (user !== null)
+    return appConfig.apiPrefix + "/admin/users/:userId" + (user[1] ?? "");
+  const support = /^\/admin\/support\/[^/]+(\/(?:note|status))?$/u.exec(
+    relative,
+  );
+  if (support !== null)
+    return (
+      appConfig.apiPrefix + "/admin/support/:submissionId" + (support[1] ?? "")
+    );
+  if (/^\/(?:admin\/(?:users|support|overview)|support)\//u.test(relative))
+    return appConfig.apiPrefix + "/[unknown]";
+  return undefined;
+};
+
 /**
  * The route identity of every family whose response or log must not retain the raw
  * request path, query, parameters or headers.
@@ -168,7 +227,9 @@ export const apiRouteIdentity = (value: string): string | undefined =>
   publicContentRouteIdentity(value) ??
   libraryRouteIdentity(value) ??
   readerRouteIdentity(value) ??
-  communityRouteIdentity(value);
+  communityRouteIdentity(value) ??
+  giftRouteIdentity(value) ??
+  adminSupportRouteIdentity(value);
 
 /**
  * Every protected reader response depends on the caller's credentials and its
@@ -236,6 +297,10 @@ export const sanitizeRequestForLog = (
     typeof url === "string" ? apiRouteIdentity(url) : undefined;
   const communityRoute =
     typeof url === "string" ? communityRouteIdentity(url) : undefined;
+  const giftRoute =
+    typeof url === "string" ? giftRouteIdentity(url) : undefined;
+  const adminSupportRoute =
+    typeof url === "string" ? adminSupportRouteIdentity(url) : undefined;
   // Same-origin Referer and proxy URL headers can retain the public search or raw path.
   return {
     ...value,
@@ -246,7 +311,11 @@ export const sanitizeRequestForLog = (
           params: undefined,
           headers: undefined,
           path: publicRoute,
-          ...(communityRoute === undefined ? {} : { body: undefined }),
+          ...(communityRoute === undefined &&
+          giftRoute === undefined &&
+          adminSupportRoute === undefined
+            ? {}
+            : { body: undefined }),
         }),
     ...(typeof value["url"] === "string"
       ? { url: communityRoute ?? sanitizeRequestUrl(value["url"]) }

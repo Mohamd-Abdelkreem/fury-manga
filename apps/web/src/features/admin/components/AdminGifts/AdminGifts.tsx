@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import type { Route } from "next";
@@ -17,11 +17,21 @@ import {
 import { Button } from "@/components/ui/Button/Button";
 import { SearchBar } from "@/components/ui/SearchBar/SearchBar";
 import { SelectMenu } from "@/components/ui/SelectMenu/SelectMenu";
-import { useAdminData } from "../../context/admin-context";
+import {
+  giftTypeSchema,
+  giftStatusSchema,
+  type GiftDesignDto,
+} from "@fury/contracts";
+import {
+  useGiftLifecycle,
+  usePagedGiftCatalog,
+} from "../../hooks/admin-gifts.hooks";
+import { markerColor } from "../../model/admin-gifts";
+import { adminDate } from "../../model/admin-overview";
+import { GiftArtwork } from "./GiftArtwork";
 import {
   ADMIN_GIFT_STATUS_LABELS,
   ADMIN_GIFT_TYPE_LABELS,
-  type AdminGiftDesign,
 } from "../../types/admin.types";
 import { AdminNoticeBanner } from "../AdminNoticeBanner/AdminNoticeBanner";
 import { AdminStatCard } from "../AdminStatCard/AdminStatCard";
@@ -30,7 +40,7 @@ import { AdminGiftPreviewModal } from "./AdminGiftPreviewModal";
 import styles from "./AdminGifts.module.css";
 
 export function AdminGifts() {
-  const { gifts, createGift, updateGift, toggleGiftStatus } = useAdminData();
+  const lifecycle = useGiftLifecycle();
 
   const [search, setSearch] = useState("");
   const [typeFilter, setTypeFilter] = useState<string>("all");
@@ -38,13 +48,13 @@ export function AdminGifts() {
 
   const [dialogState, setDialogState] = useState<{
     isOpen: boolean;
-    gift?: AdminGiftDesign | undefined;
+    giftId?: string | undefined;
   }>({
     isOpen: false,
-    gift: undefined,
+    giftId: undefined,
   });
 
-  const [previewGift, setPreviewGift] = useState<AdminGiftDesign | null>(null);
+  const [previewGift, setPreviewGift] = useState<GiftDesignDto | null>(null);
 
   const [notice, setNotice] = useState<{
     type: "success" | "warning" | "info";
@@ -52,58 +62,69 @@ export function AdminGifts() {
     description: string;
   } | null>(null);
 
-  // Metrics
-  const totalCount = gifts.length;
-  const framesCount = gifts.filter((g) => g.type === "avatar_frame").length;
-  const decorationsCount = gifts.filter(
-    (g) => g.type === "comment_decoration",
-  ).length;
-  const totalRecipients = gifts.reduce((acc, g) => acc + g.recipientCount, 0);
-
-  // Filtered gifts
-  const filteredGifts = useMemo(() => {
-    const q = search.trim().toLowerCase();
-    return gifts.filter((g) => {
-      if (q) {
-        const matchName = g.name.toLowerCase().includes(q);
-        const matchDesc = g.description.toLowerCase().includes(q);
-        if (!matchName && !matchDesc) return false;
-      }
-      if (typeFilter !== "all" && g.type !== typeFilter) return false;
-      if (statusFilter !== "all" && g.status !== statusFilter) return false;
-      return true;
+  const catalog = usePagedGiftCatalog({
+    limit: 24,
+    search: search.trim().slice(0, 100),
+    type: giftTypeSchema.safeParse(typeFilter).data,
+    status: giftStatusSchema.safeParse(statusFilter).data,
+  });
+  const counts = catalog.data?.pages[0]?.counts;
+  const filteredGifts = catalog.data?.pages.flatMap((page) => page.items) ?? [];
+  const end = useRef<HTMLDivElement>(null);
+  const {
+    fetchNextPage,
+    hasNextPage,
+    isFetchingNextPage,
+    isFetchNextPageError,
+  } = catalog;
+  useEffect(() => {
+    if (
+      end.current === null ||
+      !hasNextPage ||
+      isFetchingNextPage ||
+      isFetchNextPageError ||
+      typeof IntersectionObserver === "undefined"
+    )
+      return;
+    const observer = new IntersectionObserver(([entry]) => {
+      if (entry?.isIntersecting) void fetchNextPage();
     });
-  }, [gifts, search, typeFilter, statusFilter]);
+    observer.observe(end.current);
+    return () => {
+      observer.disconnect();
+    };
+  }, [
+    fetchNextPage,
+    hasNextPage,
+    isFetchingNextPage,
+    isFetchNextPageError,
+    filteredGifts.length,
+  ]);
 
-  const handleSaveGift = (
-    data: Omit<AdminGiftDesign, "id" | "createdAt" | "recipientCount">,
-  ) => {
-    if (dialogState.gift) {
-      updateGift(dialogState.gift.id, data);
+  function handleSaved(gift: GiftDesignDto) {
+    setNotice({
+      type: "success",
+      title: "تم حفظ التصميم",
+      description: `حُفظ تصميم الهدية (${gift.name}).`,
+    });
+  }
+
+  async function handleToggleStatus(gift: GiftDesignDto) {
+    try {
+      const saved = await lifecycle.change(gift);
       setNotice({
-        type: "success",
-        title: "معاينة محلية للتصميم",
-        description: `تغير تصميم الهدية (${data.name}) في هذه المعاينة فقط؛ لم يُحفظ.`,
+        type: "info",
+        title: "تغيير حالة الهدية",
+        description: `حالة (${saved.name}) الآن: ${ADMIN_GIFT_STATUS_LABELS[saved.status]}.`,
       });
-    } else {
-      createGift(data);
+    } catch {
       setNotice({
-        type: "success",
-        title: "معاينة محلية للتصميم",
-        description: `ظهر تصميم الهدية (${data.name}) في هذه المعاينة فقط؛ لم يُحفظ أو يُتح للاستخدام.`,
+        type: "warning",
+        title: "تعذر تغيير حالة الهدية",
+        description: "أعد المحاولة بعد التحقق من الحالة المحفوظة.",
       });
     }
-  };
-
-  const handleToggleStatus = (g: AdminGiftDesign) => {
-    toggleGiftStatus(g.id);
-    const nextStatus = g.status === "active" ? "معطلة" : "نشطة";
-    setNotice({
-      type: "info",
-      title: "تغيير حالة الهدية",
-      description: `تغيرت حالة (${g.name}) إلى ${nextStatus} في هذه المعاينة فقط؛ لم تُحفظ.`,
-    });
-  };
+  }
 
   return (
     <div className={styles["container"]}>
@@ -122,27 +143,29 @@ export function AdminGifts() {
       <div className={styles["metricsGrid"]}>
         <AdminStatCard
           title="إجمالي التصاميم"
-          value={totalCount}
+          value={
+            counts === undefined ? "—" : counts.frames + counts.decorations
+          }
           icon={Gift}
           description="تصاميم الهدايا المسجلة بالنظام"
         />
         <AdminStatCard
           title="إطارات الصور الشخصية"
-          value={framesCount}
+          value={counts?.frames ?? "—"}
           icon={Award}
           description="إطارات دائرية مميزة لصور الأعضاء"
         />
         <AdminStatCard
           title="زخارف التعليقات"
-          value={decorationsCount}
+          value={counts?.decorations ?? "—"}
           icon={MessageSquare}
           description="حواف وهوامش مضيئة لصندوق التعليق"
         />
         <AdminStatCard
           title="إجمالي المستلمين"
-          value={totalRecipients}
+          value={counts?.activeGrants ?? "—"}
           icon={Users}
-          description="إجمالي مرات منح الهدايا للمستخدمين"
+          description="إجمالي المنح النشطة للمستخدمين"
           action={{
             label: "سجل المنح",
             href: "/admin/gifts/grants",
@@ -193,7 +216,7 @@ export function AdminGifts() {
             variant="primary"
             size="md"
             onClick={() => {
-              setDialogState({ isOpen: true, gift: undefined });
+              setDialogState({ isOpen: true });
             }}
           >
             <Plus style={{ width: "1rem", height: "1rem" }} />
@@ -203,7 +226,18 @@ export function AdminGifts() {
       </div>
 
       {/* Gifts Grid */}
-      {filteredGifts.length === 0 ? (
+      {catalog.isError && filteredGifts.length === 0 ? (
+        <AdminNoticeBanner
+          title="تعذر تحميل التصاميم"
+          description="أعد المحاولة لعرض التصاميم."
+          actionLabel="إعادة المحاولة"
+          onAction={() => {
+            void catalog.refetch();
+          }}
+        />
+      ) : catalog.isPending ? (
+        <p role="status">جارٍ تحميل التصاميم…</p>
+      ) : filteredGifts.length === 0 ? (
         <div
           className={styles["controlsCard"]}
           style={{ textAlign: "center", padding: "3rem" }}
@@ -216,19 +250,23 @@ export function AdminGifts() {
         </div>
       ) : (
         <div className={styles["giftsGrid"]}>
-          {filteredGifts.map((g) => {
+          {filteredGifts.map((g, index) => {
             const isActive = g.status === "active";
 
             return (
-              <div key={g.id} className={styles["giftCard"]}>
+              <div
+                key={g.id}
+                ref={index === filteredGifts.length - 1 ? end : undefined}
+                className={styles["giftCard"]}
+              >
                 {/* Visual Representation Header */}
                 <div className={styles["giftVisualPreview"]}>
                   {g.type === "avatar_frame" ? (
                     <div
                       className={styles["avatarFrameCircle"]}
                       style={{
-                        border: `3px solid ${g.accentColor}`,
-                        boxShadow: `0 0 20px ${g.ringColor || "rgba(255,71,71,0.25)"}`,
+                        border: `3px solid ${markerColor(g)}`,
+                        boxShadow: `0 0 20px ${markerColor(g)}40`,
                       }}
                     >
                       <div
@@ -249,13 +287,15 @@ export function AdminGifts() {
                           unoptimized
                         />
                       </div>
+                      <GiftArtwork gift={g} purpose="thumbnail" />
                     </div>
                   ) : (
                     <div
                       className={styles["commentDecorationMock"]}
                       style={{
-                        borderRight: `3px solid ${g.accentColor}`,
-                        boxShadow: `inset 0 0 8px ${g.accentColor}15`,
+                        position: "relative",
+                        borderRight: `3px solid ${markerColor(g)}`,
+                        boxShadow: `inset 0 0 8px ${markerColor(g)}15`,
                       }}
                     >
                       <span
@@ -275,6 +315,7 @@ export function AdminGifts() {
                       >
                         نموذج نص التعليق مع زخرفة {g.name}...
                       </span>
+                      <GiftArtwork gift={g} purpose="thumbnail" />
                     </div>
                   )}
                 </div>
@@ -342,7 +383,7 @@ export function AdminGifts() {
                       }}
                     >
                       <span>تاريخ الإضافة:</span>
-                      <span>{g.createdAt}</span>
+                      <span>{adminDate(g.createdAt)}</span>
                     </div>
                   </div>
                 </div>
@@ -366,7 +407,7 @@ export function AdminGifts() {
                       variant="secondary"
                       size="iconSm"
                       onClick={() => {
-                        setDialogState({ isOpen: true, gift: g });
+                        setDialogState({ isOpen: true, giftId: g.id });
                       }}
                       title="تعديل بيانات التصميم"
                       aria-label={`تعديل ${g.name}`}
@@ -378,8 +419,9 @@ export function AdminGifts() {
                       variant="secondary"
                       size="iconSm"
                       onClick={() => {
-                        handleToggleStatus(g);
+                        void handleToggleStatus(g);
                       }}
+                      disabled={lifecycle.pending || g.status === "archived"}
                       title={isActive ? "تعطيل التصميم" : "تفعيل التصميم"}
                       aria-label={`تغيير حالة ${g.name}`}
                     >
@@ -408,14 +450,24 @@ export function AdminGifts() {
         </div>
       )}
 
+      {catalog.isFetchNextPageError ? (
+        <AdminNoticeBanner
+          title="تعذر تحميل بقية التصاميم"
+          description="أعد المحاولة لمتابعة القائمة."
+          actionLabel="إعادة المحاولة"
+          onAction={() => {
+            void catalog.fetchNextPage();
+          }}
+        />
+      ) : null}
       {/* Dialog for Create / Edit */}
       <AdminGiftDialog
         isOpen={dialogState.isOpen}
-        gift={dialogState.gift}
+        giftId={dialogState.giftId}
         onClose={() => {
-          setDialogState({ isOpen: false, gift: undefined });
+          setDialogState({ isOpen: false });
         }}
-        onSave={handleSaveGift}
+        onSaved={handleSaved}
       />
 
       {/* Live Preview Modal */}

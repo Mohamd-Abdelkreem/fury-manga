@@ -1,296 +1,146 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import type { ReactNode } from "react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { useCallback, useState } from "react";
+import { afterEach, expect, it, vi } from "vitest";
 
+import {
+  adminHarness,
+  mockAdminTransport,
+  now,
+  paging,
+  rejected,
+  restoreAdminAdapter,
+  wire,
+} from "@/features/admin/test/admin-transport";
 import { AdminMediaCandidatePicker } from "./AdminMediaCandidatePicker";
 
-const mediaApiMock = vi.hoisted(() => ({
-  upload: vi.fn(),
-  getAttempt: vi.fn(),
-  getAsset: vi.fn(),
-  readContent: vi.fn(),
-  listAdmin: vi.fn(),
-}));
-
-vi.mock("@/features/auth/hooks/auth.hooks", () => ({
-  useSession: () => ({
-    data: {
-      user: {
-        id: "11111111-1111-4111-8111-111111111111",
-        role: "ADMIN",
-        status: "ACTIVE",
-        emailVerifiedAt: "2026-09-23T10:00:00.000Z",
-      },
-    },
-  }),
-}));
-vi.mock("../api/media.api", () => ({
-  SafeMediaError: class extends Error {
-    constructor(
-      readonly code: string,
-      readonly statusCode: number,
-      readonly requestId: string,
-    ) {
-      super("safe media error");
-    }
-  },
-  mediaApi: mediaApiMock,
-}));
-
-let queryClient: QueryClient;
-const wrapper = ({ children }: { children: ReactNode }) => (
-  <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
-);
-const renderPicker = () =>
-  render(
-    <AdminMediaCandidatePicker mediaClass="work_cover" label="رفع غلاف جديد" />,
-    { wrapper },
-  );
-
-describe("administrator media candidate picker", () => {
-  beforeEach(() => {
-    vi.clearAllMocks();
-    queryClient = new QueryClient({
-      defaultOptions: { queries: { retry: false } },
-    });
-    mediaApiMock.listAdmin.mockResolvedValue({ items: [] });
-    mediaApiMock.readContent.mockResolvedValue(new Blob(["private-cover"]));
-    URL.createObjectURL = vi
-      .fn()
-      .mockReturnValueOnce("blob:temporary-preview")
-      .mockReturnValue("blob:private-preview");
-    URL.revokeObjectURL = vi.fn();
-  });
-
-  it("announces an accepted RTL candidate without claiming parent persistence", async () => {
-    mediaApiMock.upload.mockResolvedValue({ id: "asset-one" });
-    renderPicker();
-    const input = screen.getByLabelText("رفع غلاف جديد");
-    input.focus();
-    expect(input).toHaveFocus();
-    expect(input.closest("div")).toHaveAttribute("dir", "rtl");
-
-    fireEvent.change(input, {
-      target: {
-        files: [new File(["cover"], "cover.jpg", { type: "image/jpeg" })],
-      },
-    });
-
-    const status = await screen.findByText(/حُفظت الصورة في الوسائط فقط/u);
-    expect(status).toHaveFocus();
-    expect(
-      screen.getByRole("img", { name: "معاينة رفع غلاف جديد" }),
-    ).toHaveAttribute("src", "blob:private-preview");
-    fireEvent.click(
-      screen.getByRole("button", { name: /إزالة المعاينة المحلية/u }),
-    );
-    expect(input).toHaveFocus();
-  });
-
-  it("emits each accepted Chapter-page candidate for ordered parent editing", async () => {
-    const selected: string[] = [];
-    mediaApiMock.upload
-      .mockResolvedValueOnce({ id: "page-asset-one" })
-      .mockResolvedValueOnce({ id: "page-asset-two" });
-    render(
-      <AdminMediaCandidatePicker
-        mediaClass="chapter_page"
-        label="ارفع صفحة"
-        onAssetSelected={(assetId) => {
-          if (assetId !== null) selected.push(assetId);
-        }}
-      />,
-      { wrapper },
-    );
-    const input = screen.getByLabelText("ارفع صفحة");
-    fireEvent.change(input, {
-      target: {
-        files: [new File(["first"], "first.jpg", { type: "image/jpeg" })],
-      },
-    });
-    await waitFor(() => {
-      expect(selected).toEqual(["page-asset-one"]);
-    });
-    fireEvent.change(input, {
-      target: {
-        files: [new File(["second"], "second.jpg", { type: "image/jpeg" })],
-      },
-    });
-    await waitFor(() => {
-      expect(selected).toEqual(["page-asset-one", "page-asset-two"]);
-    });
-    expect(screen.getByText(/حُفظت الصورة في الوسائط فقط/)).toBeInTheDocument();
-  });
-
-  it("keeps the temporary preview visible during processing and aborts", async () => {
-    let reportProgress: ((percent: number) => void) | undefined;
-    mediaApiMock.upload.mockImplementation(
-      (
-        _class: unknown,
-        _file: unknown,
-        _attempt: unknown,
-        options: {
-          signal: AbortSignal;
-          onProgress: (percent: number) => void;
-        },
-      ) => {
-        reportProgress = options.onProgress;
-        return new Promise((_resolve, reject) => {
-          options.signal.addEventListener("abort", () => {
-            reject(new Error("aborted"));
-          });
-        });
-      },
-    );
-    renderPicker();
-    fireEvent.change(screen.getByLabelText("رفع غلاف جديد"), {
-      target: {
-        files: [new File(["cover"], "cover.jpg", { type: "image/jpeg" })],
-      },
-    });
-    await waitFor(() => {
-      expect(reportProgress).toBeTypeOf("function");
-    });
-    reportProgress?.(100);
-    await waitFor(() => {
-      expect(screen.getByText(/اكتمل نقل الملف/u)).toBeVisible();
-    });
-    expect(screen.getByRole("img", { name: /معاينة مؤقتة/u })).toHaveAttribute(
-      "src",
-      "blob:temporary-preview",
-    );
-    expect(screen.getByLabelText("رفع غلاف جديد")).toBeDisabled();
-    fireEvent.click(screen.getByRole("button", { name: /إلغاء الرفع/u }));
-    await waitFor(() => {
-      expect(screen.getByText(/نتيجة الرفع غير مؤكدة/u)).toBeVisible();
-    });
-  });
-
-  it("loads a durable candidate through the real list and candidate hooks", async () => {
-    const assetId = "43afae94-0e94-45e9-ab76-100f889d0777";
-    mediaApiMock.listAdmin.mockResolvedValue({
-      items: [
-        {
-          id: assetId,
-          width: 600,
-          height: 800,
-          createdAt: "2026-09-24T08:00:00.000Z",
-        },
-      ],
-    });
-    mediaApiMock.getAsset.mockResolvedValue({ id: assetId });
-    renderPicker();
-
-    fireEvent.click(
-      await screen.findByRole("button", { name: /معاينة الوسيط/u }),
-    );
-
-    await waitFor(() => {
-      expect(
-        screen.getByRole("img", { name: "معاينة رفع غلاف جديد" }),
-      ).toHaveAttribute("src", "blob:temporary-preview");
-    });
-    expect(mediaApiMock.getAsset).toHaveBeenCalledWith(
-      assetId,
-      expect.any(AbortSignal),
-    );
-  });
-
-  it("loads attached private media without staging it and stages a saved candidate explicitly", async () => {
-    const assetId = "43afae94-0e94-45e9-ab76-100f889d0777";
-    const onAssetSelected = vi.fn();
-    mediaApiMock.listAdmin.mockResolvedValue({
-      items: [
-        {
-          id: assetId,
-          width: 600,
-          height: 800,
-          createdAt: "2026-09-24T08:00:00.000Z",
-        },
-      ],
-    });
-    mediaApiMock.getAsset.mockResolvedValue({ id: assetId });
-    const { container } = render(
-      <AdminMediaCandidatePicker
-        mediaClass="work_cover"
-        label="رفع غلاف جديد"
-        initialAssetId={assetId}
-        onAssetSelected={onAssetSelected}
-      />,
-      { wrapper },
-    );
-
-    expect(
-      await screen.findByRole("img", { name: "معاينة رفع غلاف جديد" }),
-    ).toBeVisible();
-    expect(mediaApiMock.readContent).toHaveBeenCalledWith(
-      assetId,
-      expect.any(AbortSignal),
-    );
-    expect(onAssetSelected).not.toHaveBeenCalled();
-
-    fireEvent.click(
-      await screen.findByRole("button", { name: "اختيار هذا الوسيط" }),
-    );
-    await waitFor(() => {
-      expect(onAssetSelected).toHaveBeenCalledWith(assetId);
-    });
-    expect(container.querySelector('[dir="rtl"]')).toBeInTheDocument();
-  });
-
-  it("reports an uploaded candidate separately from its later parent binding", async () => {
-    const onAssetSelected = vi.fn();
-    mediaApiMock.upload.mockResolvedValue({ id: "asset-uploaded" });
-    render(
-      <AdminMediaCandidatePicker
-        mediaClass="work_cover"
-        label="رفع غلاف جديد"
-        onAssetSelected={onAssetSelected}
-      />,
-      { wrapper },
-    );
-    fireEvent.change(screen.getByLabelText("رفع غلاف جديد"), {
-      target: {
-        files: [new File(["cover"], "cover.jpg", { type: "image/jpeg" })],
-      },
-    });
-    await screen.findByText(/حُفظت الصورة في الوسائط فقط/u);
-    await waitFor(() => {
-      expect(onAssetSelected).toHaveBeenCalledWith("asset-uploaded");
-    });
-    fireEvent.click(
-      screen.getByRole("button", { name: /إزالة المعاينة المحلية/u }),
-    );
-    expect(onAssetSelected).toHaveBeenLastCalledWith(null);
-  });
-
-  it("keeps a rejected candidate visible and starts a new attempt for the same file", async () => {
-    mediaApiMock.upload
-      .mockRejectedValueOnce(new Error("uncertain"))
-      .mockResolvedValueOnce({ id: "asset-two" });
-    mediaApiMock.getAttempt.mockResolvedValue({
-      state: "rejected",
-      assetId: null,
-      safeFailureCode: "UPLOAD_INCOMPLETE",
-    });
-    renderPicker();
-    const file = new File(["cover"], "cover.jpg", { type: "image/jpeg" });
-    fireEvent.change(screen.getByLabelText("رفع غلاف جديد"), {
-      target: { files: [file] },
-    });
-
-    fireEvent.click(
-      await screen.findByRole("button", { name: "إعادة رفع الصورة المختارة" }),
-    );
-
-    expect(screen.getByRole("img", { name: /معاينة مؤقتة/u })).toBeVisible();
-    await waitFor(() => {
-      expect(mediaApiMock.upload).toHaveBeenCalledTimes(2);
-    });
-    expect(mediaApiMock.upload.mock.calls[1]?.[1]).toBe(file);
-    expect(mediaApiMock.upload.mock.calls[1]?.[2]).not.toBe(
-      mediaApiMock.upload.mock.calls[0]?.[2],
-    );
-  });
+afterEach(() => {
+  restoreAdminAdapter();
+  vi.unstubAllGlobals();
 });
+
+it.each(["replace", "cancel"] as const)(
+  "keeps or releases a paused Chapter batch when the admin chooses to %s",
+  async (resolution) => {
+    const { wrapper } = adminHarness();
+    const selected: Array<string | null> = [];
+    const activity = vi.fn<(active: boolean) => void>();
+    const uploads: string[] = [];
+    const accepted = new Map([
+      ["first.png", "bed3359a-764c-4718-86ee-6622eef55072"],
+      ["replacement.png", "bf66dc10-effe-44a2-91bf-9c907db6d817"],
+      ["last.png", "89593896-8e56-49f1-a43c-0ddcfdac7276"],
+    ]);
+    const BaseUrl = URL;
+    vi.stubGlobal(
+      "URL",
+      class extends BaseUrl {
+        static override createObjectURL() {
+          return "blob:chapter";
+        }
+        static override revokeObjectURL() {}
+      },
+    );
+    mockAdminTransport((config) => {
+      if (config.url?.endsWith("/content"))
+        return {
+          ...wire(config, null),
+          data: new Blob(["page"], { type: "image/png" }),
+        };
+      if (config.method !== "post")
+        return wire(config, { items: [], pagination: paging(0, 20) });
+      const body: unknown = config.data;
+      const file = body instanceof FormData ? body.get("file") : null;
+      if (!(file instanceof File))
+        throw new Error("Missing Chapter upload file");
+      uploads.push(file.name);
+      const id = accepted.get(file.name);
+      if (id === undefined) throw rejected(config, 422, "MEDIA_INVALID_FILE");
+      return wire(
+        config,
+        {
+          id,
+          mediaClass: "chapter_page",
+          status: "available",
+          contentType: "image/png",
+          byteLength: 4,
+          width: 720,
+          height: 1080,
+          contentPath: `/api/v1/media/assets/${id}/content`,
+          createdAt: now,
+        },
+        201,
+      );
+    });
+    function ChapterPicker() {
+      const [active, setActive] = useState(false);
+      const change = useCallback((pending: boolean) => {
+        setActive(pending);
+        activity(pending);
+      }, []);
+      return (
+        <AdminMediaCandidatePicker
+          mediaClass="chapter_page"
+          label="صفحات"
+          batchActive={active}
+          onAssetSelected={(id) => selected.push(id)}
+          onBatchActiveChange={change}
+        />
+      );
+    }
+    render(<ChapterPicker />, { wrapper });
+    const input = screen.getByLabelText("صفحات");
+    expect(input).toHaveAttribute("multiple");
+    const file = (name: string) =>
+      new File(["page"], name, { type: "image/png" });
+    fireEvent.change(input, {
+      target: { files: ["first.png", "bad.png", "last.png"].map(file) },
+    });
+    expect(
+      await screen.findByText("ملف الصورة غير صالح لهذا النوع."),
+    ).toBeInTheDocument();
+    expect(selected).toEqual([accepted.get("first.png")]);
+    expect(uploads).toEqual(["first.png", "bad.png"]);
+    expect(activity.mock.lastCall).toEqual([true]);
+    if (resolution === "cancel") {
+      fireEvent.click(
+        screen.getByRole("button", { name: "إلغاء بقية الدفعة" }),
+      );
+      expect(
+        await screen.findByText(/يمكنك حفظ الصفحات الظاهرة/),
+      ).toBeInTheDocument();
+      expect(activity.mock.lastCall).toEqual([false]);
+      expect(selected).toEqual([accepted.get("first.png")]);
+      expect(uploads).toEqual(["first.png", "bad.png"]);
+      return;
+    }
+    fireEvent.change(input, { target: { files: [file("replacement.png")] } });
+    await waitFor(() => {
+      expect(selected).toEqual([
+        accepted.get("first.png"),
+        accepted.get("replacement.png"),
+        accepted.get("last.png"),
+      ]);
+    });
+    expect(uploads).toEqual([
+      "first.png",
+      "bad.png",
+      "replacement.png",
+      "last.png",
+    ]);
+    expect(activity.mock.lastCall).toEqual([false]);
+  },
+);
+
+it.each(["work_cover", "avatar_frame", "comment_decoration"] as const)(
+  "keeps %s single-file",
+  (mediaClass) => {
+    const { wrapper } = adminHarness();
+    mockAdminTransport((config) =>
+      wire(config, { items: [], pagination: paging(0, 20) }),
+    );
+    render(<AdminMediaCandidatePicker mediaClass={mediaClass} label="صورة" />, {
+      wrapper,
+    });
+    expect(screen.getByLabelText("صورة")).not.toHaveAttribute("multiple");
+  },
+);

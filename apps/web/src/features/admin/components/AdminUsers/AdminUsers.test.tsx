@@ -1,177 +1,139 @@
-import { fireEvent, render, screen } from "@testing-library/react";
-import type { ReactNode } from "react";
-import { describe, expect, it, vi } from "vitest";
-import { AdminDataProvider } from "../../context/admin-context";
+import {
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
+import { afterEach, expect, it } from "vitest";
+import { AdminUserListProvider } from "../../context/admin-user-list-context";
+import {
+  admin,
+  adminHarness,
+  paging,
+  reader,
+  readerDetail,
+  mockAdminTransport,
+  restoreAdminAdapter,
+  wire,
+} from "../../test/admin-transport";
 import { AdminUsers } from "./AdminUsers";
 
-vi.mock("next/link", () => ({
-  default: ({
-    children,
-    href,
-    ...props
-  }: {
-    children: ReactNode;
-    href: string;
-    [key: string]: unknown;
-  }) => (
-    <a href={href} {...props}>
-      {children}
-    </a>
-  ),
-}));
+afterEach(restoreAdminAdapter);
 
-vi.mock("next/image", () => ({
-  default: ({
-    alt,
-    src,
-    ...props
-  }: {
-    alt: string;
-    src: string;
-    [key: string]: unknown;
-  }) => (
-    // eslint-disable-next-line @next/next/no-img-element
-    <img alt={alt} src={src} {...props} />
-  ),
-}));
-
-vi.mock("next/navigation", () => ({
-  usePathname: () => "/admin/users",
-  useRouter: () => ({ push: vi.fn() }),
-}));
-
-describe("AdminUsers Component", () => {
-  it("renders users list header, stat cards, and table", () => {
-    render(
-      <AdminDataProvider>
-        <AdminUsers />
-      </AdminDataProvider>,
-    );
-
-    expect(screen.getByText("إجمالي المستخدمين")).toBeInTheDocument();
-    expect(screen.getByText("المستخدمين النشطين")).toBeInTheDocument();
-    expect(screen.getByText("الحسابات الموقوفة")).toBeInTheDocument();
-
-    // Verify initial users rendered from fixtures
-    expect(screen.getByText("أحمد المنصور")).toBeInTheDocument();
-    expect(screen.getByText("سارة العتيبي")).toBeInTheDocument();
-    expect(screen.getByText("طارق النجار")).toBeInTheDocument();
-    expect(
-      screen.queryByRole("option", { name: "مشرف" }),
-    ).not.toBeInTheDocument();
-    expect(screen.queryByText(/نقاط/)).not.toBeInTheDocument();
+it("sends current filters to the user list and confirms persisted suspension and reactivation", async () => {
+  const { wrapper } = adminHarness();
+  let state = reader;
+  const writes: unknown[] = [];
+  const filters: unknown[] = [];
+  mockAdminTransport((config) => {
+    if (config.url === "/admin/users") {
+      const query = config.params as {
+        search?: string;
+        role?: string;
+        gifts?: string;
+        page: number;
+        limit: number;
+      };
+      filters.push(query);
+      const adminRow = {
+        ...reader,
+        id: admin.user.id,
+        role: "admin",
+        name: admin.user.fullName,
+      };
+      const items =
+        query.search || query.role
+          ? [state]
+          : [adminRow, state].slice(0, query.limit);
+      return wire(config, {
+        items,
+        pagination: paging(query.search || query.role ? 1 : 2, query.limit),
+        counts: { active: 1, suspended: 0, hasGifts: 1 },
+      });
+    }
+    if (config.url === `/admin/users/${reader.id}`)
+      return wire(config, { ...readerDetail, ...state });
+    if (config.url?.endsWith("/status")) {
+      const input = JSON.parse(String(config.data)) as {
+        status: string;
+        expectedVersion: number;
+      };
+      writes.push(input);
+      state = {
+        ...state,
+        status: input.status,
+        statusVersion: input.expectedVersion + 1,
+      };
+      return wire(config, {
+        id: reader.id,
+        status: state.status,
+        statusVersion: state.statusVersion,
+      });
+    }
+    throw new Error("Unexpected request");
   });
-
-  it("filters users by text search", () => {
-    render(
-      <AdminDataProvider>
-        <AdminUsers />
-      </AdminDataProvider>,
-    );
-
-    const searchInput = screen.getByLabelText("البحث عن مستخدم");
-
-    fireEvent.change(searchInput, { target: { value: "سارة" } });
-
-    expect(screen.getByText("سارة العتيبي")).toBeInTheDocument();
-    expect(screen.queryByText("أحمد المنصور")).not.toBeInTheDocument();
+  render(
+    <AdminUserListProvider>
+      <AdminUsers />
+    </AdminUserListProvider>,
+    { wrapper },
+  );
+  expect(
+    await screen.findByRole("button", { name: /تعليق حساب First Admin/ }),
+  ).toBeDisabled();
+  fireEvent.change(screen.getByRole("textbox", { name: "البحث عن مستخدم" }), {
+    target: { value: reader.name },
   });
-
-  it("filters users by status", () => {
-    render(
-      <AdminDataProvider>
-        <AdminUsers />
-      </AdminDataProvider>,
-    );
-
-    const statusSelect = screen.getByRole("combobox", {
-      name: "تصفية حسب الحالة",
-    });
-
-    // "طارق النجار" is suspended in fixtures
-    fireEvent.change(statusSelect, { target: { value: "suspended" } });
-
-    expect(screen.getByText("طارق النجار")).toBeInTheDocument();
-    expect(screen.queryByText("سارة العتيبي")).not.toBeInTheDocument();
-  });
-
-  it("filters users by role", () => {
-    render(
-      <AdminDataProvider>
-        <AdminUsers />
-      </AdminDataProvider>,
-    );
-
-    const roleSelect = screen.getByRole("combobox", {
-      name: "تصفية حسب الدور",
-    });
-
-    fireEvent.change(roleSelect, { target: { value: "admin" } });
-
-    expect(screen.getByText("أحمد المنصور")).toBeInTheDocument();
-    expect(screen.queryByText("سارة العتيبي")).not.toBeInTheDocument();
-  });
-
-  it("prevents suspending admin accounts", () => {
-    render(
-      <AdminDataProvider>
-        <AdminUsers />
-      </AdminDataProvider>,
-    );
-
-    // "أحمد المنصور" is admin
-    const adminSuspendBtn = screen.getByRole("button", {
-      name: "تعليق حساب أحمد المنصور",
-    });
-
-    expect(adminSuspendBtn).toBeDisabled();
-    expect(adminSuspendBtn).toHaveAttribute(
-      "title",
-      "لا يمكن تعليق حسابات الإدارة",
+  await waitFor(() => {
+    expect(filters).toContainEqual(
+      expect.objectContaining({ search: reader.name, page: 1 }),
     );
   });
-
-  it("opens suspend dialog for regular user, confirms suspension and updates status", () => {
-    render(
-      <AdminDataProvider>
-        <AdminUsers />
-      </AdminDataProvider>,
-    );
-
-    // "كريم ممدوح" is regular active user
-    const suspendBtn = screen.getByRole("button", {
-      name: "تعليق حساب كريم ممدوح",
-    });
-    fireEvent.click(suspendBtn);
-
-    expect(screen.getByRole("dialog")).toBeInTheDocument();
-    expect(screen.getByText("تأكيد تعليق حساب المستخدم")).toBeInTheDocument();
-
-    const confirmBtn = screen.getByRole("button", { name: "تأكيد التعليق" });
-    fireEvent.click(confirmBtn);
-
-    // Dialog closes
-    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
-
-    // Status banner appears
-    expect(screen.getByText("معاينة محلية لتعليق الحساب")).toBeInTheDocument();
+  fireEvent.click(
+    await screen.findByRole("button", { name: /تعليق حساب قارئ/ }),
+  );
+  const dialog = () => within(screen.getByRole("dialog"));
+  expect(
+    dialog().getByRole("button", { name: "تأكيد التعليق" }),
+  ).toBeDisabled();
+  fireEvent.change(dialog().getByRole("textbox", { name: "سبب التعليق" }), {
+    target: { value: "   " },
   });
+  expect(
+    dialog().getByRole("button", { name: "تأكيد التعليق" }),
+  ).toBeDisabled();
+  fireEvent.change(dialog().getByRole("textbox", { name: "سبب التعليق" }), {
+    target: { value: "مراجعة بلاغ" },
+  });
+  fireEvent.click(dialog().getByRole("button", { name: "إلغاء" }));
+  expect(writes).toHaveLength(0);
 
-  it("reactivates a suspended user directly", () => {
-    render(
-      <AdminDataProvider>
-        <AdminUsers />
-      </AdminDataProvider>,
-    );
-
-    // "طارق النجار" is initially suspended
-    const reactivateBtn = screen.getByRole("button", {
-      name: "إلغاء تعليق طارق النجار",
-    });
-    fireEvent.click(reactivateBtn);
-
-    expect(
-      screen.getByText("معاينة محلية لاستعادة النشاط"),
-    ).toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button", { name: /تعليق حساب قارئ/ }));
+  fireEvent.change(dialog().getByRole("textbox", { name: "سبب التعليق" }), {
+    target: { value: "  مراجعة بلاغ  " },
+  });
+  fireEvent.click(dialog().getByRole("button", { name: "تأكيد التعليق" }));
+  const reactivate = await screen.findByRole("button", {
+    name: /إلغاء تعليق قارئ/,
+  });
+  const suspension = {
+    status: "suspended",
+    expectedVersion: 0,
+    reason: "مراجعة بلاغ",
+  };
+  fireEvent.click(reactivate);
+  expect(writes).toEqual([suspension]);
+  fireEvent.click(dialog().getByRole("button", { name: "إلغاء" }));
+  expect(writes).toEqual([suspension]);
+  fireEvent.click(reactivate);
+  fireEvent.click(
+    dialog().getByRole("button", { name: "تأكيد إعادة التنشيط" }),
+  );
+  await waitFor(() => {
+    expect(writes).toEqual([
+      suspension,
+      { status: "active", expectedVersion: 1 },
+    ]);
   });
 });

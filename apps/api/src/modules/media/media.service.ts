@@ -34,6 +34,7 @@ import { UnauthorizedException } from "../../core/errors/unauthorized.error.js";
 import { ContentNotReadyException } from "../content/content.errors.js";
 import type { ImageProcessor } from "../../infrastructure/media/image-processor.js";
 import type { ValidatedImage } from "../../infrastructure/media/image-validation.js";
+import { lockMediaAsset } from "../../infrastructure/media/media-asset.queries.js";
 import { readVerifiedMedia } from "../../infrastructure/media/media-read-integrity.js";
 import { mediaSha256 } from "../../infrastructure/media/media-digest.js";
 import {
@@ -64,6 +65,7 @@ import {
   findMediaAsset,
   findActiveMediaReference,
   findOwnedAvatarAsset,
+  hasBlockingMediaReferences,
   mediaReferenceTargetExists,
 } from "./media.queries.js";
 import {
@@ -99,6 +101,40 @@ export class MediaService {
   ): Promise<{ asset: MediaAssetDto; replayed: boolean }> {
     const result = await this.upload(command);
     return result;
+  }
+
+  async resumeInternalAdminUpload(command: UploadAdminCommand) {
+    const initial = await this.reserveAdminUpload(
+      command.actorUserId,
+      command.attemptId,
+      command.mediaClass,
+    );
+    if (
+      initial.created ||
+      initial.attempt.state === UploadAttemptState.ACCEPTED
+    ) {
+      const uploaded = await this.completeAdminUpload(command, initial);
+      return uploaded;
+    }
+    if (
+      initial.attempt.sourceSha256 !== null &&
+      initial.attempt.sourceSha256 !== mediaSha256(command.source)
+    ) {
+      throw new UploadAttemptConflictException();
+    }
+    // Internal import holds the starter key lock, so a pending attempt is from an interrupted run.
+    if (initial.attempt.state === UploadAttemptState.PENDING) {
+      await new MediaReconciler(
+        this.database,
+        this.storage,
+      ).reconcilePendingUpload(initial.attempt);
+    }
+    const reservation = await this.restoreInterruptedAttempt(
+      command,
+      initial.assetId,
+    );
+    const uploaded = await this.completeAdminUpload(command, reservation);
+    return uploaded;
   }
 
   async upload(
@@ -948,6 +984,31 @@ export class MediaService {
     }
   }
 
+  async requireAdminAssetForBinding(
+    transaction: Prisma.TransactionClient,
+    actorUserId: string,
+    assetId: string,
+    mediaClass: UploadAdminCommand["mediaClass"],
+  ): Promise<string> {
+    await transaction.$queryRaw`
+      SELECT id FROM users WHERE id = ${actorUserId}::uuid FOR SHARE
+    `;
+    await this.assertAdmin(actorUserId, transaction);
+    await lockMediaAsset(transaction, assetId);
+    const asset = await transaction.mediaAsset.findFirst({
+      where: {
+        id: assetId,
+        scope: MediaScope.ADMIN,
+        ownerUserId: null,
+        mediaClass: toDatabaseAdminClass(mediaClass),
+        status: MediaAssetStatus.AVAILABLE,
+      },
+      select: { id: true },
+    });
+    if (asset === null) throw new MediaAssetNotFoundException();
+    return asset.id;
+  }
+
   async removeAdminAsset(
     actorUserId: string,
     assetId: string,
@@ -957,7 +1018,7 @@ export class MediaService {
     try {
       asset = await this.database.$transaction(
         async (transaction) => {
-          await transaction.$queryRaw`SELECT id FROM media_assets WHERE id = ${assetId}::uuid FOR UPDATE`;
+          await lockMediaAsset(transaction, assetId);
           const current = await transaction.mediaAsset.findUnique({
             where: { id: assetId },
           });
@@ -973,10 +1034,7 @@ export class MediaService {
           ) {
             throw new MediaAssetNotFoundException();
           }
-          const activeUses = await transaction.mediaReference.count({
-            where: { assetId, retiredAt: null },
-          });
-          if (activeUses > 0) {
+          if (await hasBlockingMediaReferences(transaction, assetId)) {
             throw new MediaInUseException();
           }
           const removingAsset = await transaction.mediaAsset.update({
@@ -985,14 +1043,12 @@ export class MediaService {
           });
           return removingAsset;
         },
-        { isolationLevel: Prisma.TransactionIsolationLevel.Serializable },
+        // Read references after any binding transaction holding the asset lock commits.
+        { isolationLevel: Prisma.TransactionIsolationLevel.ReadCommitted },
       );
     } catch (error) {
       if (!isTransactionWriteConflict(error)) throw error;
-      const activeUses = await this.database.mediaReference.count({
-        where: { assetId, retiredAt: null },
-      });
-      if (activeUses > 0) {
+      if (await hasBlockingMediaReferences(this.database, assetId)) {
         throw new MediaInUseException();
       }
       const current = await findMediaAsset(this.database, assetId);
@@ -1017,6 +1073,55 @@ export class MediaService {
   }
 
   // Helper methods
+  private async restoreInterruptedAttempt(
+    command: UploadAdminCommand,
+    assetId: string | null,
+  ) {
+    const reservation = await this.database.$transaction(
+      async (transaction) => {
+        const where = {
+          actorUserId_id: {
+            actorUserId: command.actorUserId,
+            id: command.attemptId,
+          },
+        };
+        if (assetId !== null) await lockMediaAsset(transaction, assetId);
+        const attempt = await transaction.uploadAttempt.findUniqueOrThrow({
+          where,
+        });
+        if (
+          assetId === null ||
+          attempt.state !== UploadAttemptState.REJECTED ||
+          attempt.safeFailureCode !== "UPLOAD_INCOMPLETE"
+        ) {
+          return { assetId: attempt.assetId, attempt, created: false };
+        }
+        await transaction.mediaAsset.update({
+          where: { id: assetId },
+          data: {
+            status: MediaAssetStatus.PENDING,
+            removedAt: null,
+            width: null,
+            height: null,
+            byteLength: null,
+            contentType: null,
+            sha256: null,
+          },
+        });
+        const restored = await transaction.uploadAttempt.update({
+          where,
+          data: {
+            state: UploadAttemptState.PENDING,
+            completedAt: null,
+            safeFailureCode: null,
+          },
+        });
+        return { assetId, attempt: restored, created: true };
+      },
+    );
+    return reservation;
+  }
+
   private async assertWorkReferenceWriteTarget(
     referenceId: string,
   ): Promise<void> {
@@ -1146,15 +1251,21 @@ export class MediaService {
     return asset;
   }
 
-  private async assertAdmin(actorUserId: string): Promise<void> {
-    const actor = await this.assertActiveActor(actorUserId);
+  private async assertAdmin(
+    actorUserId: string,
+    database: Pick<Prisma.TransactionClient, "user"> = this.database,
+  ): Promise<void> {
+    const actor = await this.assertActiveActor(actorUserId, database);
     if (actor.role !== UserRole.ADMIN) {
       throw new ForbiddenException("Administrator access required.");
     }
   }
 
-  private async assertActiveActor(actorUserId: string) {
-    const actor = await this.database.user.findUnique({
+  private async assertActiveActor(
+    actorUserId: string,
+    database: Pick<Prisma.TransactionClient, "user"> = this.database,
+  ) {
+    const actor = await database.user.findUnique({
       where: { id: actorUserId },
       select: { role: true, status: true, emailVerifiedAt: true },
     });

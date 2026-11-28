@@ -237,6 +237,7 @@ describe("fresh post-P01 migration chain", () => {
           ORDER BY table_name`,
       );
       expect(tables.rows.map(({ table_name }) => table_name)).toEqual([
+        "admin_user_notes",
         "bookmarks",
         "categories",
         "chapter_opens",
@@ -247,13 +248,23 @@ describe("fresh post-P01 migration chain", () => {
         "community_comment_reports",
         "community_comments",
         "community_moderation_events",
+        "gift_bulk_operations",
+        "gift_bulk_targets",
+        "gift_designs",
+        "gift_grant_commands",
+        "gift_grants",
         "media_assets",
         "media_reference_events",
         "media_references",
+        "notifications",
         "publication_events",
         "reading_progress",
         "refresh_tokens",
+        "starter_gift_receipts",
+        "support_submissions",
         "upload_attempts",
+        "user_appearance_selections",
+        "user_status_events",
         "users",
         "work_categories",
         "work_ratings",
@@ -379,6 +390,7 @@ describe("fresh post-P01 migration chain", () => {
         "reset_token_expires_at",
         "created_at",
         "updated_at",
+        "status_version",
       ]);
       expect(refreshTokenColumns).toEqual([
         "id",
@@ -405,6 +417,66 @@ describe("fresh post-P01 migration chain", () => {
         "users_status_role_idx",
       ]);
     } finally {
+      await pool.end();
+    }
+  });
+
+  it("rejects an invalid support shape, duplicate attempt, unsupported restore state and invalid status audit", async () => {
+    const pool = new Pool({ connectionString: databaseUrl() });
+    const submission = randomUUID();
+    const attempt = randomUUID();
+    const insertSupport = (id: string, issueType: string | null) =>
+      pool.query(
+        `INSERT INTO support_submissions
+          (id, attempt_id, fingerprint, kind, issue_type, affected_url, message, updated_at)
+          VALUES ($1, $2, $3, 'issue', $4, '/story/test', 'An adequately long support issue', now())`,
+        [id, attempt, "d".repeat(64), issueType],
+      );
+    try {
+      await expect(insertSupport(submission, null)).rejects.toMatchObject({
+        code: "23514",
+        constraint: "ck_support_submission_shape",
+      });
+      await insertSupport(submission, "broken-image");
+      await expect(
+        insertSupport(randomUUID(), "broken-image"),
+      ).rejects.toMatchObject({
+        code: "23505",
+        constraint: "support_submissions_attempt_id_key",
+      });
+      await expect(
+        pool.query(
+          "UPDATE support_submissions SET status = 'archived' WHERE id = $1",
+          [submission],
+        ),
+      ).rejects.toMatchObject({
+        code: "23514",
+        constraint: "ck_support_archive_restore",
+      });
+      const auditId = randomUUID();
+      const subjectId = randomUUID();
+      await expect(
+        pool.query(
+          `INSERT INTO user_status_events (id, user_id, actor_id, status, version, reason)
+           VALUES ($1, $2, $2, 'SUSPENDED', 1, NULL)`,
+          [auditId, subjectId],
+        ),
+      ).rejects.toMatchObject({
+        code: "23514",
+        constraint: "ck_user_status_events_transition",
+      });
+      expect(
+        (
+          await pool.query(
+            "SELECT status, archived_from FROM support_submissions WHERE attempt_id = $1",
+            [attempt],
+          )
+        ).rows,
+      ).toEqual([{ status: "unread", archived_from: null }]);
+    } finally {
+      await pool.query("DELETE FROM support_submissions WHERE id = $1", [
+        submission,
+      ]);
       await pool.end();
     }
   });
@@ -1182,6 +1254,7 @@ export default defineConfig({
       expect(constraints.rows.map(({ conname }) => conname)).toEqual([
         "ck_users_email_normalized",
         "ck_users_status_timestamps_consistent",
+        "ck_users_status_version",
       ]);
 
       const insert = async (

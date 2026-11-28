@@ -47,7 +47,41 @@ const communityOperations = [
   ],
 ] as const;
 
+const giftOperations = [
+  ["/admin/gifts/designs", "get"],
+  ["/admin/gifts/designs", "post"],
+  ["/admin/gifts/designs/{giftId}", "get"],
+  ["/admin/gifts/designs/{giftId}", "patch"],
+  ["/admin/gifts/designs/{giftId}/lifecycle", "patch"],
+  ["/admin/gifts/designs/{giftId}/rendition", "get"],
+  ["/admin/gifts/grants", "get"],
+  ["/admin/gifts/grants", "post"],
+  ["/admin/gifts/grants/{grantId}/revocation", "patch"],
+  ["/admin/gifts/grants/bulk/preview", "post"],
+  ["/admin/gifts/grants/bulk/confirm", "post"],
+  ["/admin/gifts/grants/bulk/{operationId}", "get"],
+  ["/admin/gifts/grants/bulk/{operationId}/resume", "post"],
+  ["/admin/gifts/grants/bulk/{operationId}/closure", "post"],
+] as const;
+
+const adminBackendOperations = [
+  ["/admin/users", "get"],
+  ["/admin/users/{userId}", "get"],
+  ["/admin/users/{userId}/notes", "post"],
+  ["/admin/users/{userId}/status", "patch"],
+  ["/support/contact", "post"],
+  ["/support/issues", "post"],
+  ["/admin/support", "get"],
+  ["/admin/support/{submissionId}", "get"],
+  ["/admin/support/{submissionId}/status", "patch"],
+  ["/admin/support/{submissionId}/note", "patch"],
+  ["/admin/overview", "get"],
+  ["/content/catalog/trending", "get"],
+] as const;
+
 const expectedPaths = [
+  ...adminBackendOperations.map(([path]) => path),
+  ...new Set(giftOperations.map(([path]) => path)),
   "/auth/register",
   "/auth/verify-email",
   "/auth/resend-verification",
@@ -461,7 +495,7 @@ describe("OpenAPI document", () => {
       ([path]) =>
         path.startsWith("/content/") && !path.startsWith("/content/admin/"),
     );
-    expect(paths).toHaveLength(11);
+    expect(paths).toHaveLength(12);
     for (const [, item] of paths) {
       expect(item.head?.parameters).toEqual(item.get?.parameters);
       expect(item.head?.security).toEqual(item.get?.security);
@@ -1039,4 +1073,78 @@ describe("P08 HTTP contract", () => {
     );
     expect(closure?.responses?.["404"]).toBeUndefined();
   });
+});
+
+it("documents the protected gift methods and CSRF boundary", () => {
+  const document = buildOpenApiDocument();
+  for (const [path, method] of giftOperations) {
+    const operation = document.paths?.[path]?.[method];
+    const security =
+      method === "get"
+        ? [{ BearerAuth: [] }]
+        : [{ BearerAuth: [], CsrfCookie: [], CsrfHeader: [] }];
+    expect(operation?.security).toEqual(security);
+    expect(operation?.responses).toHaveProperty("200");
+    expect(operation?.responses).toHaveProperty("403");
+    expect(document.paths?.[path]?.head).toBeUndefined();
+  }
+  const rendition: unknown =
+    document.paths?.["/admin/gifts/designs/{giftId}/rendition"]?.get
+      ?.responses?.["200"];
+  expect(rendition).toHaveProperty(
+    ["content", "image/png", "schema", "format"],
+    "binary",
+  );
+  expect(rendition).toHaveProperty(
+    ["content", "image/webp", "schema", "format"],
+    "binary",
+  );
+});
+
+it("documents the exact admin, support and trending methods, request authority and JSON responses", () => {
+  const { paths } = buildOpenApiDocument();
+  for (const [path, method] of adminBackendOperations) {
+    const registered = paths?.[path];
+    expect(registered, path).toBeDefined();
+    expect(Object.keys(registered ?? {})).toEqual(
+      path.includes("trending") ? ["get", "head"] : [method],
+    );
+    const operation = registered?.[method];
+    expect(operation?.responses?.["200"]).toHaveProperty([
+      "content",
+      "application/json",
+      "schema",
+    ]);
+    expect(operation?.responses?.["400"]).toHaveProperty([
+      "content",
+      "application/json",
+      "schema",
+    ]);
+    if (method === "get") {
+      expect(operation).not.toHaveProperty("requestBody");
+      expect(operation?.security).toEqual(
+        path.includes("trending") ? [] : [{ BearerAuth: [] }],
+      );
+    } else {
+      expect(operation?.requestBody).toMatchObject({
+        required: true,
+        content: { "application/json": {} },
+      });
+      expect(operation?.requestBody).toHaveProperty([
+        "content",
+        "application/json",
+        "schema",
+      ]);
+      if (!path.endsWith("/notes"))
+        expect(operation?.responses).toHaveProperty("409", expect.any(Object));
+      if (path.startsWith("/admin")) {
+        expect(operation?.security).toEqual([
+          { BearerAuth: [], CsrfCookie: [], CsrfHeader: [] },
+        ]);
+      } else {
+        expect(operation?.security).toContainEqual({});
+        expect(operation?.security).toContainEqual({ BearerAuth: [] });
+      }
+    }
+  }
 });

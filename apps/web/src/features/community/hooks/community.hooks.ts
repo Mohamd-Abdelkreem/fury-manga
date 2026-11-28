@@ -22,6 +22,7 @@ import {
   useCommunityCommands,
   suppressDiscussionComment,
 } from "./community.access";
+import { refreshAdminOverview } from "@/features/admin/hooks/admin-overview.hooks";
 import { refreshModerationAfterParticipation } from "./moderation.hooks";
 
 type IntentInput<T> = T extends { commandId: string }
@@ -87,6 +88,7 @@ export function useDiscussionActions(target: DiscussionTargetInput) {
         suppressDiscussionComment(client, new Set([meta.view]), ack.commentId);
       }
       refreshDiscussions(client, meta.view);
+      if (ack?.operation === "fileReport") refreshAdminOverview(client);
       if (ack !== undefined && adminScope != null) {
         refreshModerationAfterParticipation(client, adminScope, ack);
       }
@@ -96,6 +98,7 @@ export function useDiscussionActions(target: DiscussionTargetInput) {
 
   return {
     scope: commands.scope,
+    confirmedReport: commands.confirmedReport,
     pending: commands.pending,
     readReceipt: commands.readReceipt,
     closeAttempt: commands.closeAttempt,

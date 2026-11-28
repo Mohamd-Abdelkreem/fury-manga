@@ -10,6 +10,7 @@ import {
   type CatalogCategoryListData,
   type PublicChapter,
   type PublicWork,
+  type TrendingWorksData,
 } from "@fury/contracts";
 import { MediaReferenceSlot, Prisma } from "@fury/database";
 
@@ -50,12 +51,14 @@ import {
 import { readVerifiedMedia } from "../../infrastructure/media/media-read-integrity.js";
 import type { MediaStorage } from "../../infrastructure/media/media-storage.js";
 import { MediaUnavailableException } from "../../infrastructure/media/media.errors.js";
+import { readTrendingWorks } from "./trending.queries.js";
 import type { ContentList, PublicContentDatabase } from "./content.types.js";
 
 export class PublicContentService {
   constructor(
     private readonly database: PublicContentDatabase,
     private readonly storage?: Pick<MediaStorage, "read">,
+    private readonly currentTime: () => Date = () => new Date(),
   ) {}
 
   async listWorks(
@@ -142,6 +145,14 @@ export class PublicContentService {
         { isolationLevel: Prisma.TransactionIsolationLevel.RepeatableRead },
       );
     return categories;
+  }
+
+  async getTrendingWorks(): Promise<TrendingWorksData> {
+    const now = this.currentTime();
+    return this.database.$transaction(
+      (transaction) => readTrendingWorks(transaction, now),
+      { isolationLevel: Prisma.TransactionIsolationLevel.RepeatableRead },
+    );
   }
 
   async getCatalogHome(): Promise<CatalogHomeData> {

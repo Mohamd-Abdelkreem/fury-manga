@@ -124,6 +124,13 @@ model User {
   createdAt                  DateTime   @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt                  DateTime   @updatedAt @map("updated_at") @db.Timestamptz(6)
 
+  statusVersion        Int                 @default(0) @map("status_version")
+  receivedAdminNotes   AdminUserNote[]     @relation("AdminNoteSubject")
+  authoredAdminNotes   AdminUserNote[]     @relation("AdminNoteActor")
+  receivedStatusEvents UserStatusEvent[]   @relation("StatusEventSubject")
+  authoredStatusEvents UserStatusEvent[]   @relation("StatusEventActor")
+  supportSubmissions   SupportSubmission[]
+
   refreshTokens        RefreshToken[]
   ownedMediaAssets     MediaAsset[]          @relation("MediaOwner")
   uploadedMediaAssets  MediaAsset[]          @relation("MediaUploader")
@@ -141,7 +148,19 @@ model User {
   communityModerationEvents ModerationEvent[]
   communityCommandReceipts  CommunityCommandReceipt[]
 
+  receivedGiftGrants  GiftGrant[]                    @relation("GiftRecipient")
+  issuedGiftGrants    GiftGrant[]                    @relation("GiftGrantActor")
+  revokedGiftGrants   GiftGrant[]                    @relation("GiftRevokeActor")
+  giftGrantCommands   GiftGrantCommand[]
+  notifications       Notification[]
+  giftDesignCommands  GiftDesign[]                   @relation("GiftDesignCommandActor")
+  giftBulkOperations  GiftBulkOperation[]
+  giftBulkTargets     GiftBulkTarget[]
+  starterGiftReceipts StarterGiftReceipt[]
+  legacyAppearance    LegacyUserAppearanceSelection? @ignore
+
   @@index([status, role], map: "users_status_role_idx")
+  @@index([createdAt(sort: Desc), id], map: "users_registration_order_idx")
   @@map("users")
 }
 
@@ -289,6 +308,7 @@ model PublicationEvent {
 
   @@index([workId, occurredAt(sort: Desc), id], map: "publication_events_work_idx")
   @@index([chapterId, occurredAt(sort: Desc), id], map: "publication_events_chapter_idx")
+  @@index([occurredAt(sort: Desc), id], map: "publication_events_recent_idx")
   @@map("publication_events")
 }
 
@@ -309,12 +329,14 @@ model MediaAsset {
   availableAt      DateTime?        @map("available_at") @db.Timestamptz(6)
   removedAt        DateTime?        @map("removed_at") @db.Timestamptz(6)
 
-  ownerUser      User?                 @relation("MediaOwner", fields: [ownerUserId], references: [id], onDelete: Restrict)
-  uploadedByUser User                  @relation("MediaUploader", fields: [uploadedByUserId], references: [id], onDelete: Restrict)
-  uploadAttempt  UploadAttempt?
-  references     MediaReference[]
-  fromEvents     MediaReferenceEvent[] @relation("MediaEventFrom")
-  toEvents       MediaReferenceEvent[] @relation("MediaEventTo")
+  ownerUser         User?                 @relation("MediaOwner", fields: [ownerUserId], references: [id], onDelete: Restrict)
+  uploadedByUser    User                  @relation("MediaUploader", fields: [uploadedByUserId], references: [id], onDelete: Restrict)
+  uploadAttempt     UploadAttempt?
+  references        MediaReference[]
+  fromEvents        MediaReferenceEvent[] @relation("MediaEventFrom")
+  toEvents          MediaReferenceEvent[] @relation("MediaEventTo")
+  giftDesigns       GiftDesign[]
+  giftNotifications Notification[]
 
   @@index([scope, ownerUserId, createdAt(sort: Desc), id(sort: Desc)], map: "media_assets_scope_owner_order_idx")
   @@index([mediaClass, createdAt(sort: Desc), id(sort: Desc)], map: "media_assets_class_order_idx")
@@ -448,6 +470,7 @@ model ChapterOpen {
 
   @@unique([userId, visitId], map: "chapter_opens_user_visit_key")
   @@index([occurredAt, chapterId], map: "chapter_opens_occurred_chapter_idx")
+  @@index([occurredAt, chapterId], map: "chapter_opens_trending_idx")
   @@map("chapter_opens")
 }
 
@@ -628,4 +651,280 @@ model CommunityCommandReceipt {
 
   @@id([actorId, commandId])
   @@map("community_command_receipts")
+}
+
+enum GiftType {
+  avatar_frame
+  comment_decoration
+
+  @@map("gift_type")
+}
+
+enum GiftStatus {
+  active
+  disabled
+  archived
+
+  @@map("gift_status")
+}
+
+enum GiftTone {
+  ember
+  gold
+  midnight
+
+  @@map("gift_tone")
+}
+
+enum NotificationSourceType {
+  gift_grant
+  chapter_publication
+
+  @@map("notification_source_type")
+}
+
+model GiftDesign {
+  id                String     @id @default(uuid()) @db.Uuid
+  slug              String     @unique @default(uuid()) @db.VarChar(80)
+  createActorId     String?    @map("create_actor_id") @db.Uuid
+  createCommandId   String?    @map("create_command_id") @db.Uuid
+  createFingerprint String?    @map("create_fingerprint") @db.Char(64)
+  starterKey        String?    @unique @map("starter_key") @db.VarChar(80)
+  accentColor       String?    @map("accent_color") @db.VarChar(7)
+  name              String     @db.VarChar(120)
+  description       String     @db.VarChar(300)
+  type              GiftType
+  status            GiftStatus @default(active)
+  tone              GiftTone?
+  mediaAssetId      String     @map("media_asset_id") @db.Uuid
+  sortOrder         Int        @default(0) @map("sort_order")
+  version           Int        @default(0)
+  createdAt         DateTime   @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt         DateTime   @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  mediaAsset                 MediaAsset                      @relation(fields: [mediaAssetId], references: [id], onDelete: Restrict)
+  grants                     GiftGrant[]
+  createActor                User?                           @relation("GiftDesignCommandActor", fields: [createActorId], references: [id], onDelete: Restrict)
+  bulkOperations             GiftBulkOperation[]
+  starterReceipts            StarterGiftReceipt[]
+  legacyFrameSelections      LegacyUserAppearanceSelection[] @relation("LegacyFrameSelection") @ignore
+  legacyDecorationSelections LegacyUserAppearanceSelection[] @relation("LegacyDecorationSelection") @ignore
+
+  @@unique([createActorId, createCommandId], map: "gift_designs_create_command_key")
+  @@index([sortOrder, createdAt(sort: Desc), id], map: "gift_designs_order_idx")
+  @@index([type, status, sortOrder, createdAt(sort: Desc), id], map: "gift_designs_type_status_order_idx")
+  @@index([mediaAssetId], map: "gift_designs_media_asset_id_idx")
+  @@map("gift_designs")
+}
+
+model GiftGrant {
+  id               String    @id @default(uuid()) @db.Uuid
+  giftId           String    @map("gift_id") @db.Uuid
+  userId           String    @map("user_id") @db.Uuid
+  grantedByUserId  String?   @map("granted_by_user_id") @db.Uuid
+  reason           String    @db.VarChar(300)
+  grantedAt        DateTime  @default(now()) @map("granted_at") @db.Timestamptz(6)
+  revokedAt        DateTime? @map("revoked_at") @db.Timestamptz(6)
+  revokedByUserId  String?   @map("revoked_by_user_id") @db.Uuid
+  revocationReason String?   @map("revocation_reason") @db.VarChar(300)
+
+  gift      GiftDesign @relation(fields: [giftId], references: [id], onDelete: Restrict)
+  recipient User       @relation("GiftRecipient", fields: [userId], references: [id], onDelete: Restrict)
+  grantedBy User?      @relation("GiftGrantActor", fields: [grantedByUserId], references: [id], onDelete: Restrict)
+  revokedBy User?      @relation("GiftRevokeActor", fields: [revokedByUserId], references: [id], onDelete: Restrict)
+
+  bulkTarget     GiftBulkTarget?
+  starterReceipt StarterGiftReceipt?
+  commands       GiftGrantCommand[]
+
+  @@index([grantedAt(sort: Desc), id(sort: Desc)], map: "gift_grants_history_idx")
+  @@index([giftId, grantedAt(sort: Desc), id(sort: Desc)], map: "gift_grants_gift_history_idx")
+  @@index([userId, grantedAt(sort: Desc), id(sort: Desc)], map: "gift_grants_user_history_idx")
+  // The migration owns the unique partial index for grants with no revocation.
+  @@index([giftId, revokedAt], map: "gift_grants_gift_active_idx")
+  @@index([userId, revokedAt, grantedAt(sort: Desc), id], map: "gift_grants_user_active_idx")
+  @@map("gift_grants")
+}
+
+model GiftGrantCommand {
+  id          String     @id @db.Uuid
+  actorUserId String     @map("actor_user_id") @db.Uuid
+  giftId      String     @map("gift_id") @db.Uuid
+  userId      String     @map("user_id") @db.Uuid
+  grantId     String?    @map("grant_id") @db.Uuid
+  actor       User       @relation(fields: [actorUserId], references: [id], onDelete: Restrict)
+  grant       GiftGrant? @relation(fields: [grantId], references: [id], onDelete: Restrict)
+
+  @@index([actorUserId])
+  @@index([grantId])
+  @@map("gift_grant_commands")
+}
+
+// Compatibility storage for previously applied DDL. Phase 2 owns its replacement.
+model LegacyUserAppearanceSelection {
+  userId                  String   @id @map("user_id") @db.Uuid
+  avatarFrameGiftId       String?  @map("avatar_frame_gift_id") @db.Uuid
+  commentDecorationGiftId String?  @map("comment_decoration_gift_id") @db.Uuid
+  version                 Int      @default(0)
+  updatedAt               DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  user              User        @relation(fields: [userId], references: [id], onDelete: Restrict)
+  avatarFrame       GiftDesign? @relation("LegacyFrameSelection", fields: [avatarFrameGiftId], references: [id], onDelete: Restrict)
+  commentDecoration GiftDesign? @relation("LegacyDecorationSelection", fields: [commentDecorationGiftId], references: [id], onDelete: Restrict)
+
+  @@map("user_appearance_selections")
+  @@ignore
+}
+
+model Notification {
+  id               String                 @id @default(uuid()) @db.Uuid
+  recipientUserId  String                 @map("recipient_user_id") @db.Uuid
+  sourceType       NotificationSourceType @map("source_type")
+  eventId          String                 @map("event_id") @db.Uuid
+  destinationId    String                 @map("destination_id") @db.Uuid
+  title            String                 @db.VarChar(160)
+  message          String                 @db.VarChar(500)
+  giftName         String?                @map("gift_name") @db.VarChar(120)
+  giftType         GiftType?              @map("gift_type")
+  giftMediaAssetId String?                @map("gift_media_asset_id") @db.Uuid
+  createdAt        DateTime               @default(now()) @map("created_at") @db.Timestamptz(6)
+  readAt           DateTime?              @map("read_at") @db.Timestamptz(6)
+
+  recipient User @relation(fields: [recipientUserId], references: [id], onDelete: Cascade)
+
+  giftMediaAsset MediaAsset? @relation(fields: [giftMediaAssetId], references: [id], onDelete: Restrict)
+
+  // The migration also owns a partial recent-order index for unread rows.
+  @@unique([recipientUserId, sourceType, eventId], map: "notifications_recipient_source_event_key")
+  @@index([giftMediaAssetId], map: "notifications_gift_media_idx")
+  @@index([recipientUserId, createdAt(sort: Desc), id(sort: Desc)], map: "notifications_recipient_recent_idx")
+  @@map("notifications")
+}
+
+enum GiftBulkOutcome {
+  pending
+  granted
+  already_owned
+  skipped
+
+  @@map("gift_bulk_outcome")
+}
+
+model GiftBulkOperation {
+  id                String           @id @default(uuid()) @db.Uuid
+  actorUserId       String           @map("actor_user_id") @db.Uuid
+  confirmationId    String           @map("confirmation_id") @db.Uuid
+  // Null gift and fingerprint reserve a confirmation ID that can no longer start.
+  giftId            String?          @map("gift_id") @db.Uuid
+  fingerprint       String?          @db.Char(64)
+  reason            String?          @db.VarChar(300)
+  notificationTitle String?          @map("notification_title") @db.VarChar(160)
+  notificationBody  String?          @map("notification_body") @db.VarChar(500)
+  eligibleCount     Int              @map("eligible_count")
+  createdAt         DateTime         @default(now()) @map("created_at") @db.Timestamptz(6)
+  actor             User             @relation(fields: [actorUserId], references: [id], onDelete: Restrict)
+  gift              GiftDesign?      @relation(fields: [giftId], references: [id], onDelete: Restrict)
+  targets           GiftBulkTarget[]
+
+  @@unique([actorUserId, confirmationId], map: "gift_bulk_operations_actor_confirmation_key")
+  @@map("gift_bulk_operations")
+}
+
+model GiftBulkTarget {
+  operationId String            @map("operation_id") @db.Uuid
+  userId      String            @map("user_id") @db.Uuid
+  outcome     GiftBulkOutcome   @default(pending)
+  grantId     String?           @unique @map("grant_id") @db.Uuid
+  operation   GiftBulkOperation @relation(fields: [operationId], references: [id], onDelete: Restrict)
+  user        User              @relation(fields: [userId], references: [id], onDelete: Restrict)
+  grant       GiftGrant?        @relation(fields: [grantId], references: [id], onDelete: Restrict)
+
+  @@id([operationId, userId])
+  @@index([operationId, outcome, userId], map: "gift_bulk_targets_outcome_idx")
+  @@map("gift_bulk_targets")
+}
+
+model StarterGiftReceipt {
+  userId  String     @map("user_id") @db.Uuid
+  giftId  String     @map("gift_id") @db.Uuid
+  grantId String     @unique @map("grant_id") @db.Uuid
+  user    User       @relation(fields: [userId], references: [id], onDelete: Restrict)
+  gift    GiftDesign @relation(fields: [giftId], references: [id], onDelete: Restrict)
+  grant   GiftGrant  @relation(fields: [grantId], references: [id], onDelete: Restrict)
+
+  @@id([userId, giftId])
+  @@map("starter_gift_receipts")
+}
+
+model AdminUserNote {
+  id        String   @id @default(uuid()) @db.Uuid
+  userId    String   @map("user_id") @db.Uuid
+  actorId   String   @map("actor_id") @db.Uuid
+  content   String   @db.VarChar(1000)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  user  User @relation("AdminNoteSubject", fields: [userId], references: [id], onDelete: Restrict)
+  actor User @relation("AdminNoteActor", fields: [actorId], references: [id], onDelete: Restrict)
+
+  @@index([userId, createdAt(sort: Desc), id], map: "admin_user_notes_recent_idx")
+  @@map("admin_user_notes")
+}
+
+model UserStatusEvent {
+  id        String     @id @default(uuid()) @db.Uuid
+  userId    String     @map("user_id") @db.Uuid
+  actorId   String     @map("actor_id") @db.Uuid
+  status    UserStatus
+  version   Int
+  reason    String?    @db.VarChar(1000)
+  createdAt DateTime   @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  user  User @relation("StatusEventSubject", fields: [userId], references: [id], onDelete: Restrict)
+  actor User @relation("StatusEventActor", fields: [actorId], references: [id], onDelete: Restrict)
+
+  @@unique([userId, version], map: "user_status_events_version_key")
+  @@index([userId, createdAt(sort: Desc), id], map: "user_status_events_recent_idx")
+  @@map("user_status_events")
+}
+
+enum SupportKind {
+  contact
+  issue
+
+  @@map("support_kind")
+}
+
+enum SupportStatus {
+  unread
+  open
+  resolved
+  archived
+
+  @@map("support_status")
+}
+
+model SupportSubmission {
+  id           String         @id @default(uuid()) @db.Uuid
+  attemptId    String         @unique @map("attempt_id") @db.Uuid
+  fingerprint  String         @db.Char(64)
+  kind         SupportKind
+  userId       String?        @map("user_id") @db.Uuid
+  name         String?        @db.VarChar(100)
+  email        String?        @db.VarChar(320)
+  subject      String?        @db.VarChar(160)
+  issueType    String?        @map("issue_type") @db.VarChar(32)
+  affectedUrl  String?        @map("affected_url") @db.VarChar(2048)
+  message      String         @db.VarChar(3000)
+  status       SupportStatus  @default(unread)
+  archivedFrom SupportStatus? @map("archived_from")
+  internalNote String?        @map("internal_note") @db.VarChar(1000)
+  version      Int            @default(0)
+  createdAt    DateTime       @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt    DateTime       @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  user User? @relation(fields: [userId], references: [id], onDelete: Restrict)
+
+  @@index([createdAt(sort: Desc), id], map: "support_inbox_recent_idx")
+  @@index([status, createdAt(sort: Desc), id], map: "support_inbox_status_recent_idx")
+  @@map("support_submissions")
 }

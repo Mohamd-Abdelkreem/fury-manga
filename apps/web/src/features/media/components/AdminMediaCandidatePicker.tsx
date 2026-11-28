@@ -45,11 +45,21 @@ export function AdminMediaCandidatePicker({
   label,
   initialAssetId,
   onAssetSelected,
+  onCandidateStart,
+  remainingPageSlots,
+  batchActive = false,
+  onBatchActiveChange,
+  selectionDisabled = false,
 }: Readonly<{
   mediaClass: AdminClass;
   label: string;
   initialAssetId?: string | null;
   onAssetSelected?: (assetId: string | null) => void;
+  onCandidateStart?: () => void;
+  remainingPageSlots?: number;
+  batchActive?: boolean;
+  onBatchActiveChange?: (active: boolean) => void;
+  selectionDisabled?: boolean;
 }>) {
   const { state, select, cancel, clear, load, checkAttempt, retry, available } =
     useAdminMediaCandidate(mediaClass);
@@ -66,14 +76,36 @@ export function AdminMediaCandidatePicker({
     "attached" | "candidate" | "preview" | "none"
   >("none");
   const candidateSelectionPending = useRef(false);
+  const queuedFiles = useRef<File[]>([]);
+  const delivered = useRef<typeof state>(undefined);
+  const [tooManyFiles, setTooManyFiles] = useState(false);
+  const [batchCancelled, setBatchCancelled] = useState(false);
   const lastSelectedCandidate = useRef<string | null>(null);
+  const multiple = mediaClass === "chapter_page";
   const busy =
     state.phase === "uploading" ||
     state.phase === "processing" ||
     state.phase === "pending";
   const savedAssets = list.data?.items ?? [];
+  const unresolvedPage =
+    multiple && state.phase === "error" && state.retryMode === "check_attempt";
+
+  useEffect(
+    () => () => {
+      onBatchActiveChange?.(false);
+    },
+    [onBatchActiveChange],
+  );
 
   useEffect(() => {
+    if (!available || state.phase === "idle") queuedFiles.current = [];
+  }, [available, state.phase]);
+
+  useEffect(() => {
+    if (batchCancelled) {
+      statusRef.current?.focus();
+      return;
+    }
     if (
       state.phase === "error" ||
       state.phase === "accepted" ||
@@ -81,7 +113,7 @@ export function AdminMediaCandidatePicker({
     ) {
       (messageRef.current ?? statusRef.current)?.focus();
     }
-  }, [state.phase]);
+  }, [batchCancelled, state.phase]);
 
   useEffect(() => {
     const assetId = initialAsset.current;
@@ -96,13 +128,43 @@ export function AdminMediaCandidatePicker({
     if (
       candidateSelectionPending.current &&
       state.phase === "accepted" &&
-      state.assetId !== null
+      state.assetId !== null &&
+      delivered.current !== state
     ) {
+      delivered.current = state;
       candidateSelectionPending.current = false;
       lastSelectedCandidate.current = state.assetId;
       onAssetSelected?.(state.assetId);
+      const next = queuedFiles.current.shift();
+      if (next !== undefined) {
+        candidateSelectionPending.current = true;
+        void select(next);
+      } else if (batchActive) {
+        onBatchActiveChange?.(false);
+      }
     }
-  }, [onAssetSelected, state.assetId, state.phase]);
+  }, [batchActive, onAssetSelected, onBatchActiveChange, select, state]);
+
+  function cancelUpload() {
+    if (!batchActive) {
+      cancel();
+      return;
+    }
+    queuedFiles.current = [];
+    candidateSelectionPending.current = false;
+    lastSelectedCandidate.current = null;
+    setPreviewSource("none");
+    clear();
+    setBatchCancelled(true);
+    setTooManyFiles(false);
+    onBatchActiveChange?.(false);
+  }
+
+  const cancelButton = (
+    <Button variant="secondary" size="xs" onClick={cancelUpload}>
+      {batchActive ? "إلغاء بقية الدفعة" : "إلغاء الرفع"}
+    </Button>
+  );
 
   const inputId = useId();
 
@@ -113,19 +175,63 @@ export function AdminMediaCandidatePicker({
         inputRef={inputRef}
         label={label}
         accept={MEDIA_SOURCE_TYPES[mediaClass].join(",")}
-        disabled={!available || busy}
+        disabled={
+          !available ||
+          selectionDisabled ||
+          busy ||
+          unresolvedPage ||
+          remainingPageSlots === 0 ||
+          (batchActive && state.phase !== "error")
+        }
+        multiple={multiple}
         variant="dropzone"
         triggerLabel="اختر صورة"
         onChange={(event) => {
-          const file = event.currentTarget.files?.[0];
+          const [file, ...remaining] = Array.from(
+            event.currentTarget.files ?? [],
+          );
+          const continuing = batchActive && state.phase === "error";
           if (file !== undefined) {
-            candidateSelectionPending.current = true;
-            setPreviewSource("candidate");
-            void select(file);
+            const queue = continuing ? queuedFiles.current : remaining;
+            const exceedsLimit =
+              multiple &&
+              ((continuing && remaining.length > 0) ||
+                queue.length + 1 > (remainingPageSlots ?? 500));
+            setTooManyFiles(exceedsLimit);
+            if (!exceedsLimit) {
+              queuedFiles.current = multiple ? queue : [];
+              setBatchCancelled(false);
+              if (multiple && !batchActive) {
+                onBatchActiveChange?.(true);
+              }
+              onCandidateStart?.();
+              candidateSelectionPending.current = true;
+              setPreviewSource("candidate");
+              void select(file);
+            }
           }
           event.currentTarget.value = "";
         }}
       />
+      {tooManyFiles ? (
+        <FileUploadFeedback tone="error" role="alert">
+          {batchActive
+            ? "اختر صورة واحدة لاستبدال الصورة التي لم تُرفع، ثم تُستكمل الدفعة."
+            : "تجاوز عدد الصفحات الحد المسموح. اختر عددًا أقل من الصور."}
+        </FileUploadFeedback>
+      ) : null}
+      {batchCancelled ? (
+        <FileUploadFeedback
+          ref={statusRef}
+          tone="status"
+          role="status"
+          aria-live="polite"
+          tabIndex={-1}
+        >
+          أُوقف رفع بقية الدفعة. يمكنك حفظ الصفحات الظاهرة في قائمة الفصل
+          بالترتيب الحالي.
+        </FileUploadFeedback>
+      ) : null}
 
       {preview.pending ? <p role="status">جارٍ تجهيز معاينة الصورة…</p> : null}
       {preview.error ? (
@@ -157,14 +263,7 @@ export function AdminMediaCandidatePicker({
       ) : null}
 
       {state.phase === "uploading" ? (
-        <FileUploadFeedback
-          tone="status"
-          actions={
-            <Button variant="secondary" size="xs" onClick={cancel}>
-              إلغاء الرفع
-            </Button>
-          }
-        >
+        <FileUploadFeedback tone="status" actions={cancelButton}>
           <p role="status" aria-live="polite" style={{ margin: 0 }}>
             جارٍ نقل الصورة… {state.progress}%
           </p>
@@ -172,14 +271,7 @@ export function AdminMediaCandidatePicker({
       ) : null}
 
       {state.phase === "processing" ? (
-        <FileUploadFeedback
-          tone="status"
-          actions={
-            <Button variant="secondary" size="xs" onClick={cancel}>
-              إلغاء الرفع
-            </Button>
-          }
-        >
+        <FileUploadFeedback tone="status" actions={cancelButton}>
           <p role="status" aria-live="polite" style={{ margin: 0 }}>
             اكتمل نقل الملف. يعالج الخادم الصورة الآن، ولم تُحفظ بعد.
           </p>
@@ -194,15 +286,18 @@ export function AdminMediaCandidatePicker({
           aria-live="polite"
           tabIndex={-1}
           actions={
-            <Button
-              variant="secondary"
-              size="xs"
-              onClick={() => {
-                void checkAttempt();
-              }}
-            >
-              تحقق من المحاولة
-            </Button>
+            <>
+              <Button
+                variant="secondary"
+                size="xs"
+                onClick={() => {
+                  void checkAttempt();
+                }}
+              >
+                تحقق من المحاولة
+              </Button>
+              {batchActive ? cancelButton : null}
+            </>
           }
         >
           <p style={{ margin: 0 }}>
@@ -214,9 +309,10 @@ export function AdminMediaCandidatePicker({
       {state.phase === "error" ? (
         <FileUploadFeedback
           tone="error"
-          {...(state.retryMode !== null
-            ? {
-                actions: (
+          actions={
+            batchActive || state.retryMode !== null ? (
+              <>
+                {state.retryMode !== null ? (
                   <Button
                     variant="secondary"
                     size="xs"
@@ -228,9 +324,11 @@ export function AdminMediaCandidatePicker({
                       ? "تحقق من المحاولة مجددًا"
                       : "إعادة رفع الصورة المختارة"}
                   </Button>
-                ),
-              }
-            : {})}
+                ) : null}
+                {batchActive ? cancelButton : null}
+              </>
+            ) : undefined
+          }
         >
           <p ref={messageRef} role="alert" tabIndex={-1} style={{ margin: 0 }}>
             {messageForError(state.errorCode)}
@@ -319,6 +417,13 @@ export function AdminMediaCandidatePicker({
                     <Button
                       variant="secondary"
                       size="xs"
+                      disabled={
+                        multiple &&
+                        (selectionDisabled ||
+                          batchActive ||
+                          busy ||
+                          unresolvedPage)
+                      }
                       onClick={() => {
                         setPreviewSource("preview");
                         void load(asset.id);
@@ -329,7 +434,17 @@ export function AdminMediaCandidatePicker({
                     <Button
                       variant="subtle"
                       size="xs"
+                      disabled={
+                        multiple &&
+                        (selectionDisabled ||
+                          batchActive ||
+                          busy ||
+                          unresolvedPage ||
+                          remainingPageSlots === 0)
+                      }
                       onClick={() => {
+                        onCandidateStart?.();
+                        candidateSelectionPending.current = false;
                         setPreviewSource("candidate");
                         void load(asset.id).then((loaded) => {
                           if (loaded) {

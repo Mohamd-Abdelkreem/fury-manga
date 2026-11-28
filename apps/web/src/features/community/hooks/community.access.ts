@@ -112,6 +112,7 @@ type ClientState = {
   >;
   accepted: Map<string, number>;
   attempts: Map<string, Attempt>;
+  confirmedReports: Map<string, CommunityAck>;
   viewers: Map<string, number>;
   discussionReads: Set<Set<string>>;
   listeners: Set<() => void>;
@@ -225,6 +226,7 @@ function updateBinding(
     client.removeQueries({ queryKey: communityKeys.moderationDetails });
   }
   state.attempts.clear();
+  state.confirmedReports.clear();
   clearModerationFilterIdentities(client);
   if (initial && next?.durable === true) {
     for (const meta of storageRows()) {
@@ -266,6 +268,7 @@ function stateFor(client: QueryClient): ClientState {
     denials: new Map(),
     accepted: new Map(),
     attempts: new Map(),
+    confirmedReports: new Map(),
     viewers: new Map(),
     discussionReads: new Set(),
     listeners: new Set(),
@@ -783,6 +786,11 @@ export function useCommunityCommands(
         }
         if (!receiptMatches(attempt, receipt))
           throw new CommunityError(operation, "INVALID_RESPONSE", "uncertain");
+        const recoveredReport =
+          action === "read" &&
+          audience === "viewer" &&
+          receipt.state === "committed" &&
+          receipt.ack.operation === "fileReport";
         if (receipt.state === "unconfirmed") {
           attempt.checked = true;
           if (attempt.meta.closureNeedsRead === true) {
@@ -790,9 +798,17 @@ export function useCommunityCommands(
             persist(state);
           }
         } else {
-          // A detached caller cannot deliver the outcome. Its replacement can
-          // reconcile the same key, even when the original row has disappeared.
-          if (mounted.current === owner) {
+          if (
+            audience === "viewer" &&
+            receipt.state === "committed" &&
+            receipt.ack.operation === "fileReport"
+          ) {
+            state.confirmedReports.clear();
+            state.confirmedReports.set(attempt.meta.view, receipt.ack);
+          }
+          // An exact report receipt remains authoritative when the same Work
+          // remounts again while its read is in flight.
+          if (mounted.current === owner || recoveredReport) {
             settle(attempt);
           }
           invalidate(
@@ -805,7 +821,7 @@ export function useCommunityCommands(
               : currentScope(client, state, "admin"),
           );
         }
-        if (mounted.current !== owner) {
+        if (mounted.current !== owner && !recoveredReport) {
           throw new CommunityError(operation, "ACCESS_CHANGED", "uncertain");
         }
         return receipt;
@@ -990,6 +1006,10 @@ export function useCommunityCommands(
 
   return {
     scope: communityScope(access, view),
+    confirmedReport:
+      audience === "viewer" && communityScope(access, view) !== null
+        ? state.confirmedReports.get(view)
+        : undefined,
     start,
     readReceipt: (key: string) => recover(key, "read"),
     closeAttempt: (key: string) => recover(key, "close"),

@@ -1,123 +1,88 @@
 "use client";
 
-import { useCallback, type Dispatch, type SetStateAction } from "react";
-import type {
-  AdminActivityEvent,
-  AdminUser,
-  AdminUserDetail,
-} from "../types/admin.types";
+import { useRef, useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
+import {
+  adminUserNoteInputSchema,
+  type AdminUserNoteInput,
+  type AdminUserStatusInput,
+} from "@fury/contracts";
+import { ContractRequestError } from "@/services/api/contract-request";
+import { adminUsersApi } from "../api/admin-users.api";
+import {
+  useAdminCommand,
+  useAdminQuery,
+  useAdminSession,
+} from "./admin-session.hooks";
 
-interface AdminUserActionState {
-  setUsers: Dispatch<SetStateAction<AdminUser[]>>;
-  userDetails: Record<string, AdminUserDetail>;
-  setUserDetails: Dispatch<SetStateAction<Record<string, AdminUserDetail>>>;
-  setActivities: Dispatch<SetStateAction<AdminActivityEvent[]>>;
-  actorName: string;
+export function useAccountStatusAction(id: string) {
+  const { scope } = useAdminSession();
+  const client = useQueryClient();
+  const command =
+    useAdminCommand<Awaited<ReturnType<typeof adminUsersApi.status>>>();
+  const review = useAdminQuery(
+    ["users", "status-review", id],
+    async (signal) => {
+      const { role, status, statusVersion } = await adminUsersApi.detail(
+        id,
+        signal,
+      );
+      return { role, status, statusVersion };
+    },
+    false,
+  );
+
+  async function change(input: AdminUserStatusInput) {
+    await command.run(() => adminUsersApi.status(id, input));
+    for (const resource of ["users", "overview"])
+      void client.invalidateQueries({
+        queryKey: ["admin-live", scope, resource],
+      });
+  }
+
+  return { change, reload: review.refetch };
 }
 
-export function useAdminUserActions({
-  setUsers,
-  userDetails,
-  setUserDetails,
-  setActivities,
-  actorName,
-}: AdminUserActionState) {
-  const getUser = useCallback(
-    (userId: string): AdminUserDetail | undefined => {
-      return userDetails[userId];
-    },
-    [userDetails],
-  );
+export function useAccountNoteAction(id: string | undefined) {
+  const command =
+    useAdminCommand<Awaited<ReturnType<typeof adminUsersApi.note>>>();
+  const attempt = useRef<AdminUserNoteInput | null>(null);
+  const [content, setContent] = useState("");
+  const [feedback, setFeedback] = useState<"saved" | "failed" | null>(null);
+  const input = adminUserNoteInputSchema.safeParse({ content });
+  const canSave = id !== undefined && input.success && !command.pending;
 
-  const suspendUser = useCallback(
-    (userId: string, reason: string): void => {
-      const today = new Date().toISOString().slice(0, 10);
-      setUsers((prev) =>
-        prev.map((u) => (u.id === userId ? { ...u, status: "suspended" } : u)),
-      );
+  function edit(nextContent: string) {
+    setContent(nextContent);
+    setFeedback(null);
+  }
 
-      setUserDetails((prev) => {
-        const target = prev[userId];
-        if (target === undefined) return prev;
-        return {
-          ...prev,
-          [userId]: {
-            ...target,
-            status: "suspended",
-            moderationNotes: [
-              {
-                id: `note-${String(Date.now())}`,
-                author: actorName,
-                content: `تم تعليق الحساب: ${reason}`,
-                createdAt: today,
-              },
-              ...target.moderationNotes,
-            ],
-          },
-        };
+  async function save() {
+    if (!canSave) return false;
+    setFeedback(null);
+    try {
+      const noteContent = input.data.content;
+      await command.run(() => {
+        if (attempt.current?.content !== noteContent)
+          attempt.current = {
+            content: noteContent,
+            attemptId: crypto.randomUUID(),
+          };
+        return adminUsersApi.note(id, attempt.current);
       });
+      attempt.current = null;
+      setContent("");
+      setFeedback("saved");
+      return true;
+    } catch (error) {
+      if (!(
+        error instanceof ContractRequestError &&
+        error.code === "COMMAND_PENDING"
+      ))
+        setFeedback("failed");
+      return false;
+    }
+  }
 
-      setActivities((prev) => [
-        {
-          id: `act-${String(Date.now())}`,
-          type: "report_opened",
-          title: "تعليق حساب مستخدم",
-          description: `ظهر حساب (${userId}) معلقًا في المعاينة المحلية فقط؛ لم تتغير حالته الحقيقية. السبب: ${reason}`,
-          timestamp: "الآن",
-          actor: actorName,
-        },
-        ...prev,
-      ]);
-    },
-    [actorName, setActivities, setUserDetails, setUsers],
-  );
-
-  const reactivateUser = useCallback(
-    (userId: string): void => {
-      const today = new Date().toISOString().slice(0, 10);
-      setUsers((prev) =>
-        prev.map((u) => (u.id === userId ? { ...u, status: "active" } : u)),
-      );
-
-      setUserDetails((prev) => {
-        const target = prev[userId];
-        if (target === undefined) return prev;
-        return {
-          ...prev,
-          [userId]: {
-            ...target,
-            status: "active",
-            moderationNotes: [
-              {
-                id: `note-${String(Date.now())}`,
-                author: actorName,
-                content: "تم إلغاء تعليق الحساب واستعادة النشاط.",
-                createdAt: today,
-              },
-              ...target.moderationNotes,
-            ],
-          },
-        };
-      });
-
-      setActivities((prev) => [
-        {
-          id: `act-${String(Date.now())}`,
-          type: "report_opened",
-          title: "إلغاء تعليق مستخدم",
-          description: `ظهر حساب (${userId}) نشطًا في المعاينة المحلية فقط؛ لم تتغير حالته الحقيقية.`,
-          timestamp: "الآن",
-          actor: actorName,
-        },
-        ...prev,
-      ]);
-    },
-    [actorName, setActivities, setUserDetails, setUsers],
-  );
-
-  return {
-    getUser,
-    suspendUser,
-    reactivateUser,
-  };
+  return { content, feedback, pending: command.pending, canSave, edit, save };
 }

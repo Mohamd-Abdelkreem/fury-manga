@@ -7,6 +7,7 @@ import {
   csrfMiddleware,
   validationMiddleware,
 } from "../../middlewares/index.js";
+import { bodylessRead } from "../../middlewares/admin-request.js";
 import type { ContentManagementController } from "./content-management.controller.js";
 import {
   catalogWorkListQuerySchema,
@@ -65,6 +66,11 @@ export const contentRoutes = (
       { strictQueryEncoding: true },
     ),
     publicController.getBackground,
+  );
+  router.get(
+    "/catalog/trending",
+    ...bodylessRead({ query: publicContentNoQuerySchema }),
+    publicController.getTrendingWorks,
   );
   router.get(
     "/catalog/home",

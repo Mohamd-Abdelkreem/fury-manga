@@ -19,6 +19,7 @@ import type {
 import { useState } from "react";
 import { useQuery, type QueryClient } from "@tanstack/react-query";
 
+import { refreshAdminOverview } from "@/features/admin/hooks/admin-overview.hooks";
 import { moderationApi } from "../api/moderation.api";
 import {
   communityKeys,
@@ -264,6 +265,7 @@ function refreshModeration(
         .forEach(recordTarget);
     }
   }
+  refreshAdminOverview(client);
   const affectedDetails = new Set<string>();
   for (const [key, entry] of details) {
     const kind: unknown = key[4];

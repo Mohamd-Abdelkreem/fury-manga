@@ -12,7 +12,7 @@ const schema = readFileSync(
 );
 
 describe("Fury Prisma schema", () => {
-  it("retains the approved model and enum inventory through P08", () => {
+  it("retains the approved model and enum inventory through admin and support storage", () => {
     const models = [...schema.matchAll(/^model\s+(\w+)/gmu)].map(
       (match) => match[1],
     );
@@ -42,6 +42,17 @@ describe("Fury Prisma schema", () => {
       "CommentReport",
       "ModerationEvent",
       "CommunityCommandReceipt",
+      "GiftDesign",
+      "GiftGrant",
+      "GiftGrantCommand",
+      "LegacyUserAppearanceSelection",
+      "Notification",
+      "GiftBulkOperation",
+      "GiftBulkTarget",
+      "StarterGiftReceipt",
+      "AdminUserNote",
+      "UserStatusEvent",
+      "SupportSubmission",
     ]);
     expect(enums).toEqual([
       "UserRole",
@@ -63,6 +74,13 @@ describe("Fury Prisma schema", () => {
       "ModerationEventKind",
       "CommunityOperation",
       "CommunityCommandState",
+      "GiftType",
+      "GiftStatus",
+      "GiftTone",
+      "NotificationSourceType",
+      "GiftBulkOutcome",
+      "SupportKind",
+      "SupportStatus",
     ]);
   });
 
@@ -91,7 +109,12 @@ describe("Fury Prisma schema", () => {
   it("keeps account/session ownership and excludes later product domains", () => {
     expect(schema).toContain("model User");
     expect(schema).toContain("model RefreshToken");
-    expect(schema).not.toMatch(/Notification|Gift|Advertisement/u);
+    expect(schema).not.toMatch(
+      /^model (?:UserAppearanceSelection|Advertisement)\b/mu,
+    );
+    expect(schema).toMatch(
+      /^model LegacyUserAppearanceSelection \{[^}]*@@ignore/mu,
+    );
   });
 
   it("owns exactly the two approved personal library relations", () => {

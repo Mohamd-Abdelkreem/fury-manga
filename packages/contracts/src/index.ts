@@ -218,20 +218,20 @@ export {
   catalogHomeDataSchema,
   type CatalogChapter,
   type CatalogHomeData,
-} from "./content/content.schema.js";
+} from "./content/content.schema.ts";
 
 export {
   catalogWorkDetailSchema,
   catalogDetailDataSchema,
   type CatalogWorkDetail,
   type CatalogDetailData,
-} from "./content/content.schema.js";
+} from "./content/content.schema.ts";
 
 export {
   catalogNoQuerySchema,
   catalogSitemapDataSchema,
   type CatalogSitemapData,
-} from "./content/content.schema.js";
+} from "./content/content.schema.ts";
 
 export {
   LIBRARY_ILLUSTRATED_WORK_TYPES,
@@ -431,3 +431,114 @@ export type {
   SetVisibilityInput,
   StartReviewInput,
 } from "./community/moderation.schema.ts";
+
+export { giftMediaClassForKind, giftTypeSchema } from "./gifts/gift-kind.ts";
+export type { GiftType } from "./gifts/gift-kind.ts";
+export {
+  createGiftDesignCommandSchema,
+  createGiftDesignInputSchema,
+  giftRenditionQuerySchema,
+  editGiftDesignInputSchema,
+  giftDesignLifecycleInputSchema,
+  giftDesignListQuerySchema,
+  giftDesignListResponseSchema,
+  giftDesignParamsSchema,
+  giftIdSchema,
+  giftDesignResponseSchema,
+  giftDesignSchema,
+  giftErrorResponseSchema,
+  giftStatusSchema,
+  giftToneSchema,
+} from "./gifts/gift-design.schema.ts";
+export type {
+  AppearanceRenditionPurpose,
+  CreateGiftDesignCommand,
+  CreateGiftDesignInput,
+  GiftRenditionQuery,
+  EditGiftDesignInput,
+  GiftDesignDto,
+  GiftDesignLifecycleInput,
+  GiftDesignListQuery,
+} from "./gifts/gift-design.schema.ts";
+export {
+  bulkGiftGrantPreviewResponseSchema,
+  bulkGiftGrantProgressResponseSchema,
+  bulkGiftOperationParamsSchema,
+  resumeBulkGiftGrantInputSchema,
+  reconcileBulkGiftGrantInputSchema,
+  reconcileBulkGiftGrantResponseSchema,
+  confirmBulkGiftGrantInputSchema,
+  confirmBulkGiftGrantResponseSchema,
+  giftGrantHistoryQuerySchema,
+  giftGrantHistoryResponseSchema,
+  giftGrantParamsSchema,
+  giftGrantResponseSchema,
+  issueGiftGrantInputSchema,
+  previewBulkGiftGrantInputSchema,
+  revokeGiftGrantBodySchema,
+  revokeGiftGrantInputSchema,
+} from "./gifts/gift-grant.schema.ts";
+export type {
+  BulkGiftGrantConfirmation,
+  BulkGiftGrantPreview,
+  ConfirmBulkGiftGrantInput,
+  GiftGrantDto,
+  GiftGrantHistoryQuery,
+  BulkGiftGrantProgress,
+  BulkGiftGrantReconciliation,
+  IssueGiftGrantInput,
+  PreviewBulkGiftGrantInput,
+  RevokeGiftGrantInput,
+} from "./gifts/gift-grant.schema.ts";
+
+export {
+  adminEmptyQuerySchema,
+  adminOperationErrorResponseSchema,
+} from "./admin/admin-shared.schema.ts";
+export {
+  ADMIN_USER_DETAIL_LIMIT,
+  adminUserParamsSchema,
+  adminUserQuerySchema,
+  adminUserRoleSchema,
+  adminUserRowSchema,
+  adminUserStatusSchema,
+  adminUserListResponseSchema,
+  adminUserDetailResponseSchema,
+  adminUserNoteInputSchema,
+  adminUserNoteResponseSchema,
+  adminUserStatusInputSchema,
+  adminUserStatusResponseSchema,
+  type AdminUserQuery,
+  type AdminUserNoteInput,
+  type AdminUserStatusInput,
+} from "./admin/admin-user.schema.ts";
+export {
+  contactSubmissionInputSchema,
+  issueSubmissionInputSchema,
+  supportSubmissionResponseSchema,
+  supportParamsSchema,
+  supportListQuerySchema,
+  supportStatusInputSchema,
+  supportNoteInputSchema,
+  supportListResponseSchema,
+  supportDetailResponseSchema,
+  supportSummarySchema,
+  supportDetailSchema,
+  type ContactSubmissionInput,
+  type IssueSubmissionInput,
+  type SupportListQuery,
+  type SupportStatusInput,
+  type SupportNoteInput,
+} from "./support/support.schema.ts";
+export {
+  ADMIN_ACTIVITY_LIMIT,
+  adminOverviewResponseSchema,
+  adminDashboardMetricsSchema,
+  type AdminDashboardMetrics,
+  type AdminActivity,
+} from "./admin/admin-overview.schema.ts";
+export {
+  TRENDING_WORK_LIMIT,
+  trendingWorksResponseSchema,
+  type TrendingWorksData,
+} from "./content/trending.schema.ts";

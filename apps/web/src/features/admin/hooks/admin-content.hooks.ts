@@ -1,5 +1,6 @@
 "use client";
 
+import { refreshAdminOverview } from "./admin-overview.hooks";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { QueryClient } from "@tanstack/react-query";
 import { useCallback, useMemo, useRef, useSyncExternalStore } from "react";
@@ -271,6 +272,7 @@ const invalidateWorkDependencies = async (
   actorId: string,
   workId: string,
 ): Promise<void> => {
+  refreshAdminOverview(queryClient);
   await Promise.all([
     queryClient.invalidateQueries({
       queryKey: adminContentKeys.works(actorId),

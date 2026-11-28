@@ -18,9 +18,15 @@ import styles from "./AdminChapterForm.module.css";
 export function IllustratedChapterEditor({
   pages,
   onChange,
+  batchActive,
+  onBatchActiveChange,
+  selectionDisabled,
 }: Readonly<{
   pages: readonly EditableChapterPage[];
   onChange: (pages: EditableChapterPage[]) => void;
+  batchActive: boolean;
+  onBatchActiveChange: (active: boolean) => void;
+  selectionDisabled: boolean;
 }>) {
   return (
     <section className={styles["card"]} aria-label="صفحات الفصل المصور">
@@ -32,6 +38,10 @@ export function IllustratedChapterEditor({
       </div>
       <AdminMediaCandidatePicker
         mediaClass="chapter_page"
+        remainingPageSlots={500 - pages.length}
+        batchActive={batchActive}
+        onBatchActiveChange={onBatchActiveChange}
+        selectionDisabled={selectionDisabled}
         label="ارفع صورة صفحة أو اختر صورة مقبولة"
         onAssetSelected={(assetId) => {
           if (assetId !== null && pages.length < 500) {

@@ -13,6 +13,7 @@ import {
   useLayoutEffect,
   useRef,
   useState,
+  type FocusEvent,
   type ReactNode,
   type RefObject,
   type SubmitEvent,
@@ -69,6 +70,51 @@ type RecoveryActions = Pick<
   "pending" | "readReceipt" | "closeAttempt" | "retry"
 >;
 
+const focusedReports = new WeakMap<
+  QueryClient,
+  { commandId: string; node: HTMLElement }
+>();
+
+function clearReportFocus(client: QueryClient, event: FocusEvent<HTMLElement>) {
+  if (
+    event.relatedTarget !== null &&
+    focusedReports.get(client)?.node === event.currentTarget
+  ) {
+    focusedReports.delete(client);
+  }
+}
+
+function useReportConfirmationFocus(
+  commandId: string | undefined,
+  status: RefObject<HTMLParagraphElement | null>,
+  pending: boolean,
+) {
+  const client = useQueryClient();
+  useLayoutEffect(() => {
+    const previous = focusedReports.get(client);
+    if (
+      commandId !== undefined &&
+      !pending &&
+      previous?.commandId === commandId &&
+      !previous.node.isConnected &&
+      document.activeElement === document.body
+    ) {
+      status.current?.focus();
+    }
+  }, [client, commandId, pending, status]);
+
+  return {
+    onFocus: (event: FocusEvent<HTMLParagraphElement>) => {
+      if (commandId !== undefined) {
+        focusedReports.set(client, { commandId, node: event.currentTarget });
+      }
+    },
+    onBlur: (event: FocusEvent<HTMLParagraphElement>) => {
+      clearReportFocus(client, event);
+    },
+  };
+}
+
 export function CommunityRecovery({
   actions,
   onReceipt,
@@ -82,6 +128,7 @@ export function CommunityRecovery({
   focusAfterRecovery?: RefObject<HTMLElement | null>;
   fallbackRecoveryFocus?: RefObject<HTMLElement | null>;
 }) {
+  const client = useQueryClient();
   const [completedControl, setCompletedControl] =
     useState<HTMLButtonElement | null>(null);
   useEffect(() => {
@@ -110,6 +157,15 @@ export function CommunityRecovery({
         ) => {
           if (entry.busy) return;
           const wasFocused = document.activeElement === control;
+          if (
+            wasFocused &&
+            action === actions.readReceipt &&
+            entry.operation === "fileReport"
+          )
+            focusedReports.set(client, {
+              commandId: entry.commandId,
+              node: control,
+            });
           const readControl = control
             .closest('[role="group"]')
             ?.querySelector<HTMLButtonElement>("[data-community-receipt-read]");
@@ -176,6 +232,9 @@ export function CommunityRecovery({
               className="button button--small"
               aria-disabled={entry.busy}
               data-community-receipt-read=""
+              onBlur={(event) => {
+                clearReportFocus(client, event);
+              }}
               onClick={(event) => {
                 recover(event.currentTarget, actions.readReceipt);
               }}
@@ -416,6 +475,21 @@ function DiscussionCard({
   const [feedback, setFeedback] = useState<
     (CommunityFeedback & { confirmed?: boolean }) | null
   >(null);
+  const confirmedReport =
+    actions.confirmedReport?.commentId === comment.id
+      ? actions.confirmedReport
+      : undefined;
+  const visibleFeedback =
+    confirmedReport !== undefined &&
+    (feedback === null || feedback.message === unconfirmedCommunityAction)
+      ? {
+          message: communityReceiptFeedback({
+            state: "committed",
+            ack: confirmedReport,
+          }),
+          confirmed: true,
+        }
+      : feedback;
   const [confirmedLike, setConfirmedLike] = useState(false);
   const fieldId = useId();
   const textarea = useRef<HTMLTextAreaElement>(null);
@@ -424,6 +498,13 @@ function DiscussionCard({
   const editor = useRef<HTMLFormElement>(null);
   const opener = useRef<HTMLButtonElement>(null);
   const status = useRef<HTMLParagraphElement>(null);
+  const reportFocus = useReportConfirmationFocus(
+    confirmedReport?.commandId,
+    status,
+    actions.pending.some(
+      ({ commandId }) => commandId === confirmedReport?.commandId,
+    ),
+  );
   const restoreStatusFocus = useRef(false);
   const submittedFrom = useRef<Element | null>(null);
   const rememberFocus = (container: HTMLElement | null) => {
@@ -797,14 +878,20 @@ function DiscussionCard({
             </div>
           </form>
         ) : null}
-        {needsReview || feedback?.message ? (
-          <p id={`${fieldId}-status`} ref={status} tabIndex={-1} role="status">
+        {needsReview || visibleFeedback?.message ? (
+          <p
+            id={`${fieldId}-status`}
+            ref={status}
+            tabIndex={-1}
+            role="status"
+            {...reportFocus}
+          >
             {needsReview
-              ? feedback?.confirmed ||
-                feedback?.message === closedCommunityAction
-                ? `${feedback.message} ${staleCommunityAction}`
+              ? visibleFeedback?.confirmed ||
+                visibleFeedback?.message === closedCommunityAction
+                ? `${visibleFeedback.message} ${staleCommunityAction}`
                 : staleCommunityAction
-              : feedback?.message}
+              : visibleFeedback?.message}
           </p>
         ) : null}
         <CommunityRecovery
@@ -1004,6 +1091,25 @@ function DiscussionContent({
       }}
     />
   ));
+  const report = actions.confirmedReport;
+  const offPageReport =
+    report !== undefined &&
+    !discussion?.items.some(({ id }) => id === report.commentId);
+  const offPageReportFocus = useReportConfirmationFocus(
+    offPageReport ? report.commandId : undefined,
+    outcomeRef,
+    actions.pending.some(({ commandId }) => commandId === report?.commandId),
+  );
+  const visibleFeedback =
+    offPageReport &&
+    (feedback === null || feedback.message === unconfirmedCommunityAction)
+      ? {
+          message: communityReceiptFeedback({
+            state: "committed",
+            ack: report,
+          }),
+        }
+      : feedback;
   const heading = (
     <h2
       id={`${fieldId}-heading`}
@@ -1121,14 +1227,15 @@ function DiscussionContent({
         session.data?.user.status === "PENDING_VERIFICATION" ? (
         <p role="status">أكّد بريدك الإلكتروني ثم أعد المحاولة.</p>
       ) : null}
-      {feedback?.message ? (
+      {visibleFeedback?.message ? (
         <p
           id={`${fieldId}-status`}
           role="status"
           ref={outcomeRef}
           tabIndex={-1}
+          {...offPageReportFocus}
         >
-          {feedback.message}
+          {visibleFeedback.message}
         </p>
       ) : null}
       <CommunityRecovery

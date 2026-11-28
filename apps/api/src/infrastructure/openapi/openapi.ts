@@ -108,6 +108,8 @@ import {
 import { appConfig } from "../../core/config/app.config.js";
 import { csrfConfig } from "../../core/config/csrf.config.js";
 import { communityPaths } from "./community.openapi.js";
+import { giftPaths } from "./gifts.openapi.js";
+import { adminBackendPaths } from "./admin-backend.openapi.js";
 import {
   changePasswordBodyDtoSchema,
   emailRequestBodyDtoSchema,
@@ -656,6 +658,8 @@ export const buildOpenApiDocument = () => {
     },
     paths: {
       ...communityPaths,
+      ...giftPaths,
+      ...adminBackendPaths,
       "/auth/register": {
         post: {
           summary: "Register with email and password",

@@ -23,6 +23,11 @@
   outline: none;
 }
 
+.dialog[data-has-content] {
+  max-block-size: calc(100dvb - 2rem);
+  overflow-y: auto;
+}
+
 .header {
   display: flex;
   align-items: flex-start;

@@ -27,6 +27,7 @@ import {
 } from "../api/public-catalog.test-helper";
 import { imageBoundary, imageResponse } from "./public-image.test-helper";
 import { PublicWorkDetails } from "./PublicWorkDetails";
+import { requestPublicRecoveryFocus } from "../hooks/public-catalog.access";
 import { publicCatalogKeys } from "../hooks/public-catalog.keys";
 
 vi.mock("next/navigation", () => ({
@@ -424,6 +425,54 @@ it.each(
     expect(writes).toEqual([key]);
   },
 );
+
+it("keeps newer keyboard focus when the Work metadata retry completes", async () => {
+  const detail = publicDetailFixture();
+  vi.stubGlobal("fetch", (request: Request) => {
+    if (request.url.endsWith("/cover")) return Promise.resolve(imageResponse());
+    if (request.url.includes("/community/")) {
+      return Promise.resolve(
+        Response.json(publicSuccessFixture(discussionPage(detail.work.slug))),
+      );
+    }
+    return Promise.resolve(Response.json(publicSuccessFixture(detail)));
+  });
+  const client = new QueryClient({
+    defaultOptions: { queries: { retry: false } },
+  });
+  clients.push(client);
+  client.setQueryData(AUTH_SESSION_QUERY_KEY, null);
+  const tree = (serverRenderId: string) => (
+    <QueryClientProvider client={client}>
+      <PublicWorkDetails
+        slug={detail.work.slug}
+        seed={detail}
+        serverRenderId={serverRenderId}
+      />
+    </QueryClientProvider>
+  );
+  const view = render(tree("initial"));
+  const search = await screen.findByLabelText("بحث عن فصل برقمه");
+  const region = screen.getByRole("region", { name: "تفاصيل العمل" });
+  vi.spyOn(region, "getClientRects").mockReturnValue(
+    Object.assign([new DOMRect()], { item: () => null }),
+  );
+  requestPublicRecoveryFocus(client, detail.work.slug, "initial");
+  search.focus();
+  view.rerender(tree("refresh"));
+  expect(search).toHaveFocus();
+
+  search.blur();
+  requestPublicRecoveryFocus(client, detail.work.slug, "refresh");
+  search.focus();
+  search.blur();
+  view.rerender(tree("next-refresh"));
+  expect(document.body).toHaveFocus();
+
+  requestPublicRecoveryFocus(client, detail.work.slug, "next-refresh");
+  view.rerender(tree("final-refresh"));
+  expect(region).toHaveFocus();
+});
 
 it("renders the public detail on the server with no personal answer", () => {
   const detail = publicDetailFixture();
