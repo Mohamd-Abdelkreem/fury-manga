@@ -216,8 +216,10 @@ approved on 2026-11-01. The current encoded limits are in the later decision bel
 The owner’s 2026-11-28 decision replaces the encoded-byte column above with
 16 MiB for Work covers and backgrounds, 24 MiB per illustrated Chapter page,
 4 MiB for the account avatar and 8 MiB each for avatar frames and comment
-decorations. These limits apply to source and canonical output bytes. The
-dimensions, ratios, format rules and decoded-resource budgets below still apply.
+decorations. These limits apply to source and canonical output bytes. The owner
+also made Work cover and background dimensions and aspect ratios recommendations.
+The shared canvas and decoded-resource limits, format rules and dimension bounds
+for the other four classes still apply.
 See the [current media upload contract](contracts/media-http.md#upload).
 
 Source inspection of shared byte constants and image-validation.ts found no numerical

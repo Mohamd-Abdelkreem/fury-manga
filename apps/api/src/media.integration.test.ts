@@ -1,6 +1,7 @@
-import type { Server } from "node:http";
+import assert from "node:assert/strict";
 import { createHash, randomBytes, randomUUID } from "node:crypto";
 import { existsSync, mkdirSync, mkdtempSync, rmSync } from "node:fs";
+import type { Server } from "node:http";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
@@ -447,7 +448,7 @@ describe("private media HTTP boundary", () => {
       .png()
       .toBuffer();
     const background = await sharp({
-      create: { width: 600, height: 900, channels: 3, background: "red" },
+      create: { width: 5000, height: 5000, channels: 3, background: "red" },
     })
       .png()
       .toBuffer();
@@ -462,7 +463,7 @@ describe("private media HTTP boundary", () => {
       .png()
       .toBuffer();
     const cases = [
-      ["work_cover", "ADMIN", cover, "MEDIA_INVALID_FILE"],
+      ["work_cover", "ADMIN", cover.subarray(0, -12), "MEDIA_INVALID_FILE"],
       ["work_background", "ADMIN", background, "MEDIA_LIMIT_EXCEEDED"],
       [
         "chapter_page",
@@ -516,6 +517,54 @@ describe("private media HTTP boundary", () => {
       );
     }
   });
+
+  it.each([
+    ["work_cover", 800, 600],
+    ["work_cover", 240, 320],
+    ["work_background", 1200, 900],
+    ["work_background", 900, 1600],
+    ["work_background", 1200, 400],
+  ] as const)(
+    "uploads %s at %i × %i even outside the suggested geometry",
+    async (mediaClass, width, height) => {
+      const token = await createSession("ADMIN");
+      const source = await sharp({
+        create: { width, height, channels: 3, background: "navy" },
+      })
+        .png()
+        .toBuffer();
+      const response = await request(app)
+        .post("/api/v1/media/assets")
+        .set("Authorization", `Bearer ${token}`)
+        .set("Cookie", `csrfToken=${csrfToken}`)
+        .set("x-csrf-token", csrfToken)
+        .set("Idempotency-Key", randomUUID())
+        .field("mediaClass", mediaClass)
+        .attach("file", source, {
+          filename: "candidate.png",
+          contentType: "image/png",
+        });
+
+      expect(response.status, response.text).toBe(201);
+      const asset = mediaAssetResponseSchema.parse(response.body).data;
+      expect(asset).toMatchObject({
+        mediaClass,
+        width,
+        height,
+        status: "available",
+      });
+      const delivered = await request(app)
+        .get(asset.contentPath)
+        .set("Authorization", `Bearer ${token}`)
+        .expect(200);
+      const bytes: unknown = delivered.body;
+      assert(Buffer.isBuffer(bytes), "Expected a binary image response");
+      expect(await sharp(bytes).metadata()).toMatchObject({
+        width,
+        height,
+      });
+    },
+  );
 
   it.each([
     {

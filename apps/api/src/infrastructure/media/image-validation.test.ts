@@ -59,14 +59,11 @@ describe("media image validation", () => {
     },
   );
 
-  it("rejects a cover ratio outside its class and a misleading MIME type", async () => {
+  it("rejects a misleading MIME type for a Work image", async () => {
     const source = await image(800, 600);
     await expect(
-      validateImage(source, "work_cover", "image/png", "wide.png"),
-    ).rejects.toThrow();
-    await expect(
       validateImage(source, "work_background", "image/jpeg", "wide.jpg"),
-    ).rejects.toThrow();
+    ).rejects.toMatchObject({ code: "MEDIA_UNSUPPORTED_TYPE" });
   });
 
   it("requires genuine transparency for frame media", async () => {

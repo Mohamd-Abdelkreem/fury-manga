@@ -19,70 +19,42 @@ import {
 } from "./media.errors.js";
 import { mediaSha256 } from "./media-digest.js";
 
-type MediaBounds = Readonly<{
-  maxBytes: number;
+type DimensionBounds = Readonly<{
   minWidth: number;
   maxWidth: number;
   minHeight: number;
   maxHeight: number;
-  minRatio?: number;
-  maxRatio?: number;
-  transparent?: boolean;
 }>;
 
-const BOUNDS: Record<MediaClass, MediaBounds> = {
-  work_cover: {
-    maxBytes: MEDIA_SOURCE_BYTE_LIMITS.work_cover,
-    minWidth: 300,
-    maxWidth: 4000,
-    minHeight: 400,
-    maxHeight: 6000,
-    minRatio: 0.65,
-    maxRatio: 0.85,
-  },
-  work_background: {
-    maxBytes: MEDIA_SOURCE_BYTE_LIMITS.work_background,
-    minWidth: 800,
-    maxWidth: 6000,
-    minHeight: 450,
-    maxHeight: 4000,
-    minRatio: 1.5,
-    maxRatio: 2,
-  },
+const DIMENSION_BOUNDS: Partial<Record<MediaClass, DimensionBounds>> = {
   chapter_page: {
-    maxBytes: MEDIA_SOURCE_BYTE_LIMITS.chapter_page,
     minWidth: 300,
     maxWidth: 6000,
     minHeight: 300,
     maxHeight: 12000,
   },
   user_avatar: {
-    maxBytes: MEDIA_SOURCE_BYTE_LIMITS.user_avatar,
     minWidth: 128,
     maxWidth: 4096,
     minHeight: 128,
     maxHeight: 4096,
   },
   avatar_frame: {
-    maxBytes: MEDIA_SOURCE_BYTE_LIMITS.avatar_frame,
     minWidth: 128,
     maxWidth: 4096,
     minHeight: 128,
     maxHeight: 4096,
-    transparent: true,
   },
   comment_decoration: {
-    maxBytes: MEDIA_SOURCE_BYTE_LIMITS.comment_decoration,
     minWidth: 64,
     maxWidth: 4096,
     minHeight: 64,
     maxHeight: 4096,
-    transparent: true,
   },
 };
 
 export const maxSourceBytesForClass = (mediaClass: MediaClass): number =>
-  BOUNDS[mediaClass].maxBytes;
+  MEDIA_SOURCE_BYTE_LIMITS[mediaClass];
 
 const FORMAT_INFO = {
   jpeg: { contentType: "image/jpeg", extension: ".jpg" },
@@ -105,9 +77,12 @@ export const validateImage = async (
   declaredType: string,
   sourceName: string,
 ): Promise<ValidatedImage> => {
-  const bounds = BOUNDS[mediaClass];
+  const maxBytes = maxSourceBytesForClass(mediaClass);
+  const dimensions = DIMENSION_BOUNDS[mediaClass];
+  const requiresTransparency =
+    mediaClass === "avatar_frame" || mediaClass === "comment_decoration";
   if (source.length === 0) throw new MediaInvalidImageException();
-  if (source.length > bounds.maxBytes) throw new MediaImageLimitException();
+  if (source.length > maxBytes) throw new MediaImageLimitException();
   if (
     sourceName.includes("/") ||
     sourceName.includes("\\") ||
@@ -147,7 +122,7 @@ export const validateImage = async (
     declaredType !== expected.contentType ||
     (extension !== expected.extension &&
       !(format === "jpeg" && extension === ".jpeg")) ||
-    (bounds.transparent === true && format === "jpeg")
+    (requiresTransparency && format === "jpeg")
   ) {
     throw new MediaUnsupportedImageException();
   }
@@ -172,23 +147,17 @@ export const validateImage = async (
     throw new MediaInvalidImageException();
   }
   if (
-    width < bounds.minWidth ||
-    width > bounds.maxWidth ||
-    height < bounds.minHeight ||
-    height > bounds.maxHeight ||
+    (dimensions !== undefined &&
+      (width < dimensions.minWidth ||
+        width > dimensions.maxWidth ||
+        height < dimensions.minHeight ||
+        height > dimensions.maxHeight)) ||
     width * height > ANIMATED_IMAGE_LIMITS.canvasPixels ||
     (animated && width * height * frames > ANIMATED_IMAGE_LIMITS.decodedPixels)
   ) {
     throw new MediaImageLimitException();
   }
-  const ratio = width / height;
-  if (
-    (bounds.minRatio !== undefined && ratio < bounds.minRatio) ||
-    (bounds.maxRatio !== undefined && ratio > bounds.maxRatio)
-  ) {
-    throw new MediaInvalidImageException();
-  }
-  if (bounds.transparent === true) {
+  if (requiresTransparency) {
     if (!metadata.hasAlpha) throw new MediaInvalidImageException();
     try {
       const statistics = await sharp(source, { limitInputPixels: 24_000_000 })
@@ -223,7 +192,7 @@ export const validateImage = async (
       throw new MediaImageLimitException();
     throw new MediaInvalidImageException();
   }
-  if (bytes.length > bounds.maxBytes) throw new MediaImageLimitException();
+  if (bytes.length > maxBytes) throw new MediaImageLimitException();
   return {
     bytes,
     contentType:

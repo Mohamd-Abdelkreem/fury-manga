@@ -337,7 +337,7 @@ describe("administrator media service", () => {
     const adminId = await createActor();
     const userId = await createActor("USER");
     const attemptId = randomUUID();
-    const wrongRatio = await sharp({
+    const cover = await sharp({
       create: { width: 800, height: 600, channels: 3, background: "red" },
     })
       .jpeg()
@@ -346,7 +346,7 @@ describe("administrator media service", () => {
       actorUserId: adminId,
       attemptId,
       mediaClass: "work_cover" as const,
-      source: wrongRatio,
+      source: cover.subarray(0, -2),
       declaredType: "image/jpeg",
       sourceName: "wide.jpg",
     };
