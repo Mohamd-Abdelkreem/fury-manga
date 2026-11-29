@@ -57,14 +57,16 @@ export const resolveProtectedRouteState = (
 
 export function ProtectedRoute({
   allowedRoles,
+  readerBootstrap = false,
   children,
 }: Readonly<{
   allowedRoles?: readonly UserRole[];
+  readerBootstrap?: boolean;
   children: ReactNode;
 }>) {
   const pathname = usePathname();
   const router = useRouter();
-  const session = useSession();
+  const session = useSession({ readerBootstrap });
   const state = resolveProtectedRouteState(
     session,
     session.data ?? null,

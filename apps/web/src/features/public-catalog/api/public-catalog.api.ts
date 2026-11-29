@@ -1,3 +1,4 @@
+import { publicArtworkUrl, takeEarlyArtwork } from "./public-artwork-request";
 import {
   workSlugParamsSchema,
   publicChapterParamsSchema,
@@ -23,7 +24,7 @@ import {
 } from "../model/public-catalog.errors";
 
 import type { PublicCatalogImageKind } from "../model/public-catalog.types";
-import { safePublicRequest } from "./public-catalog.transport";
+import { publicHttpError, safePublicRequest } from "./public-catalog.transport";
 
 const read = async <T>(
   path: string,
@@ -84,6 +85,18 @@ export const publicCatalogApi = {
   ) {
     return safePublicRequest(async () => {
       const params = validatePublicInput(workSlugParamsSchema, { workSlug });
+      signal?.throwIfAborted();
+      const early = await takeEarlyArtwork(
+        publicArtworkUrl(params.workSlug, kind),
+      );
+      signal?.throwIfAborted();
+      if (early != null) {
+        if (!early.ok) {
+          const body: unknown = await early.json().catch(() => undefined);
+          throw publicHttpError(early.status, body);
+        }
+        return validatePublicImage(await early.blob());
+      }
       const path = kind === "cover-card" ? "cover" : kind;
       const response = await apiClient.get<Blob>(
         `/content/works/${params.workSlug}/${path}`,

@@ -47,6 +47,7 @@ const scrollToBlock = (
   region: HTMLElement | null,
   index: number,
   offset: number,
+  anchorOffset: number | null,
 ): number => {
   const element = region?.children.item(index);
   if (!(element instanceof HTMLElement)) return window.scrollY;
@@ -56,6 +57,7 @@ const scrollToBlock = (
       top: box.top + window.scrollY,
       height: box.height,
       offset,
+      anchorOffset,
       viewportHeight: window.innerHeight,
     }),
     behavior: "instant",
@@ -93,6 +95,7 @@ type TextChapterReaderProps = Readonly<{
   restoredBlockIndex: number | null;
   /** The relative place inside the restored block. */
   restoredOffset: number | null;
+  restoredAnchorOffset?: number | null;
   /** The digest of the canonical document. */
   documentDigest: string;
   /** The content token of the protected Chapter. */
@@ -110,6 +113,7 @@ export function TextChapterReader({
   fallbackPending = false,
   restoredBlockIndex,
   restoredOffset,
+  restoredAnchorOffset = null,
   documentDigest,
   contentToken,
   acknowledged,
@@ -161,6 +165,7 @@ export function TextChapterReader({
     positioning,
     onObservation,
     isProgrammaticScroll,
+    flush: save.flush,
   });
   const displayed = renderState === "populated" && position !== null;
   useReaderVisit({
@@ -176,6 +181,7 @@ export function TextChapterReader({
         region,
         restoredBlockIndex ?? 0,
         restoredBlockIndex === null ? 0 : (restoredOffset ?? 0),
+        restoredBlockIndex === null ? null : restoredAnchorOffset,
       );
       entryPositioned.current = true;
       setPositioning(false);
@@ -183,7 +189,13 @@ export function TextChapterReader({
     return () => {
       window.cancelAnimationFrame(frame);
     };
-  }, [region, restoredBlockIndex, restoredOffset, settled]);
+  }, [
+    region,
+    restoredBlockIndex,
+    restoredOffset,
+    restoredAnchorOffset,
+    settled,
+  ]);
   const progress = Math.round(position?.percentage ?? 0);
   // The completion is a fact of the acknowledged progress, so it is claimed only
   // after the server acknowledged it and it is retained until then.

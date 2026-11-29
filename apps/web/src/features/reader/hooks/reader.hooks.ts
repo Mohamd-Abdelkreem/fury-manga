@@ -27,6 +27,7 @@ import type {
   ReaderResume,
 } from "@fury/contracts";
 
+import { readerProgressExits } from "./reader-progress-exit";
 import { readerApi, SafeReaderError } from "../api/reader.api";
 import {
   acceptReaderRead,
@@ -213,6 +214,13 @@ const readProgressForTarget = async (
   }>,
   signal?: AbortSignal,
 ): Promise<ReaderProgress> => {
+  const exits = readerProgressExits(
+    client,
+    target.session,
+    target.workSlug,
+    target.chapterNumber,
+  );
+  if (exits.length > 0) await Promise.all(exits);
   const progress = await readerApi.getProgress(
     target.workSlug,
     target.chapterNumber,
@@ -323,11 +331,16 @@ export const useReaderResume = (
   workSlug: string,
 ): UseQueryResult<ReaderResume> => {
   const { enabled, scope: sessionScope } = useReaderSession();
+  const client = useQueryClient();
   return useReaderRead<ReaderResume>({
     scope: readerResumeScope(workSlug),
     sessionScope,
     queryKey: readerKeys.resume(sessionScope, workSlug),
-    queryFn: (signal) => readerApi.getResume(workSlug, signal),
+    queryFn: async (signal) => {
+      const exits = readerProgressExits(client, sessionScope, workSlug);
+      if (exits.length > 0) await Promise.all(exits);
+      return readerApi.getResume(workSlug, signal);
+    },
     enabled,
   });
 };

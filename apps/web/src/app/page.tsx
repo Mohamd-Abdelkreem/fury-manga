@@ -1,3 +1,4 @@
+import { EarlyPublicArtwork } from "@/features/public-catalog/components/EarlyPublicArtwork";
 import { PublicHome } from "@/features/home/components/PublicHome";
 import { publicCatalogServer } from "@/features/public-catalog/api/public-catalog.server";
 import { SafePublicCatalogError } from "@/features/public-catalog/model/public-catalog.errors";
@@ -19,10 +20,19 @@ export default async function HomePage() {
   } catch (error) {
     if (!(error instanceof SafePublicCatalogError)) throw error;
   }
+  const hero = seed?.featured[0];
   return (
-    <PublicHome
-      {...(seed === undefined ? { initialUnavailable: true } : { seed })}
-      communityUrl={communityUrl}
-    />
+    <>
+      {hero === undefined ? null : (
+        <EarlyPublicArtwork
+          slug={hero.slug}
+          kind={hero.backgroundPath === null ? "cover" : "background"}
+        />
+      )}
+      <PublicHome
+        {...(seed === undefined ? { initialUnavailable: true } : { seed })}
+        communityUrl={communityUrl}
+      />
+    </>
   );
 }

@@ -98,6 +98,7 @@ describe("text reader position", () => {
     expect(result.current.position).toEqual({
       leadingBlockIndex: 0,
       leadingFraction: 1,
+      anchorOffset: 0.5,
       edgeBlockIndex: 2,
       edgeFraction: 1,
       percentage: 100,
@@ -142,10 +143,57 @@ describe("text reader position", () => {
     expect(result.current.position).toEqual({
       leadingBlockIndex: 0,
       leadingFraction: 1,
+      anchorOffset: 0,
       edgeBlockIndex: 0,
       edgeFraction: 1,
       percentage: 100,
     });
+  });
+
+  it("coalesces large-jump scroll events and reads only nearby paragraphs", async () => {
+    vi.useFakeTimers();
+    const count = 140;
+    const chapterBlocks = Array.from({ length: count }, (_, index) => ({
+      index,
+      digest: firstBlock.digest,
+    }));
+    const region = buildRegion(
+      chapterBlocks.map(({ index }) => ({ top: index * 100, height: 100 })),
+      count * 100,
+    );
+    let scroll = 0;
+    const readBox = vi.fn((index: number) => rect(index * 100 - scroll, 100));
+    for (const { index } of chapterBlocks) {
+      const block = region.children.item(index);
+      if (block instanceof HTMLElement)
+        block.getBoundingClientRect = () => readBox(index);
+    }
+    vi.spyOn(window, "scrollY", "get").mockImplementation(() => scroll);
+    const { result } = renderHook(() =>
+      useTextReaderPosition({
+        blocks: chapterBlocks,
+        region,
+        anchor: "valid",
+        positioning: false,
+      }),
+    );
+    readBox.mockClear();
+    act(() => {
+      for (let event = 0; event < 40; event += 1) {
+        scroll = 12_000 + event;
+        window.dispatchEvent(new Event("scroll"));
+      }
+    });
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(50);
+    });
+
+    expect(result.current.position).toMatchObject({
+      leadingBlockIndex: 120,
+      anchorOffset: 0.39,
+      edgeBlockIndex: 128,
+    });
+    expect(readBox.mock.calls.length).toBeLessThan(25);
   });
 
   it("emits the first useful observation when no valid position survives", async () => {
@@ -273,6 +321,18 @@ describe("text reader position", () => {
     act(() => {
       window.dispatchEvent(new Event("scroll"));
     });
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(50);
+    });
+    expect(observations).toHaveLength(0);
+    vi.spyOn(window, "scrollY", "get").mockReturnValue(200);
+    act(() => {
+      window.dispatchEvent(new KeyboardEvent("keydown", { key: "PageDown" }));
+      window.dispatchEvent(new Event("scroll"));
+    });
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(50);
+    });
     expect(observations).toHaveLength(1);
     expect(observations[0]?.cause).toBe("deliberate-movement");
     const block = region.children.item(0);
@@ -281,6 +341,9 @@ describe("text reader position", () => {
     block.getBoundingClientRect = () => rect(2000, 1600);
     act(() => {
       window.dispatchEvent(new Event("scroll"));
+    });
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(50);
     });
     expect(result.current.position).toBeNull();
     expect(observations).toHaveLength(1);

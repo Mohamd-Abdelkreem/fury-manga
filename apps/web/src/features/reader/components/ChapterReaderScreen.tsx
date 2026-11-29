@@ -48,6 +48,7 @@ function IllustratedChapterRoute({
   descriptor,
   restoredPageIndex,
   restoredOffset,
+  restoredAnchorOffset,
   saved,
   anchor,
   fallbackPending,
@@ -56,6 +57,7 @@ function IllustratedChapterRoute({
   descriptor: ReaderDescriptor;
   restoredPageIndex: number | null;
   restoredOffset: number | null;
+  restoredAnchorOffset: number | null;
   saved: ReaderProgress | null;
   fallbackPending: boolean;
   anchor: "valid" | "changed" | "none";
@@ -170,7 +172,8 @@ function IllustratedChapterRoute({
             descriptor={descriptor}
             mode={readingMode}
             restoredPageIndex={restoredPageIndex}
-            restoredOffset={restoredOffset ?? null}
+            restoredOffset={restoredOffset}
+            restoredAnchorOffset={restoredAnchorOffset}
             anchor={anchor}
             fallbackPending={fallbackPending}
             contentToken={descriptor.contentToken}
@@ -262,6 +265,7 @@ function TextChapterRoute({
   anchor,
   restoredBlockIndex,
   restoredOffset,
+  restoredAnchorOffset,
   saved,
   fallbackPending,
 }: Readonly<{
@@ -269,6 +273,7 @@ function TextChapterRoute({
   anchor: "valid" | "changed" | "none";
   restoredBlockIndex: number | null;
   restoredOffset: number | null;
+  restoredAnchorOffset: number | null;
   saved: ReaderProgress | null;
   fallbackPending: boolean;
 }>) {
@@ -294,6 +299,7 @@ function TextChapterRoute({
         fallbackPending={fallbackPending}
         restoredBlockIndex={restoredBlockIndex}
         restoredOffset={restoredOffset}
+        restoredAnchorOffset={restoredAnchorOffset}
         documentDigest={content.documentDigest}
         contentToken={descriptor.contentToken}
         acknowledged={saved ?? null}
@@ -479,6 +485,7 @@ function ChapterReaderEntry({
         anchor={textAnchor?.status ?? anchor}
         restoredBlockIndex={restored}
         restoredOffset={saved?.locator.offset ?? null}
+        restoredAnchorOffset={saved?.locator.anchorOffset ?? null}
         saved={progress}
         fallbackPending={fallbackPending}
       />
@@ -491,6 +498,7 @@ function ChapterReaderEntry({
       descriptor={current}
       restoredPageIndex={restored}
       restoredOffset={saved?.locator.offset ?? null}
+      restoredAnchorOffset={saved?.locator.anchorOffset ?? null}
       saved={progress}
       fallbackPending={fallbackPending}
       anchor={illustratedAnchor?.status ?? anchor}
@@ -516,7 +524,7 @@ function ChapterReadingContent() {
 
 export function ChapterReaderScreen() {
   return (
-    <ProtectedRoute>
+    <ProtectedRoute readerBootstrap>
       <ChapterReadingContent />
     </ProtectedRoute>
   );

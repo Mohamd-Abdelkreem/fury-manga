@@ -426,6 +426,7 @@ describe("TextChapterReader", () => {
     blockShift = 150;
     vi.spyOn(window, "scrollY", "get").mockReturnValue(250);
     act(() => {
+      window.dispatchEvent(new WheelEvent("wheel", { deltaY: 250 }));
       window.dispatchEvent(new Event("scroll"));
     });
     await act(async () => {

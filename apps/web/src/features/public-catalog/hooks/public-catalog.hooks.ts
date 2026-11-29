@@ -435,9 +435,10 @@ export const usePublicCatalogImage = (
   slug: string,
   kind: PublicCatalogImageKind,
   enabled = true,
+  homeCover = false,
 ) =>
   usePublicSecondary(slug, publicCatalogKeys.image(slug, kind), "image", {
     request: (signal) => publicCatalogApi.getImage(slug, kind, signal),
     enabled,
-    homeCover: kind === "cover-card",
+    homeCover,
   });

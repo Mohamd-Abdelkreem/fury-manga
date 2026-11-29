@@ -9,6 +9,7 @@ import {
   type ReaderImagePage,
 } from "../hooks/use-reader-images";
 import { useReaderProgress } from "../hooks/use-reader-progress";
+import { useReaderScroll } from "../hooks/use-reader-scroll";
 import { useReaderVisit } from "../hooks/reader.hooks";
 import {
   illustratedProgress,
@@ -19,6 +20,8 @@ import {
   reachedPageFraction,
   illustratedLeadingLocation,
   type IllustratedVisiblePage,
+  viewportAnchorOffset,
+  visibleReaderChildren,
 } from "../model/reader-position";
 import { ReaderSaveFeedback } from "./ReaderSaveFeedback";
 import styles from "./IllustratedChapterReader.module.css";
@@ -39,6 +42,7 @@ const scrollToPage = (
   list: HTMLDivElement | null,
   index: number,
   offset: number,
+  anchorOffset: number | null,
 ): number => {
   const element = list?.children.item(index);
   if (!(element instanceof HTMLElement)) return window.scrollY;
@@ -48,6 +52,7 @@ const scrollToPage = (
       top: box.top + window.scrollY,
       height: box.height,
       offset,
+      anchorOffset,
       viewportHeight: window.innerHeight,
     }),
     behavior: "instant",
@@ -64,41 +69,44 @@ const displayedPageGeometry = (
       Readonly<{ url?: string; phase: "loading" | "ready" | "error" }>
     >;
     displayed: WeakSet<HTMLImageElement>;
+    previousIndex: number;
+    single: boolean;
   }>,
 ): IllustratedVisiblePage[] => {
   const visible: IllustratedVisiblePage[] = [];
-  if (input.root !== null && document.visibilityState !== "hidden") {
-    for (const wrapper of input.root.querySelectorAll<HTMLElement>(
-      "[data-reader-page]",
-    )) {
-      const index = Number(wrapper.dataset["readerPage"]);
-      const page = input.pages[index];
-      const image = wrapper.querySelector("img");
-      if (page === undefined) continue;
-      const resource = input.resources.get(page.assetId);
-      const displayed =
-        image !== null &&
-        input.displayed.has(image) &&
-        resource?.phase === "ready" &&
-        resource.url === image.getAttribute("src");
-      const box = wrapper.getBoundingClientRect();
-      if (box.height <= 0 || box.bottom <= 0 || box.top >= window.innerHeight)
-        continue;
-      visible.push({
-        pageIndex: index,
-        state: displayed
-          ? "displayed"
-          : resource?.phase === "error"
-            ? "failed"
-            : "hidden",
-        fraction: reachedPageFraction(box, {
-          top: 0,
-          height: window.innerHeight,
-        }),
-      });
-    }
+  if (input.root === null) return visible;
+  const boxes = visibleReaderChildren(
+    input.root,
+    input.single ? 1 : input.pages.length,
+    window.innerHeight,
+    input.previousIndex,
+  );
+  for (const { element: wrapper, box } of boxes) {
+    const index = Number(wrapper.dataset["readerPage"]);
+    const page = input.pages[index];
+    if (page === undefined) continue;
+    const image = wrapper.querySelector("img");
+    const resource = input.resources.get(page.assetId);
+    const displayed =
+      image !== null &&
+      input.displayed.has(image) &&
+      resource?.phase === "ready" &&
+      resource.url === image.getAttribute("src");
+    visible.push({
+      pageIndex: index,
+      state: displayed
+        ? "displayed"
+        : resource?.phase === "error"
+          ? "failed"
+          : "hidden",
+      anchorOffset: viewportAnchorOffset(box),
+      fraction: reachedPageFraction(box, {
+        top: 0,
+        height: window.innerHeight,
+      }),
+    });
   }
-  return visible.sort((left, right) => left.pageIndex - right.pageIndex);
+  return visible;
 };
 
 export type IllustratedChapterReaderProps = Readonly<{
@@ -109,6 +117,7 @@ export type IllustratedChapterReaderProps = Readonly<{
   restoredPageIndex?: number | null;
   /** The relative place inside the restored page. */
   restoredOffset?: number | null;
+  restoredAnchorOffset?: number | null;
   /** The content token of the protected Chapter. */
   contentToken?: string | null;
   /** The acknowledged progress of the Chapter, as the server reported it. */
@@ -144,6 +153,7 @@ function IllustratedChapterContent({
   mode,
   restoredPageIndex = null,
   restoredOffset = null,
+  restoredAnchorOffset = null,
   contentToken = null,
   acknowledged = null,
   anchor = "none",
@@ -165,11 +175,12 @@ function IllustratedChapterContent({
   const [loadedPages, setLoadedPages] = useState<Record<string, string>>({});
   const [usefulPage, setUsefulPage] = useState({
     index: restoredPageIndex ?? 0,
-    fraction: restoredOffset ?? 0,
+    fraction: restoredAnchorOffset ?? 0,
   });
   const usefulLocation = useRef<{ index: number; fraction: number } | null>(
     null,
   );
+  const previousLeading = useRef(0);
   const measuredSize = useRef<{ width: number; height: number } | null>(null);
   const [displayed, setDisplayed] = useState(false);
   const listElement = useRef<HTMLDivElement | null>(null);
@@ -203,9 +214,13 @@ function IllustratedChapterContent({
     currentResources.current = images.resources;
   }, [images.resources]);
 
-  const { observe, state: saveState } = save;
+  const { observe, flush, state: saveState } = save;
   const measure = useCallback(
-    (cause: "initial-display" | "deliberate-movement" | "layout-change") => {
+    (
+      cause: "initial-display" | "deliberate-movement" | "layout-change",
+      leaving = false,
+    ) => {
+      if (!leaving && document.visibilityState === "hidden") return;
       const width = listElement.current?.getBoundingClientRect().width ?? 0;
       const height = window.innerHeight;
       const previousSize = measuredSize.current;
@@ -223,6 +238,7 @@ function IllustratedChapterContent({
           programmaticScroll.current = scrollToPage(
             listElement.current,
             mode === "full" ? location.index : 0,
+            0,
             location.fraction,
           );
         }
@@ -233,11 +249,16 @@ function IllustratedChapterContent({
         pages,
         resources: currentResources.current,
         displayed: displayedElements.current,
+        previousIndex: previousLeading.current,
+        single: mode === "single",
       });
       const target = visible[0];
-      if (cause === "deliberate-movement" && target !== undefined)
+      if (target !== undefined) previousLeading.current = target.pageIndex;
+      if (cause === "deliberate-movement") {
         pendingPageMovement.current =
-          target.state === "displayed" ? null : target.pageIndex;
+          target?.state === "displayed" ? null : (target?.pageIndex ?? null);
+        if (target !== undefined && target.state !== "displayed") observe(null);
+      }
       const qualifiedCause =
         cause === "initial-display" &&
         target?.state === "displayed" &&
@@ -251,23 +272,29 @@ function IllustratedChapterContent({
           restoredPageIndex === null ||
           cause === "deliberate-movement")
       ) {
-        setPriorityPageIndex(target.pageIndex);
-        setActivePageIndex(target.pageIndex);
+        if (!leaving) {
+          setPriorityPageIndex(target.pageIndex);
+          setActivePageIndex(target.pageIndex);
+        }
         if (cause === "deliberate-movement") entryPositioned.current = true;
       }
-      const leading = visible.find((page) => page.state === "displayed");
-      setDisplayed(leading !== undefined);
-      if (leading === undefined) return;
-      usefulLocation.current = {
-        index: leading.pageIndex,
-        fraction: leading.fraction,
-      };
-      setUsefulPage((previous) =>
-        previous.index === leading.pageIndex &&
-        previous.fraction === leading.fraction
-          ? previous
-          : { index: leading.pageIndex, fraction: leading.fraction },
-      );
+      if (!leaving)
+        setDisplayed(visible.some((page) => page.state === "displayed"));
+      if (
+        target?.state !== "displayed" ||
+        (pendingPageMovement.current !== null &&
+          pendingPageMovement.current !== target.pageIndex)
+      )
+        return;
+      const leading = target;
+      const fraction = leading.anchorOffset ?? 0;
+      usefulLocation.current = { index: leading.pageIndex, fraction };
+      if (!leaving)
+        setUsefulPage((previous) =>
+          previous.index === leading.pageIndex && previous.fraction === fraction
+            ? previous
+            : { index: leading.pageIndex, fraction },
+        );
       if (!entryPositioned.current || cause === "layout-change") return;
       if (
         qualifiedCause === "initial-display" &&
@@ -301,49 +328,39 @@ function IllustratedChapterContent({
     chapterNumber: descriptor?.chapterNumber ?? 0,
     displayed,
   });
-  useEffect(() => {
-    const list = listElement.current;
-    if (list === null) return;
-    programmaticScroll.current = window.scrollY;
-    const scroll = () => {
+  useReaderScroll({
+    enabled: descriptor !== null,
+    measure,
+    flush,
+    isProgrammaticScroll: () => {
       if (
         programmaticScroll.current !== null &&
         Math.abs(window.scrollY - programmaticScroll.current) <= 1
-      ) {
-        measure("layout-change");
-        return;
-      }
+      )
+        return true;
       programmaticScroll.current = null;
-      measure("deliberate-movement");
-    };
+      return false;
+    },
+  });
+  useEffect(() => {
+    const list = listElement.current;
+    if (list === null) return;
     const layout = () => {
       measure("layout-change");
     };
-    const observer = new IntersectionObserver(layout, {
-      threshold: [0, 0.25, 0.5, 0.75, 1],
-    });
-    for (const wrapper of list.querySelectorAll("[data-reader-page]"))
-      observer.observe(wrapper);
     const resizeObserver = new ResizeObserver(layout);
     resizeObserver.observe(list);
-    window.addEventListener("scroll", scroll, { passive: true });
     window.addEventListener("resize", layout);
     const visibility = () => {
-      measure(
-        document.visibilityState === "hidden"
-          ? "layout-change"
-          : "initial-display",
-      );
+      measure("initial-display");
     };
     document.addEventListener("visibilitychange", visibility);
     return () => {
-      observer.disconnect();
       resizeObserver.disconnect();
-      window.removeEventListener("scroll", scroll);
       window.removeEventListener("resize", layout);
       document.removeEventListener("visibilitychange", visibility);
     };
-  }, [measure, mode, activePageIndex]);
+  }, [measure, mode]);
 
   const previousMode = useRef(mode);
   useEffect(() => {
@@ -353,6 +370,7 @@ function IllustratedChapterContent({
       programmaticScroll.current = scrollToPage(
         listElement.current,
         mode === "full" ? activePageIndex : 0,
+        0,
         activePageIndex === usefulPage.index ? usefulPage.fraction : 0,
       );
       measure("layout-change");
@@ -384,18 +402,22 @@ function IllustratedChapterContent({
         return;
       if (!entryPositioned.current) {
         if (restoredPageIndex !== null && index !== restoredPageIndex) return;
-        if (mode === "full" && restoredPageIndex !== null)
+        if (restoredPageIndex !== null)
           programmaticScroll.current = scrollToPage(
             listElement.current,
-            restoredPageIndex,
+            mode === "full" ? restoredPageIndex : 0,
             restoredOffset ?? 0,
+            restoredAnchorOffset,
           );
         else if (anchor === "changed")
-          programmaticScroll.current = scrollToPage(listElement.current, 0, 0);
+          programmaticScroll.current = scrollToPage(
+            listElement.current,
+            0,
+            0,
+            null,
+          );
         entryPositioned.current = true;
       }
-      if (pendingPageMovement.current === null)
-        programmaticScroll.current = window.scrollY;
       measure("initial-display");
     });
     loadFrames.current.add(frame);
@@ -407,6 +429,7 @@ function IllustratedChapterContent({
   const changePage = (index: number) => {
     entryPositioned.current = true;
     pendingPageMovement.current = index;
+    observe(null);
     setActivePageIndex(index);
   };
   const observePages = useCallback((list: HTMLDivElement | null) => {

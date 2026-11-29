@@ -70,10 +70,12 @@ export function HeroSection({
   featured,
   nextAfter = null,
   homeSnapshot,
+  onArtworkReady,
 }: Readonly<{
   featured: CatalogHomeData["featured"];
   nextAfter?: number | null;
   homeSnapshot?: CatalogHomeData;
+  onArtworkReady?: (ready: boolean) => void;
 }>) {
   const reducedMotion = useReducedMotion();
   const continuation = usePublicFeaturedPages(nextAfter, homeSnapshot);
@@ -110,13 +112,14 @@ export function HeroSection({
   if (artwork.key !== artworkKey) setArtwork({ key: artworkKey, ready: false });
   const reportArtworkReady = useCallback(
     (ready: boolean) => {
+      onArtworkReady?.(ready);
       setArtwork((current) =>
         current.key === artworkKey && current.ready !== ready
           ? { key: artworkKey, ready }
           : current,
       );
     },
-    [artworkKey],
+    [artworkKey, onArtworkReady],
   );
   const [inViewport, setInViewport] = useState(false);
   const observeHero = useCallback((node: HTMLElement | null) => {

@@ -29,6 +29,7 @@ export type IllustratedLocator = Readonly<{
   pageId: string;
   assetId: string;
   offset: number;
+  anchorOffset?: number | undefined;
 }>;
 
 /**
@@ -50,6 +51,7 @@ export type IllustratedVisiblePage = Readonly<{
   state: "displayed" | "hidden" | "failed";
   /** The fraction of the page the reading area reached, from 0 to 1. */
   fraction: number;
+  anchorOffset?: number;
 }>;
 
 /**
@@ -96,6 +98,7 @@ export type TextLocator = Readonly<{
   blockIndex: number;
   blockDigest: string;
   offset: number;
+  anchorOffset?: number | undefined;
 }>;
 
 /**
@@ -117,6 +120,7 @@ export type TextVisibleBlock = Readonly<{
   index: number;
   /** The fraction of the block the reading area has reached, from 0 to 1. */
   fraction: number;
+  anchorOffset?: number;
 }>;
 
 /**
@@ -125,8 +129,10 @@ export type TextVisibleBlock = Readonly<{
 export type TextPosition = Readonly<{
   /** The first useful block of the content region. */
   leadingBlockIndex: number;
-  /** The reached fraction inside the leading block. */
+  /** The legacy reached fraction inside the leading block. */
   leadingFraction: number;
+  /** The position of the viewport top within the leading block. */
+  anchorOffset?: number;
   /** The furthest block the reading area has reached. */
   edgeBlockIndex: number;
   /** The reached fraction inside the furthest block. */
@@ -206,12 +212,8 @@ export const restoredLocation = (
 /**
  * The scroll offset that returns the reader to an acknowledged relative place.
  *
- * The acknowledged place is the reached fraction inside one page or block, and the
- * reached fraction is measured from the top of that element to the bottom of the
- * viewport. The offset therefore puts the bottom of the viewport at the same
- * reached place, and it never moves the view above the element, so the restored
- * element stays the leading visible one and the measurement of the restored place
- * reproduces the acknowledged locator.
+ * New positions locate the top of the viewport within the element. For an
+ * existing record, retain its viewport-bottom interpretation.
  */
 export const restoredScrollOffset = (
   options: Readonly<{
@@ -221,12 +223,18 @@ export const restoredScrollOffset = (
     height: number;
     /** The acknowledged reached fraction inside the restored element. */
     offset: number;
+    anchorOffset?: number | null;
     /** The height of the viewport. */
     viewportHeight: number;
   }>,
 ): number => {
   const reached = boundedFraction(options.offset);
   const height = Math.max(0, options.height);
+  if (options.anchorOffset != null)
+    return Math.max(
+      0,
+      options.top + boundedFraction(options.anchorOffset) * height,
+    );
   const target = options.top + reached * height - options.viewportHeight;
   return Math.max(0, options.top, target);
 };
@@ -251,6 +259,9 @@ export const textPosition = (
   return {
     leadingBlockIndex: leading.index,
     leadingFraction: boundedFraction(leading.fraction),
+    ...(leading.anchorOffset === undefined
+      ? {}
+      : { anchorOffset: leading.anchorOffset }),
     edgeBlockIndex: edge.index,
     edgeFraction: boundedFraction(edge.fraction),
     percentage: Math.min(100, Math.max(0, contentFraction * 100)),
@@ -347,6 +358,9 @@ export const illustratedLeadingLocation = (
     pageId: page.pageId,
     assetId: page.assetId,
     offset: boundedFraction(view.fraction),
+    ...(view.anchorOffset === undefined
+      ? {}
+      : { anchorOffset: view.anchorOffset }),
   };
 };
 
@@ -374,4 +388,60 @@ export const illustratedReadingEdge = (
     assetId: page.assetId,
     fraction: boundedFraction(reached.fraction),
   };
+};
+
+/** The relative amount of an element already above the viewport. */
+export const viewportAnchorOffset = (
+  box: Pick<DOMRect, "top" | "height">,
+): number => boundedFraction(-box.top / box.height);
+
+/**
+ * The reader lays its content out in document order. Start near the prior
+ * position, then use a binary search after a large jump. Only read boxes
+ * through the bottom of the viewport.
+ */
+export const visibleReaderChildren = (
+  root: HTMLElement,
+  count: number,
+  viewportHeight: number,
+  previousIndex: number,
+): { index: number; element: HTMLElement; box: DOMRect }[] => {
+  type Measurement = { index: number; element: HTMLElement; box: DOMRect };
+  const measured = new Map<number, Measurement>();
+  const at = (index: number): Measurement | undefined => {
+    const known = measured.get(index);
+    if (known !== undefined) return known;
+    const element = root.children.item(index);
+    if (!(element instanceof HTMLElement)) return undefined;
+    const measurement = {
+      index,
+      element,
+      box: element.getBoundingClientRect(),
+    };
+    measured.set(index, measurement);
+    return measurement;
+  };
+  const endsAbove = (index: number) =>
+    (at(index)?.box.bottom ?? -Infinity) <= 0;
+
+  let first = Math.min(previousIndex, count - 1);
+  if (first < 0) return [];
+  if (endsAbove(first) || (first > 0 && !endsAbove(first - 1))) {
+    let low = 0;
+    let high = count;
+    while (low < high) {
+      const middle = Math.floor((low + high) / 2);
+      if (endsAbove(middle)) low = middle + 1;
+      else high = middle;
+    }
+    first = low;
+  }
+
+  const visible: Measurement[] = [];
+  for (let index = first; index < count; index += 1) {
+    const item = at(index);
+    if (item === undefined || item.box.top >= viewportHeight) break;
+    if (item.box.height > 0) visible.push(item);
+  }
+  return visible;
 };

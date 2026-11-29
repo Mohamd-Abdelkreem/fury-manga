@@ -13,6 +13,21 @@ const artworkRoot = new URL(
   import.meta.url,
 );
 
+it("prepares an ordinary batch of cold starter thumbnails in the shared native lanes", async () => {
+  const imageProcessor = new ImageProcessor();
+  const sources = await Promise.all(
+    starterArtwork.map(({ filename }) =>
+      readFile(new URL(filename, artworkRoot)),
+    ),
+  );
+  const thumbnails = await Promise.all(
+    sources.map((source) => imageProcessor.resizeAppearance(source, 96)),
+  );
+  for (const thumbnail of thumbnails) {
+    expect((await sharp(thumbnail).metadata()).width).toBe(96);
+  }
+});
+
 it.each(starterArtwork)(
   "preserves the center, artwork edges and aspect of $filename",
   async ({ filename, type }) => {

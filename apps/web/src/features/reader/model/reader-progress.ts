@@ -175,7 +175,9 @@ export const sameAcknowledgedPosition = (
     return (
       saved.pageId === current.pageId &&
       saved.assetId === current.assetId &&
-      saved.offset === current.offset
+      (saved.anchorOffset !== undefined || current.anchorOffset !== undefined
+        ? saved.anchorOffset === current.anchorOffset
+        : saved.offset === current.offset)
     );
   }
   if (saved.kind === "text" && current.kind === "text") {
@@ -183,7 +185,9 @@ export const sameAcknowledgedPosition = (
       saved.documentDigest === current.documentDigest &&
       saved.blockDigest === current.blockDigest &&
       saved.blockIndex === current.blockIndex &&
-      saved.offset === current.offset
+      (saved.anchorOffset !== undefined || current.anchorOffset !== undefined
+        ? saved.anchorOffset === current.anchorOffset
+        : saved.offset === current.offset)
     );
   }
   return false;
@@ -224,6 +228,9 @@ export const textMovement = (
       blockIndex: leading.index,
       blockDigest: leading.digest,
       offset: position.leadingFraction,
+      ...(position.anchorOffset === undefined
+        ? {}
+        : { anchorOffset: position.anchorOffset }),
     },
     readingEdge: {
       kind: "text",

@@ -2,6 +2,7 @@ import { QueryClient } from "@tanstack/react-query";
 import { act, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { publicCatalogKeys } from "../hooks/public-catalog.keys";
+import { PublicCardArtworkGate } from "./PublicCardArtworkGate";
 import { PublicWorkImage } from "./PublicWorkImage";
 import {
   imageBoundary,
@@ -177,7 +178,7 @@ describe("public image identity and Blob lifetime", () => {
     const client = new QueryClient();
     clients.push(client);
     const pair = (extra: string) => (
-      <>
+      <PublicCardArtworkGate.Provider value={true}>
         <PublicWorkImage
           slug="shared"
           kind="cover-card"
@@ -191,7 +192,7 @@ describe("public image identity and Blob lifetime", () => {
           alt={extra}
           loading="eager"
         />
-      </>
+      </PublicCardArtworkGate.Provider>
     );
     const wrapper = queryWrapper(client);
     const view = render(pair("Latest releases"), { wrapper });

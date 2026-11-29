@@ -462,6 +462,82 @@ describe("the coalesced save of the reader", () => {
     expect(body?.expectedVersion).toBe(0);
   });
 
+  it.each(["queued", "in flight"] as const)(
+    "keeps the acknowledged position after a reversal with an intermediate save %s",
+    async (state) => {
+      const prior = saveData().progress;
+      const { result } = renderProgress(prior);
+      let acknowledge: ((response: ReaderSaveData) => void) | undefined;
+      if (state === "in flight") {
+        saveProgress.mockImplementationOnce(
+          () =>
+            new Promise((resolve) => {
+              acknowledge = resolve;
+            }),
+        );
+      }
+      const intermediate = movement(0.48, 48);
+      act(() => {
+        result.current.observe(intermediate);
+      });
+      await advance(state === "queued" ? 180 : SAVE_TRAILING_MS);
+
+      act(() => {
+        result.current.observe(movement(0.25, 25));
+      });
+      if (state === "in flight") {
+        expect(saveProgress).toHaveBeenCalledTimes(1);
+        act(() =>
+          acknowledge?.({
+            outcome: "saved",
+            progress: {
+              ...prior,
+              version: 3,
+              locator: intermediate.position,
+              percentage: 48,
+            },
+          }),
+        );
+      }
+      await advance(SAVE_TRAILING_MS);
+      expect(saveProgress).toHaveBeenCalledTimes(state === "queued" ? 0 : 2);
+      if (state === "in flight") {
+        expect(savedBody(1)).toMatchObject({
+          expectedVersion: 3,
+          position: prior.locator,
+        });
+      }
+    },
+  );
+
+  it.each(["navigation", "background"] as const)(
+    "sends the queued position on %s before the debounce elapses",
+    async (exit) => {
+      const { result, unmount, client } = renderProgress();
+      const progressKey = readerKeys.progress(
+        readerSessionScopeFor(client, account.user.id),
+        "example-work",
+        3,
+      );
+      client.setQueryData(progressKey, { state: "none" });
+      act(() => {
+        result.current.observe(movement(0.73, 73));
+      });
+      await advance(150);
+
+      if (exit === "navigation") unmount();
+      else {
+        vi.spyOn(document, "visibilityState", "get").mockReturnValue("hidden");
+        document.dispatchEvent(new Event("visibilitychange"));
+      }
+      await flush();
+      expect(savedBody()).toMatchObject({ approximatePercentage: 73 });
+      expect(client.getQueryData(progressKey)).toMatchObject({
+        state: "saved",
+      });
+    },
+  );
+
   it("keeps the command identity of the coalesced save", async () => {
     const firstCommandId = "66666666-6666-4666-8666-666666666666";
     vi.spyOn(crypto, "randomUUID")

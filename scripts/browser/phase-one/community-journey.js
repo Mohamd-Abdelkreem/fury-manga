@@ -3630,7 +3630,12 @@ async (page) => {
     await rateReader.tab.route(api + lateWorkEndpoint, delayOriginal);
     await submitComment(lateArea).click();
     await lateArea.getByText(/تعذّر تأكيد الإجراء/).waitFor();
-    for (let count = 0; count < 30; count += 1) {
+    const readerWriteLimit = "__FURY_COMMUNITY_WRITE_LIMIT__";
+    check(
+      Number.isSafeInteger(readerWriteLimit),
+      "Missing active reader write limit",
+    );
+    for (let count = 0; count < readerWriteLimit; count += 1) {
       await rateReader.call(
         "PUT",
         `/community/comments/${filterRows[0].id}/like`,

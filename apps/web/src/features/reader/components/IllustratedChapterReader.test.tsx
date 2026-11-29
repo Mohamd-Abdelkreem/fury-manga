@@ -328,6 +328,7 @@ describe("illustrated chapter reader", () => {
 
     fireEvent.load(await screen.findByAltText("صفحة 1"));
     vi.spyOn(window, "scrollY", "get").mockReturnValue(250);
+    fireEvent.wheel(window, { deltaY: 250 });
     fireEvent.scroll(window);
 
     await waitFor(() => {
@@ -444,8 +445,7 @@ describe("illustrated chapter reader", () => {
       await act(async () => {
         await vi.advanceTimersByTimeAsync(1000);
       });
-      // Single mode begins at the current useful point through deliberate scrolling.
-      offset = (mode === "full" ? 2000 : 0) + 1600 - 800;
+      offset = (mode === "full" ? 2000 : 0) + 800;
       fireEvent.scroll(window);
       await act(async () => {
         await vi.advanceTimersByTimeAsync(1000);
@@ -469,14 +469,13 @@ describe("illustrated chapter reader", () => {
           await vi.advanceTimersByTimeAsync(1000);
         });
         expect(offset).toBe(
-          (mode === "full" ? pageHeight : 0) +
-            0.8 * pageHeight -
-            (viewport ?? 800),
+          (mode === "full" ? pageHeight : 0) + 0.4 * pageHeight,
         );
         expect(save).toHaveBeenCalledTimes(writes);
         expect(open).toHaveBeenCalledTimes(visits);
       }
       offset += 100;
+      fireEvent.wheel(window, { deltaY: 100 });
       fireEvent.scroll(window);
       await act(async () => {
         await vi.advanceTimersByTimeAsync(1000);
@@ -515,11 +514,16 @@ describe("illustrated chapter reader", () => {
     });
     const first = await screen.findByAltText("صفحة 1");
     const second = await screen.findByAltText("صفحة 2");
+    vi.useFakeTimers();
     fireEvent.scroll(window);
     expect(save).not.toHaveBeenCalled();
-    vi.useFakeTimers();
-    fireEvent.load(first);
     fireEvent.load(second);
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(1000);
+    });
+    // A displayed neighbor cannot stand in for the leading wrapper.
+    expect(save).not.toHaveBeenCalled();
+    fireEvent.load(first);
     await act(async () => {
       await vi.advanceTimersByTimeAsync(1000);
     });
@@ -539,6 +543,7 @@ describe("illustrated chapter reader", () => {
     });
     expect(save).toHaveBeenCalledTimes(1);
     vi.spyOn(window, "scrollY", "get").mockReturnValue(100);
+    fireEvent.wheel(window, { deltaY: 100 });
     fireEvent.scroll(window);
     await act(async () => {
       await vi.advanceTimersByTimeAsync(1000);
@@ -716,6 +721,7 @@ describe("illustrated chapter reader", () => {
     });
     firstVisibleIndex = 11;
     vi.spyOn(window, "scrollY", "get").mockReturnValue(11 * PAGE_HEIGHT);
+    fireEvent.wheel(window, { deltaY: 11 * PAGE_HEIGHT });
     fireEvent.scroll(window);
     const target = await screen.findByAltText("صفحة 12");
     expect(save).toHaveBeenCalledTimes(1);

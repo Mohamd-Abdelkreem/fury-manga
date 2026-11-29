@@ -284,20 +284,24 @@ export class PublicContentService {
     slug: string,
     size?: "card",
   ): Promise<{ bytes: Buffer; contentType: string }> {
-    const image = await this.readWorkImage(slug, MediaReferenceSlot.WORK_COVER);
+    const slot = MediaReferenceSlot.WORK_COVER;
+    const image = await this.readWorkImage(slug, slot);
     if (size !== "card" || this.imageProcessor === undefined) return image;
+    let rendition: Buffer | null = null;
     try {
-      const rendition = await this.imageProcessor.resizeCatalogCover(
+      rendition = await this.imageProcessor.resizeCatalogCover(
         image.bytes,
+        image.sha256 ?? undefined,
       );
-      return rendition === null
-        ? image
-        : { bytes: rendition, contentType: "image/webp" };
     } catch (error) {
-      // A busy processor can serve the already-authorized original without queuing native jobs.
-      if (error instanceof MediaImageProcessingBusyException) return image;
-      throw error;
+      if (!(error instanceof MediaImageProcessingBusyException)) throw error;
     }
+    // Preparation can overlap a replacement or withdrawal.
+    const current = await this.findWorkImage(slug, slot);
+    if (current.id !== image.id) return this.readWorkImage(slug, slot);
+    return rendition === null
+      ? image
+      : { bytes: rendition, contentType: "image/webp" };
   }
 
   async getBackground(
@@ -373,10 +377,10 @@ export class PublicContentService {
     };
   }
 
-  private async readWorkImage(
+  private async findWorkImage(
     slug: string,
     slot: "WORK_COVER" | "WORK_BACKGROUND",
-  ): Promise<{ bytes: Buffer; contentType: string }> {
+  ) {
     const asset = await this.database.$transaction(
       async (transaction) => {
         const record = await findPublicWorkImage(transaction, slug, slot);
@@ -385,10 +389,23 @@ export class PublicContentService {
       { isolationLevel: Prisma.TransactionIsolationLevel.RepeatableRead },
     );
     if (asset === null) throw new NotFoundException();
+    return asset;
+  }
+
+  private async readWorkImage(
+    slug: string,
+    slot: "WORK_COVER" | "WORK_BACKGROUND",
+  ) {
+    const asset = await this.findWorkImage(slug, slot);
     if (this.storage === undefined || asset.contentType === null)
       throw new MediaUnavailableException();
     const bytes = await readVerifiedMedia(this.storage, asset);
-    const image = { bytes, contentType: asset.contentType };
+    const image = {
+      bytes,
+      contentType: asset.contentType,
+      id: asset.id,
+      sha256: asset.sha256,
+    };
     return image;
   }
 }

@@ -244,7 +244,7 @@ export function DashboardOverview() {
                   <div className={styles["miniCover"]}>
                     <PublicWorkImage
                       slug={work.slug ?? ""}
-                      kind="cover"
+                      kind="cover-card"
                       alt={work.title ?? ""}
                     />
                   </div>
@@ -294,7 +294,7 @@ export function DashboardOverview() {
                   <div className={styles["miniCover"]}>
                     <PublicWorkImage
                       slug={work.slug ?? ""}
-                      kind="cover"
+                      kind="cover-card"
                       alt={work.title ?? ""}
                     />
                   </div>

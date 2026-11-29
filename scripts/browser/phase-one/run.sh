@@ -95,9 +95,10 @@ if [[ "$mode" = admin ]]; then
 fi
 node --input-type=module -e '
 import { readFileSync, writeFileSync } from "node:fs";
+import { communityWriteLimits } from "./apps/api/dist/core/config/rate-limit.config.js";
 const [output, fixture, journey, lockOrigin] = process.argv.slice(1);
 const source = readFileSync(`scripts/browser/phase-one/${journey}-journey.js`, "utf8");
-writeFileSync(output, source.replace(`"__FURY_FIXTURE_DIRECTORY__"`, JSON.stringify(fixture)).replace(`"__FURY_LOCK_ORIGIN__"`, JSON.stringify(lockOrigin)).trim().replace(/;$/, "") + "\n");
+writeFileSync(output, source.replace(`"__FURY_FIXTURE_DIRECTORY__"`, JSON.stringify(fixture)).replace(`"__FURY_LOCK_ORIGIN__"`, JSON.stringify(lockOrigin)).replace(`"__FURY_COMMUNITY_WRITE_LIMIT__"`, JSON.stringify(communityWriteLimits.user)).trim().replace(/;$/, "") + "\n");
 ' "$browser_run/journey.js" "$browser_run" "$journey" "$lock_origin"
 "${browser_cli[@]}" -s="$session" open --browser=chrome "http://localhost:31819/?p08=$mode"
 session_started=1

@@ -1,7 +1,11 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useSyncExternalStore } from "react";
-import { useQueryClient, type QueryClient } from "@tanstack/react-query";
+import {
+  hashKey,
+  useQueryClient,
+  type QueryClient,
+} from "@tanstack/react-query";
 import type {
   ReaderDescriptor,
   ReaderProgress,
@@ -9,6 +13,7 @@ import type {
   ReaderSaveData,
 } from "@fury/contracts";
 import { librarySessionScope } from "@/features/library/hooks/library.access";
+import { beginReaderProgressExit } from "./reader-progress-exit";
 import { readerSaveFailure } from "../model/reader.errors";
 import { readerApi, SafeReaderError } from "../api/reader.api";
 import {
@@ -44,6 +49,7 @@ import {
 export type { ReaderMovement } from "../model/reader-progress";
 export const SAVE_TRAILING_MS = 750;
 export const SAVE_MAX_WAIT_MS = 5_000;
+const SAVE_ACK_TIMEOUT_MS = 30_000;
 export type {
   ReaderSavePhase,
   ReaderProgressState,
@@ -76,7 +82,7 @@ const createSaveOwner = (client: QueryClient, target: SaveTarget) => {
   let consumers = 0;
   let admitted = false;
   let pendingController: AbortController | null = null;
-  let lastKey: string | null = null;
+  let endExit: (() => void) | null = null;
   let retryAfter = 0;
   let trailing: ReturnType<typeof setTimeout> | undefined;
   let deadline: ReturnType<typeof setTimeout> | undefined;
@@ -119,10 +125,11 @@ const createSaveOwner = (client: QueryClient, target: SaveTarget) => {
       identity !== null &&
       session === target.session &&
       target.chapterId !== null &&
-      descriptor?.chapterId === target.chapterId &&
-      descriptor.contentToken === target.token &&
-      descriptor.workSlug === target.workSlug &&
-      descriptor.chapterNumber === target.chapterNumber &&
+      ((descriptor?.chapterId === target.chapterId &&
+        descriptor.contentToken === target.token &&
+        descriptor.workSlug === target.workSlug &&
+        descriptor.chapterNumber === target.chapterNumber) ||
+        (descriptor === undefined && consumers === 0 && endExit !== null)) &&
       !readerAccessSnapshot(
         client,
         readerDescriptorScope(target.workSlug, target.chapterNumber),
@@ -140,13 +147,20 @@ const createSaveOwner = (client: QueryClient, target: SaveTarget) => {
       target.session,
     ).denied;
   const active = () => consumers > 0 && writeAuthorityCurrent();
+  const canWrite = () =>
+    (consumers > 0 || endExit !== null) && writeAuthorityCurrent();
+  const finishExit = () => {
+    endExit?.();
+    endExit = null;
+  };
   const admit = (progress: ReaderProgress) => {
     if (progress.state === "saved" && progress.chapterId !== target.chapterId) {
       throw new SafeReaderError("INVALID_RESPONSE", 0);
     }
     admitted = true;
     acknowledged = progress;
-    client.setQueryData(progressKey, progress);
+    if (consumers > 0 || client.getQueryState(progressKey) !== undefined)
+      client.setQueryData(progressKey, progress);
   };
   const invalidateConsumers = () => {
     const libraryScope = librarySessionScope(client);
@@ -169,7 +183,6 @@ const createSaveOwner = (client: QueryClient, target: SaveTarget) => {
     if (acknowledged.lastCommandId === receipt.commandId) {
       receipt = null;
       requiresDeliberate = true;
-      lastKey = null;
       publish("idle", "replayed");
       invalidateConsumers();
     } else if (acknowledged.version > receipt.expectedVersion) {
@@ -178,7 +191,6 @@ const createSaveOwner = (client: QueryClient, target: SaveTarget) => {
       clearTimers();
       requiresDeliberate = true;
       reconciliationRequired = false;
-      lastKey = null;
       publish("conflict");
     }
   };
@@ -196,7 +208,6 @@ const createSaveOwner = (client: QueryClient, target: SaveTarget) => {
       admit(progress);
       reconciliationRequired = false;
       needsDescriptor = false;
-      lastKey = null;
       if (
         receipt !== null &&
         progress.state === "saved" &&
@@ -225,11 +236,10 @@ const createSaveOwner = (client: QueryClient, target: SaveTarget) => {
     }
   };
   const rejectSave = (error: unknown) => {
-    if (!active()) return;
+    if (!canWrite()) return;
     queued = null;
     clearTimers();
     requiresDeliberate = true;
-    lastKey = null;
     const failure = readerSaveFailure(error);
     if (failure.kind === "conflict") {
       receipt = null;
@@ -259,19 +269,19 @@ const createSaveOwner = (client: QueryClient, target: SaveTarget) => {
     clearTimers();
     requiresDeliberate = true;
     reconciliationRequired = true;
-    lastKey = null;
     publish("conflict");
   };
   const publishSaveAcknowledgement = async (result: ReaderSaveData) => {
-    if (!active()) return;
+    if (!canWrite()) return;
     if (result.progress.chapterId !== target.chapterId) {
       throw new SafeReaderError("INVALID_RESPONSE", 0);
     }
-    await client.cancelQueries(
-      { queryKey: progressKey, exact: true },
-      { silent: true },
-    );
-    if (!active()) return;
+    if (endExit === null)
+      await client.cancelQueries(
+        { queryKey: progressKey, exact: true },
+        { silent: true },
+      );
+    if (!canWrite()) return;
     const cached = client.getQueryData<ReaderProgress>(progressKey);
     if (cached?.state === "saved" && cached.version > result.progress.version) {
       requireProgressReconciliation();
@@ -286,15 +296,21 @@ const createSaveOwner = (client: QueryClient, target: SaveTarget) => {
     pendingController = null;
     pending = false;
     resolveKnownReceipt();
-    if (!active() && receipt !== null) publish("uncertain");
-    if (active()) {
-      if (snapshot.phase === "conflict") void reconcile();
-      else if (receipt === null && snapshot.phase === "idle" && queued !== null)
-        void dispatch();
+    if (!canWrite() && receipt !== null) publish("uncertain");
+    if (
+      canWrite() &&
+      receipt === null &&
+      snapshot.phase === "idle" &&
+      queued !== null
+    ) {
+      void dispatch();
+      return;
     }
+    finishExit();
+    if (active() && snapshot.phase === "conflict") void reconcile();
   };
   const send = async (command: ReaderSaveBody) => {
-    if (!active() || pending || target.chapterId === null) return;
+    if (!canWrite() || pending || target.chapterId === null) return;
     pending = true;
     const controller = new AbortController();
     pendingController = controller;
@@ -325,9 +341,12 @@ const createSaveOwner = (client: QueryClient, target: SaveTarget) => {
         target.chapterNumber,
         target.chapterId,
         command,
-        controller.signal,
+        AbortSignal.any([
+          controller.signal,
+          AbortSignal.timeout(SAVE_ACK_TIMEOUT_MS),
+        ]),
       );
-      const current = active();
+      const current = canWrite();
       const accepted = acceptReaderResourceRead(client, writeScope, ticket);
       if (!current || !accepted) return;
       await publishSaveAcknowledgement(result);
@@ -359,7 +378,7 @@ const createSaveOwner = (client: QueryClient, target: SaveTarget) => {
   };
   const dispatch = async () => {
     if (
-      !active() ||
+      !canWrite() ||
       pending ||
       reconciling ||
       receipt !== null ||
@@ -371,6 +390,11 @@ const createSaveOwner = (client: QueryClient, target: SaveTarget) => {
     const newest = queued;
     queued = null;
     clearTimers();
+    if (sameAcknowledgedPosition(acknowledged, newest.movement)) {
+      finishExit();
+      publish("idle");
+      return;
+    }
     const command = readerSaveCommand({
       movement: newest.movement,
       commandId: newest.commandId,
@@ -379,7 +403,18 @@ const createSaveOwner = (client: QueryClient, target: SaveTarget) => {
     });
     await send(command);
   };
+  const flush = () => {
+    if (!writeAuthorityCurrent() || (!pending && queued === null)) return;
+    if (pending || receipt === null) {
+      endExit ??= beginReaderProgressExit(client, target);
+      void dispatch();
+    }
+  };
+  const visibility = () => {
+    if (document.visibilityState === "hidden") flush();
+  };
   return {
+    flush,
     getSnapshot: () => snapshot,
     subscribe: (listener: () => void) => {
       listeners.add(listener);
@@ -389,6 +424,8 @@ const createSaveOwner = (client: QueryClient, target: SaveTarget) => {
     },
     mount: () => {
       consumers += 1;
+      window.addEventListener("pagehide", flush);
+      document.addEventListener("visibilitychange", visibility);
       const unsubscribe = client.getQueryCache().subscribe((event) => {
         const sameProgress =
           JSON.stringify(event.query.queryKey) === JSON.stringify(progressKey);
@@ -408,9 +445,15 @@ const createSaveOwner = (client: QueryClient, target: SaveTarget) => {
       });
       return () => {
         unsubscribe();
-        consumers -= 1;
+        window.removeEventListener("pagehide", flush);
+        document.removeEventListener("visibilitychange", visibility);
+        // Keep an authorized write alive after navigation so its acknowledgement
+        // can order a final correction. A same-commit remount keeps its debounce.
         queueMicrotask(() => {
+          if (consumers === 1) flush();
+          consumers -= 1;
           if (consumers !== 0) return;
+          if (endExit !== null) return;
           pendingController?.abort();
           queued = null;
           clearTimers();
@@ -430,17 +473,11 @@ const createSaveOwner = (client: QueryClient, target: SaveTarget) => {
       )
         return;
       acknowledged = progress;
-      if (
-        progress.state === "none" &&
-        !pending &&
-        receipt === null &&
-        queued === null
-      )
-        lastKey = null;
       resolveKnownReceipt();
+      if (reconciliationRequired && !pending) void reconcile();
     },
     observe: (
-      movement: ReaderMovement,
+      movement: ReaderMovement | null,
       cause: ReaderDisplayCause = "deliberate-movement",
     ) => {
       if (
@@ -453,10 +490,20 @@ const createSaveOwner = (client: QueryClient, target: SaveTarget) => {
       )
         return;
       if (requiresDeliberate && cause !== "deliberate-movement") return;
-      if (sameAcknowledgedPosition(acknowledged, movement)) return;
-      const key = movementKey(movement);
-      if (key === lastKey) return;
-      lastKey = key;
+      if (
+        movement === null ||
+        (!pending && sameAcknowledgedPosition(acknowledged, movement))
+      ) {
+        queued = null;
+        clearTimers();
+        if (!pending && snapshot.phase === "coalescing") publish("idle");
+        return;
+      }
+      if (
+        queued !== null &&
+        movementKey(queued.movement) === movementKey(movement)
+      )
+        return;
       requiresDeliberate = false;
       queued = {
         movement,
@@ -473,6 +520,7 @@ const createSaveOwner = (client: QueryClient, target: SaveTarget) => {
     },
     retry: async () => {
       if (
+        active() &&
         receipt !== null &&
         !pending &&
         !reconciling &&
@@ -501,9 +549,23 @@ const saveOwner = (client: QueryClient, target: SaveTarget): SaveOwner => {
 export const useReaderProgress = (options: ReaderProgressOptions) => {
   const client = useQueryClient();
   const { scope: session } = useReaderSession();
+  const descriptorHash = hashKey(
+    readerKeys.descriptor(session, options.workSlug, options.chapterNumber),
+  );
   const subscribeDescriptor = useCallback(
-    (listener: () => void) => client.getQueryCache().subscribe(listener),
-    [client],
+    (listener: () => void) =>
+      client.getQueryCache().subscribe((event) => {
+        // Observer lifecycle notifications can be synchronous during another
+        // component's render. Only descriptor data can change this snapshot.
+        if (
+          event.query.queryHash === descriptorHash &&
+          (event.type === "updated" ||
+            event.type === "added" ||
+            event.type === "removed")
+        )
+          listener();
+      }),
+    [client, descriptorHash],
   );
   const chapterSnapshot = () => {
     const descriptor = client.getQueryData<ReaderDescriptor>(
@@ -550,6 +612,7 @@ export const useReaderProgress = (options: ReaderProgressOptions) => {
   return {
     state,
     observe: owner.observe,
+    flush: owner.flush,
     retry: owner.retry,
     reconcile: owner.reconcile,
   };

@@ -415,9 +415,21 @@ describe("real HTTP content boundary", () => {
       "x-content-type-options": "nosniff",
       "cache-control": "no-store",
     });
-    const card = await request(app)
-      .get(path + "?size=card")
-      .expect(200);
+    const readCard = () =>
+      request(app)
+        .get(path + "?size=card")
+        .expect(200);
+    const [card, ...concurrent] = await Promise.all([
+      readCard(),
+      readCard(),
+      readCard(),
+      readCard(),
+      readCard(),
+    ] as const);
+    for (const response of [...concurrent, await readCard()]) {
+      expect(response.headers["content-type"]).toBe("image/webp");
+      expect(response.body).toEqual(card.body);
+    }
     expect(card.headers["cache-control"]).toBe("no-store");
     expect(card.headers["content-type"]).toBe("image/webp");
     expect(Number(card.headers["content-length"])).toBeLessThan(bytes.length);
@@ -467,6 +479,9 @@ describe("real HTTP content boundary", () => {
     await writeFile(join(mediaRoot, `${coverAssetId}.bin`), bytes);
     expect((await request(app).get(path)).status).toBe(200);
     await unlink(join(mediaRoot, `${coverAssetId}.bin`));
+    await request(app)
+      .get(path + "?size=card")
+      .expect(503);
     const missingBytes = await request(app).get(path);
     expect(missingBytes.status).toBe(503);
     expect(errorEnvelopeSchema.parse(missingBytes.body).code).toBe(
@@ -480,8 +495,21 @@ describe("real HTTP content boundary", () => {
       work: await database.work.findUniqueOrThrow({ where: { id: work.id } }),
     };
     expect(after).toEqual(before);
+    const replacedAssetId = await uploadWorkAsset(admin.user.id, "work_cover");
+    const replaced = await manager.updateWork(
+      work.id,
+      {
+        expectedVersion: published.version,
+        coverAssetId: replacedAssetId,
+      },
+      admin.user.id,
+    );
+    const newMaster = await readFile(join(mediaRoot, `${replacedAssetId}.bin`));
+    const replacement = await readCard();
+    expect(replacement.body).toEqual(newMaster);
+    expect(replacement.body).not.toEqual(rendition);
     await publisher.publishWork(work.id, {
-      expectedVersion: published.version,
+      expectedVersion: replaced.version,
       targetState: "draft",
     });
     const hidden = await request(app).get(path);

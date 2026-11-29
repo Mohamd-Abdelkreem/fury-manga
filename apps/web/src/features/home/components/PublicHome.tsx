@@ -1,5 +1,7 @@
 "use client";
 
+import { useCallback, useEffect, useState } from "react";
+import { PublicCardArtworkGate } from "@/features/public-catalog/components/PublicCardArtworkGate";
 import type { CatalogHomeData } from "@fury/contracts";
 import { TrendingUp } from "lucide-react";
 import { Navbar } from "./Navbar/Navbar";
@@ -27,6 +29,20 @@ export function PublicHome({
 }>) {
   const home = usePublicCatalogHome(seed === undefined ? {} : { seed });
   const data = home.isError ? undefined : home.data;
+  const [cardsReady, setCardsReady] = useState(false);
+  const hasHero = (data?.featured.length ?? 0) > 0;
+  useEffect(() => {
+    if (!hasHero || cardsReady) return;
+    const deadline = window.setTimeout(() => {
+      setCardsReady(true);
+    }, 1200);
+    return () => {
+      window.clearTimeout(deadline);
+    };
+  }, [hasHero, cardsReady]);
+  const releaseCards = useCallback((ready: boolean) => {
+    if (ready) setCardsReady(true);
+  }, []);
   const { target, requestFocus } = usePublicRetryFocus("home", home);
   return (
     <div className={styles["pageWrapper"]} dir="rtl">
@@ -54,24 +70,30 @@ export function PublicHome({
               featured={data.featured}
               nextAfter={data.featuredNextAfter}
               homeSnapshot={data}
+              onArtworkReady={releaseCards}
             />
-            <CategoryShortcuts categories={data.categoryShortcuts} />
-            <div className={styles["contentContainer"]}>
-              <section id="trending" aria-labelledby="home-trending-title">
-                <HomeCoverRow
-                  works={data.trending}
-                  emptyMessage="لا توجد أعمال رائجة خلال آخر سبعة أيام."
-                >
-                  <h2 id="home-trending-title" className={sections["heading"]}>
-                    <TrendingUp size={16} aria-hidden />
-                    الأعمال الرائجة
-                  </h2>
-                </HomeCoverRow>
-              </section>
-              <DiscordBanner communityUrl={communityUrl} />
-              <LatestReleases releases={data.latestReleases} />
-              <SuggestionsSection suggestions={data.suggestions} />
-            </div>
+            <PublicCardArtworkGate.Provider value={!hasHero || cardsReady}>
+              <CategoryShortcuts categories={data.categoryShortcuts} />
+              <div className={styles["contentContainer"]}>
+                <section id="trending" aria-labelledby="home-trending-title">
+                  <HomeCoverRow
+                    works={data.trending}
+                    emptyMessage="لا توجد أعمال رائجة خلال آخر سبعة أيام."
+                  >
+                    <h2
+                      id="home-trending-title"
+                      className={sections["heading"]}
+                    >
+                      <TrendingUp size={16} aria-hidden />
+                      الأعمال الرائجة
+                    </h2>
+                  </HomeCoverRow>
+                </section>
+                <DiscordBanner communityUrl={communityUrl} />
+                <LatestReleases releases={data.latestReleases} />
+                <SuggestionsSection suggestions={data.suggestions} />
+              </div>
+            </PublicCardArtworkGate.Provider>
           </>
         )}
       </main>

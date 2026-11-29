@@ -1051,6 +1051,13 @@ describe("ReadingProgressService with PostgreSQL", () => {
     });
     const backward = await saveCommandFor(admin.id, work.slug, chapter, 1, {
       expectedVersion: stored.version,
+      position: {
+        kind: "illustrated",
+        pageId: chapter.pageId,
+        assetId: chapter.assetId,
+        offset: 1,
+        anchorOffset: 0.3,
+      },
       readingEdge: {
         kind: "illustrated",
         pageId: chapter.pageId,
@@ -1068,6 +1075,16 @@ describe("ReadingProgressService with PostgreSQL", () => {
     expect(reread.progress.state).toBe("saved");
     expect(reread.progress.completedAt).toBe(completed.progress.completedAt);
     expect(reread.progress.percentage).toBe(10);
+    expect(reread.progress.locator).toEqual(backward.position);
+    const reopened = await progress.getChapterProgress(reader.id, work.slug, 1);
+    expect(reopened).toEqual(reread.progress);
+    const replay = await progress.saveChapterProgress(
+      reader.id,
+      work.slug,
+      1,
+      backward,
+    );
+    expect(replay).toEqual({ outcome: "replayed", progress: reread.progress });
   });
 
   it.each([74.999, 75, 75.001, 100])(

@@ -90,7 +90,7 @@ export function MangaCard(props: MangaCardProps) {
             badgeIcon={badgeIcon}
             rating={rating}
             publicSlug={isPublic ? props.work.slug : undefined}
-            cardRendition={isPublic && props.publishedChapters !== undefined}
+            cardRendition={isPublic}
           />
           <CardOverlay isSmall={isSmall} publicCatalog={isPublic} />
         </div>

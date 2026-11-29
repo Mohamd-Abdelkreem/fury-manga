@@ -91,6 +91,25 @@ describe("P07 reader digests and bounded positions", () => {
     expect(withOffset(Number.POSITIVE_INFINITY).success).toBe(false);
   });
 
+  it.each([illustratedSaveBody, textSaveBody])(
+    "accepts a viewport anchor alongside the legacy offset for $position.kind",
+    (body) => {
+      const withAnchor = (anchorOffset: unknown) =>
+        readerSaveBodySchema.safeParse({
+          ...body,
+          position: { ...body.position, anchorOffset },
+        });
+
+      expect(withAnchor(0.3)).toMatchObject({
+        success: true,
+        data: { position: { offset: body.position.offset, anchorOffset: 0.3 } },
+      });
+      for (const invalid of [-0.01, 1.01, null, "0.3", Infinity]) {
+        expect(withAnchor(invalid).success).toBe(false);
+      }
+    },
+  );
+
   it("keeps percentages finite and inside the inclusive 0-100 range", () => {
     const withPercentage = (approximatePercentage: unknown) =>
       readerSaveBodySchema.safeParse({

@@ -1,11 +1,18 @@
 "use client";
 
-import { useCallback, useEffect, useState, type CSSProperties } from "react";
+import {
+  useCallback,
+  useContext,
+  useEffect,
+  useState,
+  type CSSProperties,
+} from "react";
 import { usePublicRetryFocus } from "../hooks/use-public-retry-focus";
 import { usePublicCatalogImage } from "../hooks/public-catalog.hooks";
 import { useReducedMotion } from "@/shared/hooks/use-reduced-motion";
 import { createMediaImageUrl } from "@/features/media/hooks/media-image-display";
 
+import { PublicCardArtworkGate } from "./PublicCardArtworkGate";
 import type { PublicCatalogImageKind } from "../model/public-catalog.types";
 /** Blob transport omits same-origin cookies and avoids a shared image optimizer. */
 export function PublicWorkImage({
@@ -31,8 +38,11 @@ export function PublicWorkImage({
 }>) {
   const [visible, setVisible] = useState(false);
   const reducedMotion = useReducedMotion();
-  const enabled = loading === "eager" || visible;
-  const image = usePublicCatalogImage(slug, kind, enabled);
+  const homeArtworkReady = useContext(PublicCardArtworkGate);
+  const isHomeCard = kind === "cover-card" && homeArtworkReady !== null;
+  const enabled =
+    (!isHomeCard || homeArtworkReady) && (loading === "eager" || visible);
+  const image = usePublicCatalogImage(slug, kind, enabled, isHomeCard);
   const { target: targetRef, requestFocus } = usePublicRetryFocus(
     `${slug}:${kind}`,
     image,
@@ -43,9 +53,7 @@ export function PublicWorkImage({
     reducedMotion: boolean;
   }>();
   const blob =
-    enabled && !(kind === "cover-card" && image.isStale)
-      ? image.data
-      : undefined;
+    enabled && !(isHomeCard && image.isStale) ? image.data : undefined;
   const unavailable = image.isError || (blob !== undefined && failed === blob);
   const useCoverFallback =
     unavailable && kind === "background" && fallbackToCover;
@@ -140,6 +148,8 @@ export function PublicWorkImage({
     );
   }
   return (
+    // Blob URLs support credential-free delivery and local reduced-motion rendering.
+    // eslint-disable-next-line @next/next/no-img-element
     <img
       data-public-catalog-focus=""
       tabIndex={-1}

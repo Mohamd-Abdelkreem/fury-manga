@@ -11,8 +11,10 @@ import {
   restoredScrollOffset,
   type TextBlockDescriptor,
   type TextPosition,
-  type TextVisibleBlock,
+  viewportAnchorOffset,
+  visibleReaderChildren,
 } from "../model/reader-position";
+import { useReaderScroll } from "./use-reader-scroll";
 
 /**
  * The time after which the layout of the content counts as settled even when the
@@ -50,6 +52,7 @@ export type TextReaderPositionOptions = Readonly<{
    */
   onObservation?: (observation: TextReaderObservation) => void;
   isProgrammaticScroll?: () => boolean;
+  flush?: () => void;
 }>;
 
 const blockElement = (
@@ -58,31 +61,6 @@ const blockElement = (
 ): HTMLElement | null => {
   const element = region.children.item(index);
   return element instanceof HTMLElement ? element : null;
-};
-
-const visibleBlocks = (
-  region: HTMLElement,
-  count: number,
-  area: Readonly<{ top: number; bottom: number }>,
-): TextVisibleBlock[] => {
-  const measured: TextVisibleBlock[] = [];
-  for (let index = 0; index < count; index += 1) {
-    const element = blockElement(region, index);
-    if (element === null) continue;
-    const box = element.getBoundingClientRect();
-    if (box.height <= 0) continue;
-    // A block that lies above the viewport is not part of what the reader sees,
-    // so the leading block is the block the reader is on and not an earlier one.
-    if (box.bottom <= area.top) continue;
-    const reachedBottom = Math.min(box.bottom, area.bottom);
-    const fraction = Math.min(
-      1,
-      Math.max(0, (reachedBottom - box.top) / box.height),
-    );
-    if (fraction <= 0) continue;
-    measured.push({ index, fraction });
-  }
-  return measured;
 };
 
 /**
@@ -108,6 +86,8 @@ const contentFraction = (
 
 const sameTextPosition = (left: TextPosition, right: TextPosition): boolean =>
   left.leadingBlockIndex === right.leadingBlockIndex &&
+  left.leadingFraction === right.leadingFraction &&
+  left.anchorOffset === right.anchorOffset &&
   left.edgeBlockIndex === right.edgeBlockIndex &&
   left.edgeFraction === right.edgeFraction &&
   left.percentage === right.percentage;
@@ -146,30 +126,44 @@ export const useTextReaderPosition = (
   const geometryInitialized = useRef(false);
   const layoutFrame = useRef<number | null>(null);
   const { onObservation, isProgrammaticScroll } = options;
-  const measure = useCallback(() => {
-    const region = options.region;
-    if (region === null) return null;
-    const area = { top: 0, bottom: window.innerHeight };
-    const visible = visibleBlocks(region, options.blocks.length, area);
-    if (visible.length === 0 || document.visibilityState === "hidden") {
-      lastUseful.current = null;
-      setPosition(null);
-      return null;
-    }
-    const measured = textPosition(
-      visible,
-      contentFraction(region, options.blocks.length, area.bottom),
-    );
-    lastUseful.current = measured;
-    // The same measurement keeps the same state, so a re-measure never starts a
-    // new render.
-    setPosition((current) =>
-      current !== null && sameTextPosition(current, measured)
-        ? current
-        : measured,
-    );
-    return measured;
-  }, [options.region, options.blocks]);
+  const measure = useCallback(
+    (leaving = false) => {
+      const region = options.region;
+      if (region === null) return null;
+      const bottom = window.innerHeight;
+      if (!leaving && document.visibilityState === "hidden") return null;
+      const boxes = visibleReaderChildren(
+        region,
+        options.blocks.length,
+        bottom,
+        lastUseful.current?.leadingBlockIndex ?? 0,
+      );
+      const measured =
+        boxes.length === 0
+          ? null
+          : textPosition(
+              boxes.map(({ index, box }) => ({
+                index,
+                anchorOffset: viewportAnchorOffset(box),
+                fraction: Math.min(1, (bottom - box.top) / box.height),
+              })),
+              contentFraction(region, options.blocks.length, bottom),
+            );
+      lastUseful.current = measured;
+      if (leaving) return measured;
+      // The same measurement keeps the same state, so a re-measure never starts a
+      // new render.
+      setPosition((current) =>
+        current !== null &&
+        measured !== null &&
+        sameTextPosition(current, measured)
+          ? current
+          : measured,
+      );
+      return measured;
+    },
+    [options.region, options.blocks],
+  );
 
   const layout = useCallback(() => {
     const previous = lastUseful.current;
@@ -188,6 +182,7 @@ export const useTextReaderPosition = (
             top: box.top + window.scrollY,
             height: box.height,
             offset: previous.leadingFraction,
+            anchorOffset: previous.anchorOffset ?? null,
             viewportHeight: window.innerHeight,
           }),
           behavior: "instant",
@@ -214,56 +209,44 @@ export const useTextReaderPosition = (
     [],
   );
 
-  useEffect(() => {
-    const region = options.region;
-    if (region === null) return;
-    let cancelled = false;
-    const update = () => {
-      if (cancelled) return;
-      measure();
-    };
-    const scroll = () => {
-      if (cancelled) return;
-      const measured = measure();
+  useReaderScroll({
+    enabled: options.region !== null,
+    isProgrammaticScroll: () => {
       const programmatic =
         isProgrammaticScroll?.() === true ||
         (programmaticScroll.current !== null &&
           Math.abs(window.scrollY - programmaticScroll.current) <= 1);
       if (!programmatic) programmaticScroll.current = null;
+      return programmatic;
+    },
+    measure: (cause, leaving) => {
+      const position = measure(leaving);
       if (
-        measured !== null &&
+        position !== null &&
+        cause === "deliberate-movement" &&
         settled &&
         !options.positioning &&
-        !layoutChanging.current &&
-        !programmatic
+        !layoutChanging.current
       ) {
         observed.current = true;
-        onObservation?.({
-          position: measured,
-          qualifies: true,
-          cause: "deliberate-movement",
-        });
+        onObservation?.({ position, qualifies: true, cause });
       }
+    },
+    flush: () => options.flush?.(),
+  });
+
+  useEffect(() => {
+    const update = () => {
+      measure();
     };
     update();
-    window.addEventListener("scroll", scroll, { passive: true });
     window.addEventListener("resize", layout);
     document.addEventListener("visibilitychange", update);
     return () => {
-      cancelled = true;
-      window.removeEventListener("scroll", scroll);
       window.removeEventListener("resize", layout);
       document.removeEventListener("visibilitychange", update);
     };
-  }, [
-    measure,
-    options.region,
-    options.positioning,
-    isProgrammaticScroll,
-    settled,
-    onObservation,
-    layout,
-  ]);
+  }, [measure, layout]);
 
   // The layout of the text settles with the fonts of the document and with the
   // geometry of the content region: a font that arrives late changes the height

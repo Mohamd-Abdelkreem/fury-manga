@@ -1,3 +1,4 @@
+import { EarlyPublicArtwork } from "@/features/public-catalog/components/EarlyPublicArtwork";
 import { workSlugParamsSchema } from "@fury/contracts";
 import { notFound } from "next/navigation";
 import { PublicWorkDetails } from "@/features/public-catalog/components/PublicWorkDetails";
@@ -33,10 +34,18 @@ export default async function StoryDetailPage({ params }: PageProps) {
       notFound();
   }
   return (
-    <PublicWorkDetails
-      slug={id}
-      serverRenderId={crypto.randomUUID()}
-      {...(seed === undefined ? { initialUnavailable: true } : { seed })}
-    />
+    <>
+      {seed === undefined ? null : (
+        <EarlyPublicArtwork
+          slug={seed.work.slug}
+          kind={seed.work.backgroundPath === null ? "cover" : "background"}
+        />
+      )}
+      <PublicWorkDetails
+        slug={id}
+        serverRenderId={crypto.randomUUID()}
+        {...(seed === undefined ? { initialUnavailable: true } : { seed })}
+      />
+    </>
   );
 }

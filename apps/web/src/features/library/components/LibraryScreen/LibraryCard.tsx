@@ -72,7 +72,7 @@ export function LibraryCard({ work, viewMode, onRemoved }: LibraryCardProps) {
           className={styles["cover"]}
           aria-label={`فتح تفاصيل ${title}`}
         >
-          <PublicWorkImage slug={work.slug ?? ""} kind="cover" alt="" />
+          <PublicWorkImage slug={work.slug ?? ""} kind="cover-card" alt="" />
           <span className={styles["typeBadge"]}>
             <TypeIcon aria-hidden="true" />
             {typeLabel}

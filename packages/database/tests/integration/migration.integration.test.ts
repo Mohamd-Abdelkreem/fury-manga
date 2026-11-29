@@ -629,6 +629,7 @@ describe("fresh post-P01 migration chain", () => {
         "reading_progress:ck_reading_progress_locator_total:c",
         "reading_progress:ck_reading_progress_percentage:c",
         "reading_progress:ck_reading_progress_version:c",
+        "reading_progress:ck_reading_progress_viewport_anchor:c",
         "reading_progress:reading_progress_accepted_order_key:u",
         "reading_progress:reading_progress_chapter_id_fkey:f",
         "reading_progress:reading_progress_pkey:p",

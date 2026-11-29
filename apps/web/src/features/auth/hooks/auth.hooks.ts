@@ -14,6 +14,7 @@ import type {
   ResetPasswordBody,
 } from "@fury/contracts";
 import { useEffect } from "react";
+import { authUserDataSchema } from "@fury/contracts";
 
 import { usersApi } from "@/features/users/api/users.api";
 import {
@@ -49,6 +50,7 @@ export const loadSession = async (
   onAnonymous: (hadAccessToken: boolean) => void = (hadAccessToken) => {
     if (hadAccessToken) rotateAuthGeneration();
   },
+  reuseRefreshAccount = false,
 ): Promise<AuthUserData | null> => {
   const revision = getAuthGeneration().revision;
   const finishAnonymous = (hadAccessToken: boolean) => {
@@ -70,6 +72,9 @@ export const loadSession = async (
         }
         return null;
       }
+      // Refresh locks and rechecks the account before issuing this projection.
+      if (reuseRefreshAccount)
+        return authUserDataSchema.parse({ user: response.data.user });
     } catch (error: unknown) {
       const apiError = getApiError(error);
 
@@ -95,7 +100,9 @@ export const loadSession = async (
   }
 };
 
-export const useSession = () => {
+export const useSession = (
+  options: Readonly<{ readerBootstrap?: boolean }> = {},
+) => {
   const client = useQueryClient();
   useEffect(() => {
     const sync = () => {
@@ -112,15 +119,19 @@ export const useSession = () => {
   return useQuery({
     queryKey: AUTH_SESSION_QUERY_KEY,
     queryFn: () =>
-      loadSession((hadAccessToken) => {
-        const cachedAccount = client.getQueryData<AuthUserData | null>(
-          AUTH_SESSION_QUERY_KEY,
-        );
-        if (hadAccessToken || cachedAccount != null) {
-          client.setQueryData(AUTH_SESSION_QUERY_KEY, null);
-          rotateAuthGeneration();
-        }
-      }),
+      loadSession(
+        (hadAccessToken) => {
+          const cachedAccount = client.getQueryData<AuthUserData | null>(
+            AUTH_SESSION_QUERY_KEY,
+          );
+          if (hadAccessToken || cachedAccount != null) {
+            client.setQueryData(AUTH_SESSION_QUERY_KEY, null);
+            rotateAuthGeneration();
+          }
+        },
+        options.readerBootstrap === true &&
+          client.getQueryState(AUTH_SESSION_QUERY_KEY)?.dataUpdateCount === 0,
+      ),
     staleTime: 60_000,
     gcTime: 300_000,
     retry: false,

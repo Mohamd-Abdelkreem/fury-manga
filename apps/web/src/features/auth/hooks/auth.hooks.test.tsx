@@ -95,13 +95,14 @@ describe("loadSession", () => {
     expect(mocks.clearAccessToken).not.toHaveBeenCalled();
   });
 
-  it("loads the current user after refresh", async () => {
-    const account = { user: { id: "user" } };
-    mocks.refresh.mockResolvedValue(undefined);
-    mocks.getMe.mockResolvedValue(account);
+  it("uses the freshly authorized account returned by refresh", async () => {
+    mocks.refresh.mockResolvedValue({
+      data: { ...account, tokens: { accessToken: "refreshed-token" } },
+    });
     const generation = getAuthGeneration().id;
-    await expect(loadSession()).resolves.toBe(account);
+    await expect(loadSession(undefined, true)).resolves.toEqual(account);
     expect(getAuthGeneration().id).toBe(generation);
+    expect(mocks.getMe).not.toHaveBeenCalled();
   });
 
   it("skips proactive refresh when an access token already exists", async () => {

@@ -48,6 +48,7 @@ const readerIllustratedLocatorSchema = z.strictObject({
   pageId: contentIdSchema,
   assetId: contentIdSchema,
   offset: readerOffsetSchema,
+  anchorOffset: readerOffsetSchema.optional(),
 });
 
 const readerTextLocatorSchema = z.strictObject({
@@ -60,10 +61,13 @@ const readerTextLocatorSchema = z.strictObject({
     .max(READER_MAX_TEXT_BLOCKS - 1),
   blockDigest: readerDigestSchema,
   offset: readerOffsetSchema,
+  anchorOffset: readerOffsetSchema.optional(),
 });
 
 /**
- * A leading useful location inside one chapter. The illustrated variant carries no
+ * A leading useful location inside one chapter. anchorOffset measures the
+ * viewport top within the leading element. Existing records use offset, the
+ * fraction reached from the viewport bottom. The illustrated variant carries no
  * page index because the server recomputes the current order of a still-bound
  * page instead of trusting a saved index.
  */

@@ -1,3 +1,4 @@
+import { publicArtworkUrl } from "./public-artwork-request";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import {
@@ -281,6 +282,34 @@ describe("public catalog browser boundary", () => {
       publicCatalogApi.getImage("saved-work", "cover"),
     ).rejects.toMatchObject({ code: "NOT_FOUND", statusCode: 404 });
   });
+  it("consumes the early artwork response once using the exact display URL", async () => {
+    const fetchArtwork = vi.fn(() =>
+      Promise.resolve(
+        new Response(new Uint8Array([4, 5]), {
+          headers: { "content-type": "image/webp" },
+        }),
+      ),
+    );
+    vi.stubGlobal("fetch", fetchArtwork);
+    window.__furyEarlyArtwork = {
+      url: publicArtworkUrl("saved-work", "background"),
+      expiresAt: Date.now() + 1000,
+      response: Promise.resolve(
+        new Response(new Uint8Array([1, 2, 3]), {
+          headers: { "content-type": "image/webp" },
+        }),
+      ),
+    };
+    expect(
+      (await publicCatalogApi.getImage("saved-work", "background")).size,
+    ).toBe(3);
+    expect(fetchArtwork).not.toHaveBeenCalled();
+    expect(
+      (await publicCatalogApi.getImage("saved-work", "background")).size,
+    ).toBe(2);
+    expect(fetchArtwork).toHaveBeenCalledOnce();
+  });
+
   it("forwards cancellation and rejects invalid input before networking", async () => {
     const get = vi.spyOn(apiClient, "get");
     await expect(

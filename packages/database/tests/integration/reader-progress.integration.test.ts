@@ -576,6 +576,32 @@ describe("P07 protected reader PostgreSQL invariants", () => {
     ).rejects.toThrow(/ck_reading_progress_percentage/u);
   });
 
+  it("retains legacy locators and bounds the optional viewport anchor", async () => {
+    await truncateOwnedFixtures();
+    const userId = await insertUser();
+    const workId = await insertWork();
+    const legacyChapter = await insertChapter(workId, 1);
+    const anchoredChapter = await insertChapter(workId, 2);
+    const locator = {
+      kind: "illustrated",
+      pageId: randomUUID(),
+      assetId: randomUUID(),
+      offset: 1,
+    };
+
+    await insertProgress(userId, legacyChapter);
+    for (const anchorOffset of [null, "0.3", -0.01, 1.01]) {
+      await expect(
+        insertProgress(userId, anchoredChapter, {
+          locator: JSON.stringify({ ...locator, anchorOffset }),
+        }),
+      ).rejects.toThrow(/ck_reading_progress_viewport_anchor/u);
+    }
+    await insertProgress(userId, anchoredChapter, {
+      locator: JSON.stringify({ ...locator, anchorOffset: 0.3 }),
+    });
+  });
+
   it("rejects a locator with an unknown kind or an invalid shape", async () => {
     await truncateOwnedFixtures();
     const userId = await insertUser();
