@@ -76,7 +76,7 @@ export function WorkspaceSidebar({
           <div className={styles["avatarCircle"]} aria-hidden="true">
             <AccountIdentityArtwork
               initials={fullName.slice(0, 1).toLocaleUpperCase("ar")}
-              size={44}
+              size={56}
             />
           </div>
           <div className={styles["identityInfo"]}>

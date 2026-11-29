@@ -12,10 +12,14 @@
   width: 5.5rem;
   aspect-ratio: 1;
   overflow: hidden;
-  border: 1px solid rgba(255, 71, 71, 0.34);
-  border-radius: 0.875rem;
-  background: linear-gradient(145deg, #e02828, #921827);
-  box-shadow: 0 0 16px rgba(255, 71, 71, 0.1);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.06);
+}
+
+.preview:has(img) {
+  border: 0;
+  background: transparent;
 }
 
 .preview > span {
@@ -34,6 +38,7 @@
 }
 
 .preview img {
+  border-radius: 50%;
   object-fit: cover;
 }
 

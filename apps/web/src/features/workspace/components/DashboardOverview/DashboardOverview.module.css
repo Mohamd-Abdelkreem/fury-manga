@@ -63,25 +63,29 @@
 
 .avatar {
   display: grid;
-  width: clamp(3.5rem, 8vw, 4.5rem);
+  width: clamp(4.5rem, 8vw, 5.75rem);
   aspect-ratio: 1;
   flex: 0 0 auto;
   place-items: center;
-  border-radius: 1rem;
+  border-radius: 50%;
   color: var(--foreground, #ffffff);
-  background: linear-gradient(145deg, #ff4747, #b31d1d);
-  box-shadow: 0 0 24px rgba(255, 71, 71, 0.25);
-  font-size: clamp(1.5rem, 4vw, 2rem);
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  font-size: clamp(1.75rem, 4vw, 2.25rem);
   font-weight: 900;
 }
 
-.activeFrameRing {
-  position: absolute;
-  inset: -5px;
-  border-radius: 1.25rem;
-  border: 3px solid var(--primary, #ff4747);
-  pointer-events: none;
-  box-shadow: 0 0 12px rgba(255, 71, 71, 0.4);
+.avatar:has(img) {
+  background: transparent;
+  border: 0;
+}
+
+.avatar img {
+  width: 100%;
+  height: 100%;
+  display: block;
+  object-fit: contain;
+  filter: drop-shadow(0 2px 8px rgba(0, 0, 0, 0.7));
 }
 
 .identity h1 {

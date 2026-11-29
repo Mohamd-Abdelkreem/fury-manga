@@ -53,40 +53,46 @@
 
 .frameLayout {
   display: grid;
-  grid-template-columns: 8rem minmax(0, 1fr);
-  gap: 1.1rem;
+  grid-template-columns: 10.5rem minmax(0, 1fr);
+  gap: 1.25rem;
   align-items: start;
 }
 
 .avatarPreview {
   display: grid;
-  width: 6.5rem;
+  width: 9rem;
   aspect-ratio: 1;
   place-items: center;
   justify-self: center;
-  border: 4px solid var(--frame-accent, var(--primary));
   border-radius: 50%;
-  background: var(--card-hover);
-  box-shadow:
-    0 0 0 4px var(--frame-ring, rgba(255, 71, 71, 0.16)),
-    0 8px 18px rgba(0, 0, 0, 0.3);
-}
-
-.avatarPreview.noFrame {
-  border-color: var(--border);
-  box-shadow: 0 8px 18px rgba(0, 0, 0, 0.3);
+  background: transparent;
 }
 
 .avatarPreview > span {
   display: grid;
-  width: calc(100% - 0.8rem);
+  width: 100%;
+  height: 100%;
   aspect-ratio: 1;
   place-items: center;
   border-radius: 50%;
   color: var(--foreground);
-  background: linear-gradient(145deg, #e02828, #921827);
-  font-size: 1.6rem;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  font-size: 2rem;
   font-weight: 900;
+}
+
+.avatarPreview > span:has(img) {
+  background: transparent;
+  border: 0;
+}
+
+.avatarPreview img {
+  width: 100%;
+  height: 100%;
+  display: block;
+  object-fit: contain;
+  filter: drop-shadow(0 2px 8px rgba(0, 0, 0, 0.7));
 }
 
 .avatarPreview svg {
@@ -128,7 +134,7 @@
 }
 
 .choice {
-  grid-template-columns: auto 3.25rem minmax(0, 1fr) auto;
+  grid-template-columns: auto 3.75rem minmax(0, 1fr) auto;
 }
 
 .decorationChoice {
@@ -209,14 +215,27 @@
 
 .thumbnail {
   display: grid;
-  width: 2.8rem;
+  width: 3.75rem;
   aspect-ratio: 1;
   place-items: center;
-  border: 2px solid var(--border);
+  border: 1px solid rgba(255, 255, 255, 0.14);
   border-radius: 50%;
   color: var(--foreground);
-  background: var(--secondary);
+  background: rgba(255, 255, 255, 0.06);
   font-weight: 900;
+}
+
+.thumbnail:has(img) {
+  border: 0;
+  background: transparent;
+}
+
+.thumbnail img {
+  width: 100%;
+  height: 100%;
+  display: block;
+  object-fit: contain;
+  filter: drop-shadow(0 2px 6px rgba(0, 0, 0, 0.65));
 }
 
 .thumbnail svg {
@@ -262,7 +281,8 @@
   place-items: center;
   border-radius: 50%;
   color: var(--foreground);
-  background: #b71f2a;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.14);
   font-weight: 900;
 }
 
@@ -336,6 +356,7 @@
   }
 
   .avatarPreview {
+    width: 8rem;
     justify-self: start;
     margin-inline-start: 0.5rem;
   }
@@ -351,10 +372,10 @@
   }
 
   .choice {
-    grid-template-columns: auto 2.75rem minmax(0, 1fr) auto;
+    grid-template-columns: auto 3.25rem minmax(0, 1fr) auto;
   }
 
   .thumbnail {
-    width: 2.75rem;
+    width: 3.25rem;
   }
 }

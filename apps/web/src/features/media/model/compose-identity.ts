@@ -18,18 +18,34 @@ export const composeIdentity = async (
   try {
     signal.throwIfAborted();
     if (!face && !overlay) return null;
-    const resolution = 208;
+    const resolution = Math.max(
+      208,
+      overlay?.width ?? 0,
+      overlay?.height ?? 0,
+      face?.width ?? 0,
+      face?.height ?? 0,
+    );
     const canvas = document.createElement("canvas");
     canvas.width = canvas.height = resolution;
     const ctx = canvas.getContext("2d");
     if (!ctx) return null;
-    const inset = overlay ? 18 : 0;
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = "high";
+    const center = resolution / 2;
+    const inset = overlay ? Math.round(resolution * (18 / 208)) : 0;
     const side = resolution - inset * 2;
     if (face) {
       ctx.save();
       if (shape === "circle" || overlay)
-        ctx.arc(104, 104, side / 2, 0, Math.PI * 2);
-      else ctx.roundRect(inset, inset, side, side, 46);
+        ctx.arc(center, center, side / 2, 0, Math.PI * 2);
+      else
+        ctx.roundRect(
+          inset,
+          inset,
+          side,
+          side,
+          Math.round(resolution * (46 / 208)),
+        );
       ctx.clip();
       const edge = Math.min(face.width, face.height);
       ctx.drawImage(
@@ -45,11 +61,16 @@ export const composeIdentity = async (
       );
       ctx.restore();
     } else {
+      ctx.save();
+      ctx.arc(center, center, side / 2, 0, Math.PI * 2);
+      ctx.fillStyle = "#242424";
+      ctx.fill();
       ctx.fillStyle = "white";
-      ctx.font = "800 72px sans-serif";
+      ctx.font = `800 ${String(Math.round(resolution * (72 / 208)))}px sans-serif`;
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
-      ctx.fillText(initials, 104, 104);
+      ctx.fillText(initials, center, center);
+      ctx.restore();
     }
     if (overlay) ctx.drawImage(overlay, 0, 0, resolution, resolution);
     return await new Promise((resolve) => {

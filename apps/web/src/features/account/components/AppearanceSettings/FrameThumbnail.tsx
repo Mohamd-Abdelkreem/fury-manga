@@ -11,38 +11,28 @@ export function FrameThumbnail({
   frame,
   label,
   className,
-  accent,
   load,
 }: Readonly<{
   frame: { id: string; version: number; thumbnail: unknown };
   label: string;
   className: string | undefined;
-  accent: string | null;
   load: boolean;
 }>) {
   const { ref, visible } = useRenditionVisibility<HTMLSpanElement>();
   const url = useAppearanceResource(
     load && visible && frame.thumbnail
-      ? designRenditionPath(frame, "thumbnail")
+      ? designRenditionPath(frame, "thumbnail", "standard")
       : null,
   );
   const [failed, setFailed] = useState<string>();
   return (
-    <span
-      ref={ref}
-      className={className}
-      aria-hidden="true"
-      style={{
-        borderColor: accent ?? undefined,
-        boxShadow: accent ? `0 0 0 3px ${accent}2a` : undefined,
-      }}
-    >
+    <span ref={ref} className={className} aria-hidden="true">
       {url && url !== failed ? (
         <Image
           src={url}
           alt=""
-          width={36}
-          height={36}
+          width={56}
+          height={56}
           unoptimized
           onError={() => {
             setFailed(url);

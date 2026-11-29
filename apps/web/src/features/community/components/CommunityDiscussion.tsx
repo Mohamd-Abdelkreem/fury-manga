@@ -666,7 +666,7 @@ function DiscussionCard({
       >
         <IdentityArtwork
           initials={Array.from(comment.authorName)[0] ?? ""}
-          size={38}
+          size={50}
           photo={comment.avatar ? commentRenditionPath(comment.avatar) : null}
           frame={comment.frame ? commentRenditionPath(comment.frame) : null}
           authenticated={Boolean(

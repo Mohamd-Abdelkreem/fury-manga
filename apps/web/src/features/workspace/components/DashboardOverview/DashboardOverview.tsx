@@ -36,7 +36,7 @@ export function DashboardOverview() {
   const user = useSession().data?.user ?? null;
   const summary = useLibrarySummary();
   const { ref: setAvatarSlot, width: avatarWidth } =
-    useRenditionBox<HTMLSpanElement>(56);
+    useRenditionBox<HTMLSpanElement>(84);
   const access = useLibraryAccess(libraryScope("summary"));
 
   if (user === null) return null;
@@ -137,7 +137,6 @@ export function DashboardOverview() {
               <AccountIdentityArtwork
                 initials={user.fullName.slice(0, 1).toLocaleUpperCase("ar")}
                 size={avatarWidth}
-                shape="rounded"
               />
             </span>
           </div>

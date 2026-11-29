@@ -120,7 +120,7 @@ export function AppearanceSettings() {
         </div>
         <div className={styles["frameLayout"]}>
           <div
-            className={`${styles["avatarPreview"] ?? ""} ${frameId === null ? (styles["noFrame"] ?? "") : ""}`}
+            className={styles["avatarPreview"]}
             style={frameStyle}
             aria-label={`معاينة الصورة، ${selectedFrameName}`}
           >
@@ -128,7 +128,7 @@ export function AppearanceSettings() {
               <IdentityArtwork
                 initials={initials}
                 fallback={initials || <UserRound />}
-                size={80}
+                size={144}
                 photo={avatarPath}
                 frame={framePath}
               />
@@ -191,7 +191,6 @@ export function AppearanceSettings() {
                       frame={frame}
                       label={initials || "F"}
                       className={styles["thumbnail"]}
-                      accent={frame.accentColor}
                       load={loadOptionThumbnails}
                     />
                     <span>
