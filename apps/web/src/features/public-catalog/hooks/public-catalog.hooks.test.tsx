@@ -230,6 +230,8 @@ describe("public catalog query ownership", () => {
     let calls = 0;
     const home = {
       featured: [],
+      featuredNextAfter: null,
+      trending: [],
       categoryShortcuts: [],
       latestReleases: [],
       suggestions: [],
@@ -571,7 +573,16 @@ describe("public catalog query ownership", () => {
       pagination: { ...empty.pagination, total: 1, totalPages: 1 },
     });
     client.setQueryData(publicCatalogKeys.home, {
-      featured: [card],
+      featured: [
+        {
+          ...card,
+          synopsis: null,
+          backgroundPath: null,
+          firstChapterNumber: null,
+        },
+      ],
+      featuredNextAfter: null,
+      trending: [card],
       categoryShortcuts: [],
       latestReleases: [],
       suggestions: [],

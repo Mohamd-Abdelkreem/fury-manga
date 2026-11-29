@@ -11,6 +11,8 @@ import { bodylessRead } from "../../middlewares/admin-request.js";
 import type { ContentManagementController } from "./content-management.controller.js";
 import {
   catalogWorkListQuerySchema,
+  catalogFeaturedQuerySchema,
+  catalogCoverQuerySchema,
   catalogCategoryListQuerySchema,
   publicContentNoQuerySchema,
   categoryIdParamsSchema,
@@ -81,6 +83,11 @@ export const contentRoutes = (
     publicController.getCatalogHome,
   );
   router.get(
+    "/catalog/home/featured",
+    ...bodylessRead({ query: catalogFeaturedQuerySchema }),
+    publicController.getCatalogFeaturedPage,
+  );
+  router.get(
     "/catalog/works",
     validationMiddleware(
       { query: catalogWorkListQuerySchema },
@@ -99,7 +106,7 @@ export const contentRoutes = (
   router.get(
     "/works/:workSlug/cover",
     validationMiddleware(
-      { params: workSlugParamsSchema, query: publicContentNoQuerySchema },
+      { params: workSlugParamsSchema, query: catalogCoverQuerySchema },
       { strictQueryEncoding: true },
     ),
     publicController.getCover,

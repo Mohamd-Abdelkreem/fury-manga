@@ -3,23 +3,40 @@
 import React from "react";
 import Link from "next/link";
 import { cn } from "@/lib/utils";
-import type { CatalogWork } from "@fury/contracts";
+import type { CatalogChapter, CatalogWork } from "@fury/contracts";
 import { workTypeLabels } from "@/features/public-catalog/model/public-catalog.presentation";
 import type { MangaCardData } from "@/types";
 import { CardImage } from "./CardImage";
-import { CardMeta } from "./CardMeta";
+import { CardMeta, type WorkLinkPrefetch } from "./CardMeta";
 import { CardOverlay } from "./CardOverlay";
 import styles from "./MangaCard.module.css";
 
 type MangaCardProps = (
-  MangaCardData | { work: CatalogWork; chapterLabel?: string }
+  | MangaCardData
+  | {
+      work: CatalogWork;
+      chapterLabel?: string;
+      publishedChapters?: readonly CatalogChapter[];
+    }
 ) & {
   size?: "sm" | "md";
   stretch?: boolean;
+  prefetchWorkOnIntent?: boolean;
 };
 
 export function MangaCard(props: MangaCardProps) {
-  const { size = "md", stretch = false } = props;
+  const { size = "md", stretch = false, prefetchWorkOnIntent = false } = props;
+  const [intent, setIntent] = React.useState(false);
+  const warmWork = () => {
+    setIntent(true);
+  };
+  const workLink: WorkLinkPrefetch = prefetchWorkOnIntent
+    ? {
+        prefetch: intent ? null : false,
+        onMouseEnter: warmWork,
+        onFocus: warmWork,
+      }
+    : {};
   const isPublic = "work" in props;
   const card = isPublic
     ? {
@@ -61,7 +78,7 @@ export function MangaCard(props: MangaCardProps) {
       }}
     >
       {/* Cover Image + Badges Container */}
-      <Link href={`/story/${id}`} className="w-full">
+      <Link href={`/story/${id}`} className="w-full" {...workLink}>
         <div className={styles["imageWrapper"]}>
           <CardImage
             src={image}
@@ -73,6 +90,7 @@ export function MangaCard(props: MangaCardProps) {
             badgeIcon={badgeIcon}
             rating={rating}
             publicSlug={isPublic ? props.work.slug : undefined}
+            cardRendition={isPublic && props.publishedChapters !== undefined}
           />
           <CardOverlay isSmall={isSmall} publicCatalog={isPublic} />
         </div>
@@ -86,6 +104,10 @@ export function MangaCard(props: MangaCardProps) {
         rating={rating}
         isSmall={isSmall}
         publicCatalog={isPublic}
+        workLink={workLink}
+        {...(isPublic && props.publishedChapters !== undefined
+          ? { publishedChapters: props.publishedChapters }
+          : {})}
       />
     </div>
   );

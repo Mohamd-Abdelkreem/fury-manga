@@ -1,9 +1,10 @@
 import { randomUUID } from "node:crypto";
 
-import type {
-  AdminWork,
-  AdminWorkListItem,
-  AdminWorkListQuery,
+import {
+  positiveIntegerSchema,
+  type AdminWork,
+  type AdminWorkListItem,
+  type AdminWorkListQuery,
 } from "@fury/contracts";
 import { Prisma, PublicationStatus, type DatabaseClient } from "@fury/database";
 
@@ -17,6 +18,7 @@ import {
 } from "./content-write-conflict.js";
 import {
   ContentConflictException,
+  ContentFeaturedConflictException,
   ContentStaleWriteException,
   ContentWorkSlugConflictException,
 } from "./content.errors.js";
@@ -25,6 +27,7 @@ import {
   findAdminWork,
   buildAdminWorkWhere,
   findPublishedFeaturedWork,
+  findFirstFreeFeaturedPosition,
   listAdminWorks,
   lockCategoryEligibilityState,
   readWorkReadiness,
@@ -88,7 +91,8 @@ export class WorkManagementService {
     this.assertDistinctCategoryIds(categoryIds);
     const tags = normalizeWorkTags(data.tags ?? []);
     try {
-      const created = await this.database.$transaction(
+      const created = await this.saveWorkTransaction(
+        data,
         async (transaction) => {
           const categories =
             categoryIds.length === 0
@@ -110,7 +114,11 @@ export class WorkManagementService {
               author: data.author ?? null,
               artist: data.artist ?? null,
               featuredHome: data.featuredHome ?? false,
-              featuredOrder: data.featuredOrder ?? null,
+              featuredOrder: await this.resolveFeaturedOrder(
+                transaction,
+                data.featuredHome ?? false,
+                data.featuredOrder ?? null,
+              ),
             },
             select: { id: true },
           });
@@ -178,7 +186,6 @@ export class WorkManagementService {
           if (record === null) throw new NotFoundException();
           return record;
         },
-        { isolationLevel: Prisma.TransactionIsolationLevel.Serializable },
       );
       return mapAdminWork(created);
     } catch (error: unknown) {
@@ -211,7 +218,8 @@ export class WorkManagementService {
   ): Promise<AdminWork> {
     this.assertDistinctCategoryIds(data.categoryIds ?? []);
     try {
-      const updatedRecord = await this.database.$transaction(
+      const updatedRecord = await this.saveWorkTransaction(
+        data,
         async (transaction) => {
           await lockCategoryEligibilityState(transaction);
           await transaction.$queryRaw`
@@ -248,10 +256,11 @@ export class WorkManagementService {
           const artist =
             data.artist === undefined ? current.artist : data.artist;
           const featuredHome = data.featuredHome ?? current.featuredHome;
-          const featuredOrder =
-            data.featuredOrder === undefined
-              ? current.featuredOrder
-              : data.featuredOrder;
+          const featuredOrder = await this.resolveFeaturedOrder(
+            transaction,
+            featuredHome,
+            data.featuredOrder ?? current.featuredOrder,
+          );
           const currentCategoryIds = current.categories
             .map(({ category }) => category.id)
             .toSorted();
@@ -404,7 +413,6 @@ export class WorkManagementService {
           }
           return record;
         },
-        { isolationLevel: Prisma.TransactionIsolationLevel.Serializable },
       );
       return mapAdminWork(updatedRecord);
     } catch (error: unknown) {
@@ -513,6 +521,42 @@ export class WorkManagementService {
   }
 
   // Helper methods
+  private async saveWorkTransaction<T>(
+    data: Pick<CreateWorkBodyDto, "featuredHome" | "featuredOrder">,
+    save: (transaction: Prisma.TransactionClient) => Promise<T>,
+  ): Promise<T> {
+    // Concurrent automatic assignments read the same position range. Retry
+    // serialization conflicts with a fresh snapshot and recheck the Work version.
+    const attempts =
+      data.featuredHome === true && data.featuredOrder === undefined ? 5 : 1;
+    for (let attempt = 1; ; attempt += 1) {
+      try {
+        return await this.database.$transaction(save, {
+          isolationLevel: Prisma.TransactionIsolationLevel.Serializable,
+        });
+      } catch (error) {
+        if (attempt >= attempts || !isTransactionConflict(error)) throw error;
+      }
+    }
+  }
+
+  private async resolveFeaturedOrder(
+    transaction: Prisma.TransactionClient,
+    featuredHome: boolean,
+    savedOrder: number | null,
+  ): Promise<number | null> {
+    if (!featuredHome) return null;
+    if (savedOrder !== null) return savedOrder;
+    const { _max } = await transaction.work.aggregate({
+      where: { featuredHome: true },
+      _max: { featuredOrder: true },
+    });
+    const next = positiveIntegerSchema.safeParse((_max.featuredOrder ?? 0) + 1);
+    if (next.success) return next.data;
+    const available = await findFirstFreeFeaturedPosition(transaction);
+    if (available === null) throw new ContentFeaturedConflictException();
+    return available;
+  }
 
   private assertDistinctCategoryIds(categoryIds: readonly string[]): void {
     if (

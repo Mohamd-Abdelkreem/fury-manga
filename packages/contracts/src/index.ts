@@ -217,6 +217,14 @@ export type {
 export {
   catalogChapterSchema,
   catalogHomeDataSchema,
+  catalogFeaturedPageDataSchema,
+  catalogFeaturedQuerySchema,
+  CATALOG_FEATURED_PAGE_SIZE,
+  CATALOG_HOME_RELEASE_LIMIT,
+  CATALOG_HOME_RELEASE_CHAPTER_LIMIT,
+  CATALOG_HOME_SUGGESTION_LIMIT,
+  type CatalogFeaturedWork,
+  type CatalogFeaturedPageData,
   type CatalogChapter,
   type CatalogHomeData,
 } from "./content/content.schema.ts";
@@ -230,6 +238,7 @@ export {
 
 export {
   catalogNoQuerySchema,
+  catalogCoverQuerySchema,
   catalogSitemapDataSchema,
   type CatalogSitemapData,
 } from "./content/content.schema.ts";

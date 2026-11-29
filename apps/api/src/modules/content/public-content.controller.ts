@@ -6,6 +6,8 @@ import { parsePagination } from "../../core/pagination/pagination.js";
 import { ResponseHelper } from "../../core/responses/api-response.js";
 import {
   catalogWorkListQuerySchema,
+  catalogFeaturedQuerySchema,
+  catalogCoverQuerySchema,
   catalogCategoryListQuerySchema,
   paginationQuerySchema,
   publicChapterParamsSchema,
@@ -69,6 +71,23 @@ export class PublicContentController {
     return ResponseHelper.ok(response, data, message, requestPath, requestId);
   };
 
+  getCatalogFeaturedPage = async (
+    request: Request,
+    response: Response,
+  ): Promise<Response> => {
+    const { after } = catalogFeaturedQuerySchema.parse(
+      request.validated?.query,
+    );
+    const data = await this.content.getCatalogFeaturedPage(Number(after));
+    return ResponseHelper.ok(
+      response,
+      data,
+      "Featured Works loaded.",
+      request.path,
+      request.requestId,
+    );
+  };
+
   getCatalogSitemap = async (
     request: Request,
     response: Response,
@@ -97,7 +116,8 @@ export class PublicContentController {
     response: Response,
   ): Promise<Response> => {
     const { workSlug } = workSlugParamsSchema.parse(request.validated?.params);
-    const image = await this.content.getCover(workSlug);
+    const { size } = catalogCoverQuerySchema.parse(request.validated?.query);
+    const image = await this.content.getCover(workSlug, size);
     return this.sendWorkImage(response, image);
   };
 

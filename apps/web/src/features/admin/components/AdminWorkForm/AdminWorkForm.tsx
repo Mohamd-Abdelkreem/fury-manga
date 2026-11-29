@@ -208,7 +208,7 @@ function ActorWorkForm({
     initialWork !== undefined &&
     !editorDirty &&
     baseline.workId === initialWork.id &&
-    baseline.version !== initialWork.version
+    (baseline.version === null || initialWork.version > baseline.version)
   ) {
     setBaseline({ workId: initialWork.id, version: initialWork.version });
   }

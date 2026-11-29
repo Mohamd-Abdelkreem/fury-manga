@@ -75,22 +75,16 @@ export const adminWorkFormSchema = z
         path: ["tagsText"],
       });
     }
-    if (values.featuredHome) {
-      const featuredOrder = Number(values.featuredOrderText);
-      if (
-        !/^[1-9]\d*$/u.test(values.featuredOrderText) ||
-        featuredOrder > 2_147_483_647
-      ) {
-        context.addIssue({
-          code: "custom",
-          message: "أدخل موضعًا موجبًا للعرض المميز.",
-          path: ["featuredOrderText"],
-        });
-      }
-    } else if (values.featuredOrderText.length > 0) {
+    if (
+      values.featuredHome &&
+      values.featuredOrderText !== "" &&
+      (!/^[1-9]\d*$/u.test(values.featuredOrderText) ||
+        Number(values.featuredOrderText) > 2_147_483_647)
+    ) {
       context.addIssue({
         code: "custom",
-        message: "فعّل العرض المميز قبل تحديد موضعه.",
+        message:
+          "أدخل موضعًا موجبًا للعرض المميز أو اتركه فارغًا للترتيب التلقائي.",
         path: ["featuredOrderText"],
       });
     }

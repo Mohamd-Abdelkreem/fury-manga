@@ -1,11 +1,12 @@
 "use client";
 
-import { useCallback, useState, type CSSProperties } from "react";
+import { useCallback, useEffect, useState, type CSSProperties } from "react";
 import { usePublicRetryFocus } from "../hooks/use-public-retry-focus";
 import { usePublicCatalogImage } from "../hooks/public-catalog.hooks";
 import { useReducedMotion } from "@/shared/hooks/use-reduced-motion";
 import { createMediaImageUrl } from "@/features/media/hooks/media-image-display";
 
+import type { PublicCatalogImageKind } from "../model/public-catalog.types";
 /** Blob transport omits same-origin cookies and avoids a shared image optimizer. */
 export function PublicWorkImage({
   slug,
@@ -15,28 +16,47 @@ export function PublicWorkImage({
   style,
   retryable = true,
   loading = "lazy",
+  fallbackToCover = false,
+  onReadyChange,
 }: Readonly<{
   slug: string;
-  kind?: "cover" | "background";
+  kind?: PublicCatalogImageKind;
   alt: string;
   className?: string | undefined;
   style?: CSSProperties | undefined;
   retryable?: boolean;
   loading?: "lazy" | "eager";
+  fallbackToCover?: boolean;
+  onReadyChange?: (ready: boolean) => void;
 }>) {
   const [visible, setVisible] = useState(false);
   const reducedMotion = useReducedMotion();
-  const image = usePublicCatalogImage(
-    slug,
-    kind,
-    loading === "eager" || visible,
-  );
+  const enabled = loading === "eager" || visible;
+  const image = usePublicCatalogImage(slug, kind, enabled);
   const { target: targetRef, requestFocus } = usePublicRetryFocus(
     `${slug}:${kind}`,
     image,
   );
   const [failed, setFailed] = useState<Blob>();
-  const blob = image.data;
+  const [loaded, setLoaded] = useState<{
+    blob: Blob;
+    reducedMotion: boolean;
+  }>();
+  const blob =
+    enabled && !(kind === "cover-card" && image.isStale)
+      ? image.data
+      : undefined;
+  const unavailable = image.isError || (blob !== undefined && failed === blob);
+  const useCoverFallback =
+    unavailable && kind === "background" && fallbackToCover;
+  const ready = unavailable
+    ? !image.isFetching
+    : loaded !== undefined &&
+      loaded.blob === blob &&
+      loaded.reducedMotion === reducedMotion;
+  useEffect(() => {
+    if (!useCoverFallback) onReadyChange?.(ready);
+  }, [onReadyChange, ready, useCoverFallback]);
   const attach = useCallback(
     (node: HTMLImageElement | HTMLDivElement | null) => {
       if (node === null) return;
@@ -66,7 +86,7 @@ export function PublicWorkImage({
                   setVisible(true);
                 }
               },
-              { rootMargin: "200px" },
+              { rootMargin: kind === "cover-card" ? "0px" : "200px" },
             )
           : undefined;
       observer?.observe(node);
@@ -78,9 +98,21 @@ export function PublicWorkImage({
         if (url !== undefined) URL.revokeObjectURL(url);
       };
     },
-    [blob, loading, visible, targetRef, reducedMotion],
+    [blob, kind, loading, visible, targetRef, reducedMotion],
   );
-  if (image.isError || (blob !== undefined && failed === blob))
+  if (unavailable) {
+    if (useCoverFallback)
+      return (
+        <PublicWorkImage
+          slug={slug}
+          alt={alt}
+          className={className}
+          style={style}
+          retryable={retryable}
+          loading={loading}
+          {...(onReadyChange === undefined ? {} : { onReadyChange })}
+        />
+      );
     return (
       <div
         tabIndex={-1}
@@ -106,6 +138,7 @@ export function PublicWorkImage({
         ) : null}
       </div>
     );
+  }
   return (
     <img
       data-public-catalog-focus=""
@@ -117,6 +150,14 @@ export function PublicWorkImage({
       className={className}
       style={style}
       aria-busy={image.isFetching || undefined}
+      onLoad={
+        onReadyChange === undefined
+          ? undefined
+          : (event) => {
+              if (blob !== undefined && event.currentTarget.naturalWidth > 0)
+                setLoaded({ blob, reducedMotion });
+            }
+      }
       onError={() => {
         if (blob !== undefined) setFailed(blob);
       }}

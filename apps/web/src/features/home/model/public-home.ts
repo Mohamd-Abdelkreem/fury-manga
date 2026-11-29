@@ -1,13 +1,20 @@
-import type { CatalogWork } from "@fury/contracts";
-import { workTypeLabels } from "@/features/public-catalog/model/public-catalog.presentation";
+import type {
+  CatalogFeaturedPageData,
+  CatalogFeaturedWork,
+} from "@fury/contracts";
 
-export type PublicHeroItem = ReturnType<typeof publicHeroItem>;
-export const publicHeroItem = (work: CatalogWork) => ({
-  id: work.slug,
-  title: work.title,
-  titleAccent: work.alternativeTitle ?? "",
-  description: "اعرض تفاصيل هذا العمل وما يتوفر من فصوله.",
-  flag: "",
-  genre: work.categories[0]?.displayName ?? "",
-  badge: workTypeLabels[work.type],
-});
+export const featuredWorksInOrder = (
+  initial: readonly CatalogFeaturedWork[],
+  pages: readonly CatalogFeaturedPageData[] = [],
+): CatalogFeaturedWork[] => {
+  const seen = new Set(initial.map(({ slug }) => slug));
+  const ordered = [...initial];
+  for (const { items } of pages) {
+    for (const work of items) {
+      if (seen.has(work.slug)) continue;
+      seen.add(work.slug);
+      ordered.push(work);
+    }
+  }
+  return ordered;
+};

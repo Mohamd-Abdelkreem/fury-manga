@@ -156,6 +156,8 @@ describe("public catalog browser boundary", () => {
   it("parses anonymous home and directory data without invented counts or pagination on home", async () => {
     const home = {
       featured: [],
+      featuredNextAfter: null,
+      trending: [],
       categoryShortcuts: [],
       latestReleases: [],
       suggestions: [],
@@ -191,9 +193,12 @@ describe("public catalog browser boundary", () => {
     });
     vi.stubGlobal("fetch", () =>
       Promise.resolve(
-        new Response(JSON.stringify(envelope({ ...home, trending: [] })), {
-          status: 200,
-        }),
+        new Response(
+          JSON.stringify(envelope({ ...home, trending: [{ openCount: 3 }] })),
+          {
+            status: 200,
+          },
+        ),
       ),
     );
     await expect(publicCatalogApi.getHome()).rejects.toMatchObject({

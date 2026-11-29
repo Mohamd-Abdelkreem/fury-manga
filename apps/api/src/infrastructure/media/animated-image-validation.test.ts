@@ -118,6 +118,18 @@ describe("bounded Work-media animation", () => {
     });
   });
 
+  it("leaves animated Work covers on their stored original when a card rendition is requested", async () => {
+    const processor = new ImageProcessor();
+    const original = await animatedImageFixture("webp", 840, 1120);
+    const stored = await processor.process(
+      original,
+      "work_cover",
+      "image/webp",
+      "cover.webp",
+    );
+    expect(await processor.resizeCatalogCover(stored.bytes)).toBeNull();
+  });
+
   it("bounds native processing capacity and releases it after settlement", async () => {
     const source = await animatedImageFixture("webp");
     const processor = new ImageProcessor();

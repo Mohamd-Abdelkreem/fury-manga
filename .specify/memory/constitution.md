@@ -1,4 +1,15 @@
 <!--
+Sync Impact Report (2026-11-29, Phase 3 Home authorization)
+- Version 2.8.0 -> 2.9.0 (MINOR: bounded Home and featured-selection exception).
+- Principle VI records the approved Home reference scope and backend admission gate.
+- The amendment requires no migration and grants no release authority.
+- Synchronized AGENTS.md, README.md, docs/design/design-system.md,
+  docs/engineering/{README,frontend-standard}.md, docs/workflow/{operating-policy,
+  application-audit-prompt,speckit-prompts.txt} and the four base feature templates.
+- Active template overrides and command adapters already defer to Constitution VI.
+-->
+
+<!--
 Sync Impact Report (2026-11-28, Phase 1 account-management authorization)
 - Version 2.7.0 -> 2.8.0 (MINOR: bounded P1-055 presentation exception).
 - Principle VI admits the owner-approved private note and suspension reason inputs.
@@ -387,7 +398,7 @@ ORM declarations.
 
 ### VI. Truthful Arabic-First Frontend
 
-- Except for the bounded P05, media-foundation, P06, P07 and P08 exceptions below, the current public,
+- Except for the bounded owner-approved exceptions below, the current public,
   reader, account, workspace and admin frontend is frozen.
   Agents MUST NOT add, delete, move, rename, rebuild or redesign pages, routes,
   layouts, navigation, dialogs, popups, controls or approved static copy. Typography,
@@ -627,6 +638,22 @@ requires explicit confirmation of the reviewed account version, with a fresh
 review after a conflict. Capture wide and narrow browser evidence, verify
 administrator-only access and keep separate requirements and engineering
 verdicts. Backend admission and phase acceptance still apply.
+
+### Phase 3 Home exception (owner decision 2026-11-29)
+
+For `P3-001` through `P3-011` in [REMAINING-PLAN.md](../../REMAINING-PLAN.md),
+the owner authorizes the existing homepage at `/` to follow the supplied RTL
+reference. The approved order is hero, enabled category shortcuts, trending Works,
+community, latest releases, and suggestions. Match the proportions and portrait
+card layout with persisted public content, truthful Arabic labels and existing
+destinations. Keep shared navigation, the footer, dashboard layouts and other
+public pages intact. Advertising remains in Phase 8.
+
+The existing admin Work form may receive the minimum change to save its banner
+checkbox using server-owned editorial positions. Capture wide and narrow
+pre-change views, admit the backend before connecting the homepage, then verify
+persisted selection, signed-out journeys, keyboard/focus, reduced motion and the
+cold mobile image trace. Phase acceptance and release authorization remain separate.
 
 ### VII. Evidence-Driven Testing and Completion
 
@@ -881,4 +908,4 @@ mandatory violations block the affected acceptance. Recording a justified except
 does not amend a rule or confer owner approval. The selected command still controls
 whether findings may be repaired, reported or appended as remediation tasks.
 
-**Version**: 2.8.0 | **Ratified**: 2026-09-22 | **Last Amended**: 2026-11-28
+**Version**: 2.9.0 | **Ratified**: 2026-09-22 | **Last Amended**: 2026-11-29

@@ -46,6 +46,13 @@ action in the existing admin user-detail notes panel and a required reason
 input in the existing user list and detail suspension confirmation. Reuse
 the existing Arabic RTL design, keyboard behavior and feedback surfaces.
 
+The Phase 3 Home exception in Constitution VI (owner decision 2026-11-29)
+applies only to `P3-001` through `P3-011` in `REMAINING-PLAN.md`. Follow the
+approved RTL Home reference at `/` and make the minimum existing Work-form
+change for banner selection. Preserve shared navigation, footer, dashboards and
+other public pages. Complete backend admission before frontend integration.
+Advertising remains in Phase 8.
+
 F01–F31 define reusable frontend engineering behavior. Apply relevant sections to
 new/touched code; optional credential/device/publication capabilities do not create
 product requirements. Use the current project's package names, form/error/UI

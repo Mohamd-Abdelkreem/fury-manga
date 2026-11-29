@@ -1,7 +1,17 @@
 "use client";
 
-import { useCallback, useEffect, useSyncExternalStore } from "react";
-import { hashKey, useQueryClient, useQuery } from "@tanstack/react-query";
+import {
+  useCallback,
+  useEffect,
+  useEffectEvent,
+  useSyncExternalStore,
+} from "react";
+import {
+  hashKey,
+  useQueryClient,
+  useQuery,
+  useInfiniteQuery,
+} from "@tanstack/react-query";
 import type {
   CatalogDetailData,
   CatalogHomeData,
@@ -25,8 +35,12 @@ import {
   isPublicDetailCurrent,
   isPublicSecondaryCurrent,
 } from "./public-catalog.access";
+import { homeWorkSlugs } from "../model/public-catalog.responses";
 import { publicCatalogApi } from "../api/public-catalog.api";
-import type { PublicListOptions } from "../model/public-catalog.types";
+import type {
+  PublicCatalogImageKind,
+  PublicListOptions,
+} from "../model/public-catalog.types";
 import { publicCatalogKeys } from "./public-catalog.keys";
 
 const recoverDeniedReferences = async (
@@ -112,22 +126,107 @@ export const usePublicCatalogHome = (
     queryKey: publicCatalogKeys.home,
     queryFn: async ({ signal }) => {
       const data = await publicCatalogApi.getHome(signal);
-      await recoverDeniedReferences(
-        client,
-        [
-          ...data.featured,
-          ...data.latestReleases.map((release) => release.work),
-          ...data.suggestions.flatMap((tab) => tab.works),
-        ].map((work) => work.slug),
-        signal,
-      );
+      const slugs = homeWorkSlugs(data);
+      await recoverDeniedReferences(client, slugs, signal);
+      if (
+        (client.getQueryState(publicCatalogKeys.home)?.dataUpdateCount ?? 0) > 0
+      ) {
+        const published = new Set(slugs);
+        const retainedCovers = {
+          predicate: ({ queryKey }: { queryKey: QueryKey }) =>
+            queryKey[0] === "public-catalog" &&
+            queryKey[1] === "work" &&
+            typeof queryKey[2] === "string" &&
+            published.has(queryKey[2]) &&
+            queryKey[3] === "image" &&
+            queryKey[4] === "cover-card",
+        };
+        await client.cancelQueries(retainedCovers);
+        signal.throwIfAborted();
+        void client.invalidateQueries(retainedCovers);
+      }
       return data;
     },
     enabled: options.enabled ?? true,
     retry: false,
     staleTime: 0,
+    structuralSharing: false,
     ...(options.seed === undefined ? {} : { initialData: options.seed }),
   });
+};
+
+export const usePublicFeaturedPages = (
+  after: number | null,
+  homeSnapshot: CatalogHomeData | undefined,
+) => {
+  const client = useQueryClient();
+  const key = publicCatalogKeys.featured;
+  const isCurrent = () =>
+    homeSnapshot === undefined ||
+    client.getQueryData(publicCatalogKeys.home) === homeSnapshot;
+  const query = useInfiniteQuery({
+    queryKey: key,
+    // Resolve the first cursor from the fresh Home response on every refetch.
+    initialPageParam: null as number | null,
+    enabled: false,
+    retry: false,
+    gcTime: 0,
+    structuralSharing: false,
+    queryFn: async ({ pageParam, signal }) => {
+      const cursor = pageParam ?? after;
+      const page =
+        cursor === null
+          ? { items: [], nextAfter: null }
+          : await publicCatalogApi.getFeaturedPage(cursor, signal);
+      signal.throwIfAborted();
+      await recoverDeniedReferences(
+        client,
+        page.items.map(({ slug }) => slug),
+        signal,
+      );
+      return { page, homeSnapshot };
+    },
+    getNextPageParam: ({ page }) => page.nextAfter,
+  });
+  // Infinite refetch replays only the previously loaded depth.
+  const refetchPages = () => query.refetch({ cancelRefetch: false });
+  const reconcile = useEffectEvent(async (signal: AbortSignal) => {
+    const state = client.getQueryState(key);
+    if (
+      !query.isFetching &&
+      (query.data === undefined ||
+        query.data.pages[0]?.homeSnapshot === homeSnapshot)
+    )
+      return;
+    if (state?.fetchStatus !== "idle")
+      await client.cancelQueries({ queryKey: key, exact: true });
+    if (!signal.aborted && isCurrent() && after !== null) await refetchPages();
+  });
+  useEffect(() => {
+    const controller = new AbortController();
+    void reconcile(controller.signal);
+    return () => {
+      controller.abort();
+    };
+  }, [after, homeSnapshot]);
+  const needsReconciliation =
+    after !== null &&
+    query.data !== undefined &&
+    query.data.pages[0]?.homeSnapshot !== homeSnapshot;
+  return {
+    ...query,
+    isCurrent,
+    needsReconciliation,
+    loading:
+      after !== null &&
+      (query.isFetching || (needsReconciliation && !query.isError)),
+    isError: after !== null && query.isError,
+    refetchPages,
+    pages:
+      after === null || needsReconciliation
+        ? undefined
+        : query.data?.pages.map(({ page }) => page),
+  };
 };
 
 const serverAccessSnapshot = () => initialPublicAccessSnapshot;
@@ -250,8 +349,15 @@ const usePublicSecondary = <T extends object>(
   workSlug: string,
   key: QueryKey,
   kind: "chapter" | "image",
-  request: (signal: AbortSignal) => Promise<T>,
-  enabled = true,
+  {
+    request,
+    enabled,
+    homeCover = false,
+  }: Readonly<{
+    request: (signal: AbortSignal) => Promise<T>;
+    enabled: boolean;
+    homeCover?: boolean;
+  }>,
 ) => {
   const client = useQueryClient();
   const slug = publicCatalogKeys.work(workSlug)[2];
@@ -265,8 +371,15 @@ const usePublicSecondary = <T extends object>(
     retry: false,
     // A parent eligibility refresh remounts consumers of an already failed child.
     retryOnMount: false,
-    staleTime: 0,
+    staleTime: homeCover ? Infinity : 0,
     structuralSharing: false,
+    ...(homeCover
+      ? {
+          gcTime: 0,
+          refetchOnWindowFocus: false,
+          refetchOnReconnect: false,
+        }
+      : {}),
   });
   useEffect(() => {
     if (kind !== "chapter" || !query.isError) return;
@@ -305,34 +418,26 @@ export const usePublicCatalogChapters = (
   page = 1,
   enabled = true,
 ) =>
-  usePublicSecondary(
-    slug,
-    publicCatalogKeys.chapters(slug, page),
-    "chapter",
-    (signal) => publicCatalogApi.listChapters(slug, page, signal),
+  usePublicSecondary(slug, publicCatalogKeys.chapters(slug, page), "chapter", {
+    request: (signal) => publicCatalogApi.listChapters(slug, page, signal),
     enabled,
-  );
+  });
 export const usePublicCatalogChapter = (
   slug: string,
   number: number,
   enabled = true,
 ) =>
-  usePublicSecondary(
-    slug,
-    publicCatalogKeys.chapter(slug, number),
-    "chapter",
-    (signal) => publicCatalogApi.getChapter(slug, number, signal),
+  usePublicSecondary(slug, publicCatalogKeys.chapter(slug, number), "chapter", {
+    request: (signal) => publicCatalogApi.getChapter(slug, number, signal),
     enabled,
-  );
+  });
 export const usePublicCatalogImage = (
   slug: string,
-  kind: "cover" | "background",
+  kind: PublicCatalogImageKind,
   enabled = true,
 ) =>
-  usePublicSecondary(
-    slug,
-    publicCatalogKeys.image(slug, kind),
-    "image",
-    (signal) => publicCatalogApi.getImage(slug, kind, signal),
+  usePublicSecondary(slug, publicCatalogKeys.image(slug, kind), "image", {
+    request: (signal) => publicCatalogApi.getImage(slug, kind, signal),
     enabled,
-  );
+    homeCover: kind === "cover-card",
+  });

@@ -17,6 +17,8 @@ import {
   catalogNoQuerySchema,
   catalogDetailDataSchema,
   catalogHomeDataSchema,
+  catalogFeaturedPageDataSchema,
+  catalogFeaturedQuerySchema,
   catalogCategoryListQuerySchema,
   catalogCategorySchema,
   catalogWorkListQuerySchema,
@@ -922,7 +924,7 @@ describe("Phase 4 work editorial contracts", () => {
     ).toBe(false);
   });
 
-  it("requires an internally consistent featured preference and order pair", () => {
+  it("allows automatic featured positions and rejects inconsistent explicit positions", () => {
     const base = {
       title: "Work",
       slug: "work",
@@ -932,7 +934,7 @@ describe("Phase 4 work editorial contracts", () => {
     expect(createWorkBodySchema.safeParse(base).success).toBe(true);
     expect(
       createWorkBodySchema.safeParse({ ...base, featuredHome: true }).success,
-    ).toBe(false);
+    ).toBe(true);
     expect(
       createWorkBodySchema.safeParse({ ...base, featuredOrder: 1 }).success,
     ).toBe(false);
@@ -955,7 +957,7 @@ describe("Phase 4 work editorial contracts", () => {
         expectedVersion: 0,
         featuredHome: true,
       }).success,
-    ).toBe(false);
+    ).toBe(true);
   });
 
   it("requires a rich strict admin DTO while keeping the public projection private", () => {
@@ -1306,10 +1308,18 @@ describe("public home contract", () => {
     contentType: "text",
     publishedAt: "2026-09-27T12:00:00.000Z",
   };
+  const featured = {
+    ...work,
+    synopsis: null,
+    backgroundPath: null,
+    firstChapterNumber: 1,
+  };
   const home = {
-    featured: [work],
+    featured: [featured],
+    featuredNextAfter: null,
+    trending: [work],
     categoryShortcuts: [category],
-    latestReleases: [{ work, chapter }],
+    latestReleases: [{ work, chapters: [chapter] }],
     suggestions: [{ category, works: [work] }],
   };
   it("accepts bounded saved projections and genuinely empty sections", () => {
@@ -1317,12 +1327,16 @@ describe("public home contract", () => {
     expect(
       catalogHomeDataSchema.parse({
         featured: [],
+        featuredNextAfter: null,
+        trending: [],
         categoryShortcuts: [],
         latestReleases: [],
         suggestions: [],
       }),
     ).toEqual({
       featured: [],
+      featuredNextAfter: null,
+      trending: [],
       categoryShortcuts: [],
       latestReleases: [],
       suggestions: [],
@@ -1339,12 +1353,34 @@ describe("public home contract", () => {
       }).success,
     ).toBe(true);
   });
+  it("accepts only a bounded continuation cursor and public featured cards", () => {
+    expect(catalogFeaturedQuerySchema.parse({ after: "5" })).toEqual({
+      after: "5",
+    });
+    for (const query of [
+      {},
+      { after: "0" },
+      { after: "2147483648" },
+      { after: ["5", "6"] },
+    ]) {
+      expect(catalogFeaturedQuerySchema.safeParse(query).success).toBe(false);
+    }
+    expect(
+      catalogFeaturedPageDataSchema.parse({
+        items: [featured],
+        nextAfter: null,
+      }),
+    ).toEqual({
+      items: [featured],
+      nextAfter: null,
+    });
+  });
   it.each([
-    { trending: [] },
+    { trending: [{ ...work, openCount: 10 }] },
     { rating: 4 },
     {
       featured: Array.from({ length: 6 }, (_, index) => ({
-        ...work,
+        ...featured,
         slug: `work-${String(index)}`,
         coverPath: `/api/v1/content/works/work-${String(index)}/cover`,
       })),
@@ -1358,7 +1394,7 @@ describe("public home contract", () => {
     {
       latestReleases: Array.from({ length: 13 }, (_, index) => ({
         work,
-        chapter: { ...chapter, number: index + 1 },
+        chapters: [{ ...chapter, number: index + 1 }],
       })),
     },
     {
@@ -1370,7 +1406,16 @@ describe("public home contract", () => {
         return { category: next, works: [{ ...work, categories: [next] }] };
       }),
     },
-    { featured: [work, work] },
+    { featured: [featured, featured] },
+    {
+      featured: [
+        {
+          ...featured,
+          backgroundPath: "/api/v1/content/works/other/background",
+        },
+      ],
+    },
+    { latestReleases: [{ work, chapters: [chapter, chapter] }] },
     { suggestions: [{ category, works: [] }] },
     { suggestions: [{ category, works: [work, work] }] },
     {
@@ -1382,7 +1427,7 @@ describe("public home contract", () => {
       latestReleases: [
         {
           work,
-          chapter: { ...chapter, textContent: { version: 1, blocks: [] } },
+          chapters: [{ ...chapter, textContent: { version: 1, blocks: [] } }],
         },
       ],
     },

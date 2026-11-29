@@ -9,7 +9,9 @@ import {
   type PublicChapter,
   type CatalogChapter,
   type CatalogDetailData,
+  type CatalogHomeData,
   catalogHomeDataSchema,
+  catalogFeaturedPageDataSchema,
   catalogSitemapDataSchema,
   successEnvelopeSchema,
   catalogWorkListResponseSchema,
@@ -67,6 +69,9 @@ export const publicCatalogResponses = {
   home: singleEnvelope
     .safeExtend({ data: catalogHomeDataSchema })
     .transform((response) => response.data),
+  featured: singleEnvelope
+    .safeExtend({ data: catalogFeaturedPageDataSchema })
+    .transform((response) => response.data),
   works: catalogWorkListResponseSchema.transform((response) => response.data),
   categories: catalogCategoryListResponseSchema.transform(
     (response) => response.data,
@@ -107,3 +112,11 @@ export const publicChapterFor = (
     throw new SafePublicCatalogError("INVALID_RESPONSE", 0);
   return data;
 };
+
+export const homeWorkSlugs = (home: CatalogHomeData): string[] =>
+  [
+    ...home.featured,
+    ...home.trending,
+    ...home.latestReleases.map(({ work }) => work),
+    ...home.suggestions.flatMap(({ works }) => works),
+  ].map(({ slug }) => slug);

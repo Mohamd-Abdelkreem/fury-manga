@@ -1,8 +1,10 @@
+import { z } from "zod";
 import type { Query, QueryClient, QueryState } from "@tanstack/react-query";
 import {
   catalogDetailDataSchema,
   catalogWorkListDataSchema,
   catalogHomeDataSchema,
+  catalogFeaturedPageDataSchema,
   catalogChapterSchema,
   type CatalogDetailData,
 } from "@fury/contracts";
@@ -11,13 +13,20 @@ import {
   SafePublicCatalogError,
   isPublicNotFound,
 } from "../model/public-catalog.errors";
-import { chapterPageSchema } from "../model/public-catalog.responses";
+import {
+  chapterPageSchema,
+  homeWorkSlugs,
+} from "../model/public-catalog.responses";
 
 type CachedPublicQuery = Readonly<{
   queryKey: readonly unknown[];
   state: Pick<QueryState, "data" | "status" | "error">;
   setState: (state: Partial<QueryState>) => void;
 }>;
+const featuredPagesSchema = z.object({
+  pages: z.array(z.object({ page: catalogFeaturedPageDataSchema })),
+});
+
 type ReadKind = "work" | "chapter" | "image";
 type ReadStamp = Readonly<{ order: number; epoch: number; kind: ReadKind }>;
 export type PublicAccessSnapshot = Readonly<{
@@ -214,14 +223,16 @@ const clearUnsafeQuery = (
   } else if (key[1] === "home") {
     const parsed = catalogHomeDataSchema.safeParse(data);
     unsafe =
+      !parsed.success || hasDeniedSlug(client, homeWorkSlugs(parsed.data));
+  } else if (key[1] === "featured") {
+    const parsed = featuredPagesSchema.safeParse(data);
+    unsafe =
       !parsed.success ||
       hasDeniedSlug(
         client,
-        [
-          ...parsed.data.featured,
-          ...parsed.data.latestReleases.map((release) => release.work),
-          ...parsed.data.suggestions.flatMap((tab) => tab.works),
-        ].map((work) => work.slug),
+        parsed.data.pages.flatMap(({ page }) =>
+          page.items.map(({ slug }) => slug),
+        ),
       );
   }
   if (!unsafe) return false;

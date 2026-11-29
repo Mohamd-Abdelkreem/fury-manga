@@ -169,21 +169,24 @@ const authorize = (test: request.Test, token: string): request.Test =>
 const uploadWorkAsset = async (
   actorUserId: string,
   mediaClass: "work_cover" | "work_background",
+  source?: Buffer,
 ): Promise<string> => {
   const uploaded = await media.uploadAdmin({
     actorUserId,
     attemptId: randomUUID(),
     mediaClass,
-    source: await sharp({
-      create: {
-        width: mediaClass === "work_cover" ? 600 : 1_200,
-        height: mediaClass === "work_cover" ? 800 : 675,
-        channels: 3,
-        background: mediaClass === "work_cover" ? "blue" : "green",
-      },
-    })
-      .jpeg()
-      .toBuffer(),
+    source:
+      source ??
+      (await sharp({
+        create: {
+          width: mediaClass === "work_cover" ? 600 : 1_200,
+          height: mediaClass === "work_cover" ? 800 : 675,
+          channels: 3,
+          background: mediaClass === "work_cover" ? "blue" : "green",
+        },
+      })
+        .jpeg()
+        .toBuffer()),
     declaredType: "image/jpeg",
     sourceName: `${mediaClass}.jpg`,
   });
@@ -322,7 +325,16 @@ describe("real HTTP content boundary", () => {
     const category = await database.category.create({
       data: { displayName: "Action", slug: "action" },
     });
-    const coverAssetId = await uploadWorkAsset(admin.user.id, "work_cover");
+    const source = await sharp({
+      create: { width: 960, height: 1280, channels: 3, background: "blue" },
+    })
+      .jpeg()
+      .toBuffer();
+    const coverAssetId = await uploadWorkAsset(
+      admin.user.id,
+      "work_cover",
+      source,
+    );
     const manager = new WorkManagementService(database, media);
     const work = await manager.createWork(
       {
@@ -403,6 +415,21 @@ describe("real HTTP content boundary", () => {
       "x-content-type-options": "nosniff",
       "cache-control": "no-store",
     });
+    const card = await request(app)
+      .get(path + "?size=card")
+      .expect(200);
+    expect(card.headers["cache-control"]).toBe("no-store");
+    expect(card.headers["content-type"]).toBe("image/webp");
+    expect(Number(card.headers["content-length"])).toBeLessThan(bytes.length);
+    const rendition: unknown = card.body;
+    if (!Buffer.isBuffer(rendition)) throw new Error("Expected image bytes.");
+    expect(await sharp(rendition).metadata()).toMatchObject({
+      width: 640,
+      height: 853,
+    });
+    await request(app)
+      .get(path + "?size=original")
+      .expect(400);
     const headCover = await request(app)
       .head(path)
       .set("Authorization", "Bearer invalid");
@@ -461,6 +488,10 @@ describe("real HTTP content boundary", () => {
     const unknown = await request(app).get(
       "/api/v1/content/works/unknown-work/cover",
     );
+    const hiddenCard = await request(app)
+      .get(path + "?size=card")
+      .expect(404);
+    expect(hiddenCard.headers["cache-control"]).toBe("no-store");
     expect(hidden.status).toBe(404);
     expect(unknown.status).toBe(404);
     expect(parseErrorBody(hidden)).toMatchObject({
@@ -639,6 +670,8 @@ describe("real HTTP content boundary", () => {
     expect(empty.status).toBe(200);
     expect(parseSuccessData(empty, catalogHomeDataSchema)).toEqual({
       featured: [],
+      featuredNextAfter: null,
+      trending: [],
       categoryShortcuts: [],
       latestReleases: [],
       suggestions: [],
@@ -669,7 +702,9 @@ describe("real HTTP content boundary", () => {
     expect(home.status).toBe(200);
     expect(parseSuccessData(home, catalogHomeDataSchema)).toMatchObject({
       categoryShortcuts: [{ slug: "action" }],
-      latestReleases: [{ work: { slug: "http-work" }, chapter: { number: 1 } }],
+      latestReleases: [
+        { work: { slug: "http-work" }, chapters: [{ number: 1 }] },
+      ],
       suggestions: [
         { category: { slug: "action" }, works: [{ slug: "http-work" }] },
       ],

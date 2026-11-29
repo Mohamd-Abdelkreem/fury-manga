@@ -32,7 +32,11 @@ const communities = ["ديسكورد", "تيك توك", "إنستغرام", "ي�
 
 export function Footer({
   categories,
-}: Readonly<{ categories?: readonly CatalogCategory[] | undefined }> = {}) {
+  trendingAvailable = true,
+}: Readonly<{
+  categories?: readonly CatalogCategory[] | undefined;
+  trendingAvailable?: boolean;
+}> = {}) {
   const shortcuts =
     categories === undefined
       ? categoryLinks.map(([displayName, slug]) => ({ displayName, slug }))
@@ -72,7 +76,7 @@ export function Footer({
             <h2 className={styles["linkColHeader"]}>روابط سريعة</h2>
             <div className={styles["linkList"]}>
               {quickLinks.map(([label, href]) =>
-                href === "/#trending" && categories !== undefined ? (
+                href === "/#trending" && !trendingAvailable ? (
                   <span
                     key={href}
                     className={styles["footerLink"]}

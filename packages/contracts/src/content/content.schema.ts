@@ -1,5 +1,7 @@
 import { z } from "zod";
 
+import { TRENDING_WORK_LIMIT } from "./trending.schema.ts";
+
 import {
   commonHttpErrorCodeSchema,
   paginationMetaSchema,
@@ -171,21 +173,16 @@ const addFeaturedPairIssues = (
   }>,
   context: z.RefinementCtx,
 ): void => {
-  const hasHome = value.featuredHome !== undefined;
-  const hasOrder = value.featuredOrder !== undefined;
-  if (hasHome !== hasOrder) {
+  if (value.featuredOrder === undefined) return;
+  if (value.featuredHome === undefined) {
     context.addIssue({
       code: "custom",
-      message: "featuredHome and featuredOrder must be submitted together",
-      path: [hasHome ? "featuredOrder" : "featuredHome"],
+      message: "featuredOrder requires featuredHome",
+      path: ["featuredHome"],
     });
     return;
   }
-  if (
-    hasHome &&
-    hasOrder &&
-    value.featuredHome !== (value.featuredOrder !== null)
-  ) {
+  if (value.featuredHome !== (value.featuredOrder !== null)) {
     context.addIssue({
       code: "custom",
       message: "featured order must match the featured preference",
@@ -871,10 +868,12 @@ export const catalogChapterSchema = z.strictObject({
   publishedAt: z.iso.datetime({ offset: true }),
 });
 
+export const CATALOG_HOME_SUGGESTION_LIMIT = 5;
+
 const catalogSuggestionSchema = z
   .strictObject({
     category: catalogCategorySchema,
-    works: z.array(catalogWorkSchema).min(1).max(6),
+    works: z.array(catalogWorkSchema).min(1).max(CATALOG_HOME_SUGGESTION_LIMIT),
   })
   .refine(
     (tab) =>
@@ -885,36 +884,88 @@ const catalogSuggestionSchema = z
     { message: "Suggestion Works must be distinct members of their category." },
   );
 
+export const CATALOG_FEATURED_PAGE_SIZE = 5;
+export const CATALOG_HOME_RELEASE_LIMIT = 12;
+export const CATALOG_HOME_RELEASE_CHAPTER_LIMIT = 2;
+
+export const catalogFeaturedQuerySchema = z.strictObject({
+  after: z
+    .string()
+    .regex(/^[1-9][0-9]{0,9}$/u)
+    .refine((value) => positiveIntegerSchema.safeParse(Number(value)).success),
+});
+
+const catalogFeaturedWorkSchema = catalogWorkSchema
+  .safeExtend({
+    synopsis: editorialText(20, 5000).nullable(),
+    backgroundPath: z.string().max(200).nullable(),
+    firstChapterNumber: positiveIntegerSchema.nullable(),
+  })
+  .refine(
+    (work) =>
+      work.backgroundPath === null ||
+      work.backgroundPath === `/api/v1/content/works/${work.slug}/background`,
+    {
+      path: ["backgroundPath"],
+      message: "must identify this work's public background",
+    },
+  );
+
+const catalogFeaturedItemsSchema = z
+  .array(catalogFeaturedWorkSchema)
+  .max(CATALOG_FEATURED_PAGE_SIZE)
+  .refine(
+    (items) => new Set(items.map((work) => work.slug)).size === items.length,
+    { message: "Featured Work slugs must be distinct." },
+  );
+
+export const catalogFeaturedPageDataSchema = z.strictObject({
+  items: catalogFeaturedItemsSchema,
+  nextAfter: positiveIntegerSchema.nullable(),
+});
+
+const catalogHomeReleaseSchema = z
+  .strictObject({
+    work: catalogWorkSchema,
+    chapters: z
+      .array(catalogChapterSchema)
+      .min(1)
+      .max(CATALOG_HOME_RELEASE_CHAPTER_LIMIT),
+  })
+  .refine(
+    ({ chapters }) =>
+      new Set(chapters.map(({ number }) => number)).size === chapters.length,
+    { path: ["chapters"], message: "Released Chapters must be distinct." },
+  );
+
 export const catalogHomeDataSchema = z
   .strictObject({
-    featured: z.array(catalogWorkSchema).max(5),
+    featured: catalogFeaturedItemsSchema,
+    featuredNextAfter: positiveIntegerSchema.nullable(),
     categoryShortcuts: z.array(catalogCategorySchema).max(12),
+    trending: z.array(catalogWorkSchema).max(TRENDING_WORK_LIMIT),
     latestReleases: z
-      .array(
-        z.strictObject({
-          work: catalogWorkSchema,
-          chapter: catalogChapterSchema,
-        }),
-      )
-      .max(12),
+      .array(catalogHomeReleaseSchema)
+      .max(CATALOG_HOME_RELEASE_LIMIT),
     suggestions: z.array(catalogSuggestionSchema).max(3),
   })
   .refine(
     (home) =>
-      new Set(home.featured.map((work) => work.slug)).size ===
-        home.featured.length &&
       new Set(home.categoryShortcuts.map((category) => category.slug)).size ===
         home.categoryShortcuts.length &&
+      new Set(home.trending.map((work) => work.slug)).size ===
+        home.trending.length &&
       new Set(home.suggestions.map((tab) => tab.category.slug)).size ===
         home.suggestions.length &&
-      new Set(
-        home.latestReleases.map(
-          (release) => `${release.work.slug}:${String(release.chapter.number)}`,
-        ),
-      ).size === home.latestReleases.length,
+      new Set(home.latestReleases.map(({ work }) => work.slug)).size ===
+        home.latestReleases.length,
     { message: "Home sections must have distinct item identities." },
   );
 export type CatalogChapter = z.output<typeof catalogChapterSchema>;
+export type CatalogFeaturedWork = z.output<typeof catalogFeaturedWorkSchema>;
+export type CatalogFeaturedPageData = z.output<
+  typeof catalogFeaturedPageDataSchema
+>;
 export type CatalogHomeData = z.output<typeof catalogHomeDataSchema>;
 
 export const catalogWorkDetailSchema = catalogWorkSchema
@@ -993,6 +1044,9 @@ export type CatalogWorkDetail = z.output<typeof catalogWorkDetailSchema>;
 export type CatalogDetailData = z.output<typeof catalogDetailDataSchema>;
 
 export const catalogNoQuerySchema = z.strictObject({});
+export const catalogCoverQuerySchema = z.strictObject({
+  size: z.literal("card").optional(),
+});
 export const catalogSitemapDataSchema = z
   .strictObject({ items: z.array(z.strictObject({ slug: contentSlugSchema })) })
   .refine(

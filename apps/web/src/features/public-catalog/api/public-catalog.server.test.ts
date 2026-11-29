@@ -76,6 +76,8 @@ describe("request-isolated public server boundary", () => {
             data: request.url.includes("/home")
               ? {
                   featured: [],
+                  featuredNextAfter: null,
+                  trending: [],
                   categoryShortcuts: [],
                   latestReleases: [],
                   suggestions: [],
@@ -91,6 +93,8 @@ describe("request-isolated public server boundary", () => {
     });
     expect(await publicCatalogServer.getHome()).toEqual({
       featured: [],
+      featuredNextAfter: null,
+      trending: [],
       categoryShortcuts: [],
       latestReleases: [],
       suggestions: [],

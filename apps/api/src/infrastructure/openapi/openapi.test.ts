@@ -115,6 +115,7 @@ const expectedPaths = [
   "/content/works/{workSlug}/background",
   "/content/catalog/sitemap-works",
   "/content/catalog/home",
+  "/content/catalog/home/featured",
   "/content/catalog/works",
   "/content/catalog/categories",
   "/content/works/{workSlug}/cover",
@@ -350,7 +351,13 @@ describe("OpenAPI document", () => {
     const home = document.components?.schemas?.["CatalogHomeData"];
     expect(home).toHaveProperty("properties.featured");
     expect(home).toHaveProperty("properties.suggestions");
-    expect(home).not.toHaveProperty("properties.trending");
+    expect(home).toHaveProperty("properties.trending");
+    const continuation =
+      document.paths?.["/content/catalog/home/featured"]?.get;
+    expect(continuation?.security).toBeUndefined();
+    expect(continuation?.parameters).toEqual([
+      expect.objectContaining({ name: "after", in: "query", required: true }),
+    ]);
   });
   it("documents public catalog and cover authority, shapes, failures and binary headers", () => {
     const document = buildOpenApiDocument();
@@ -508,7 +515,7 @@ describe("OpenAPI document", () => {
       ([path]) =>
         path.startsWith("/content/") && !path.startsWith("/content/admin/"),
     );
-    expect(paths).toHaveLength(12);
+    expect(paths).toHaveLength(13);
     for (const [, item] of paths) {
       expect(item.head?.parameters).toEqual(item.get?.parameters);
       expect(item.head?.security).toEqual(item.get?.security);

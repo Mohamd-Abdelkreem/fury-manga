@@ -69,6 +69,8 @@ export type PublicationCommandBodyDto = PublicationCommandBody;
 
 export {
   catalogWorkListQuerySchema,
+  catalogFeaturedQuerySchema,
+  catalogCoverQuerySchema,
   catalogCategoryListQuerySchema,
 } from "@fury/contracts";
 export type {

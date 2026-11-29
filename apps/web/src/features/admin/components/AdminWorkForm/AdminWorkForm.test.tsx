@@ -274,6 +274,46 @@ afterEach(() => {
 });
 
 describe("publication controls", () => {
+  it("clears a saved banner selection in the same editor after publishing", async () => {
+    const selected = { ...work, featuredHome: true, featuredOrder: 8 };
+    const published: AdminWork = {
+      ...selected,
+      publicationStatus: "published",
+      publishedAt: selected.updatedAt,
+      version: selected.version + 1,
+    };
+    mocks.update.mockResolvedValueOnce(published).mockResolvedValueOnce({
+      ...published,
+      featuredHome: false,
+      featuredOrder: null,
+      version: published.version + 1,
+    });
+    renderForm("edit", selected);
+    fireEvent.click(screen.getByRole("button", { name: "حفظ ونشر" }));
+    await screen.findByText("حُفظت التعديلات ونُشر العمل.");
+
+    const banner = screen.getByRole("checkbox", {
+      name: /إضافة إلى العرض المميز/u,
+    });
+    expect(banner).toBeChecked();
+    fireEvent.click(banner);
+    expect(banner).not.toBeChecked();
+    expect(
+      screen.queryByLabelText("موضع العرض المميز"),
+    ).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "حفظ التعديلات" }));
+    await screen.findByText("حُفظت التعديلات على العمل.");
+    expect(mocks.update).toHaveBeenCalledTimes(2);
+    expect(mocks.update.mock.calls[1]?.[0]).toMatchObject({
+      body: {
+        expectedVersion: published.version,
+        featuredHome: false,
+        featuredOrder: null,
+      },
+    });
+    expect(banner).not.toBeChecked();
+  });
+
   it("checks an unknown edit acknowledgement before allowing another save", async () => {
     mocks.update.mockRejectedValueOnce(
       new SafeAdminContentError("NETWORK_ERROR", 0, ""),

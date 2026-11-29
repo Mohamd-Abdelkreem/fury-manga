@@ -165,4 +165,64 @@ describe("public image identity and Blob lifetime", () => {
     );
     expect(fetch).toHaveBeenCalledTimes(1);
   });
+
+  it("shares an in-flight and a completed Home rendition while a card still observes it", async () => {
+    imageBoundary();
+    const firstResponse = Promise.withResolvers<Response>();
+    const request = vi
+      .fn()
+      .mockReturnValueOnce(firstResponse.promise)
+      .mockImplementation(() => Promise.resolve(imageResponse()));
+    vi.stubGlobal("fetch", request);
+    const client = new QueryClient();
+    clients.push(client);
+    const pair = (extra: string) => (
+      <>
+        <PublicWorkImage
+          slug="shared"
+          kind="cover-card"
+          alt="Trending"
+          loading="eager"
+        />
+        <PublicWorkImage
+          key={extra}
+          slug="shared"
+          kind="cover-card"
+          alt={extra}
+          loading="eager"
+        />
+      </>
+    );
+    const wrapper = queryWrapper(client);
+    const view = render(pair("Latest releases"), { wrapper });
+    await waitFor(() => {
+      expect(request).toHaveBeenCalledTimes(1);
+    });
+    firstResponse.resolve(imageResponse());
+    await waitFor(() =>
+      expect(
+        screen.getByRole("img", { name: "Latest releases" }),
+      ).toHaveAttribute("src"),
+    );
+    view.rerender(pair("Suggestions"));
+    await waitFor(() =>
+      expect(screen.getByRole("img", { name: "Suggestions" })).toHaveAttribute(
+        "src",
+      ),
+    );
+    expect(request).toHaveBeenCalledTimes(1);
+    view.unmount();
+    await waitFor(() => {
+      expect(
+        client.getQueryData(publicCatalogKeys.image("shared", "cover-card")),
+      ).toBeUndefined();
+    });
+    render(pair("New visit"), { wrapper });
+    await waitFor(() =>
+      expect(screen.getByRole("img", { name: "New visit" })).toHaveAttribute(
+        "src",
+      ),
+    );
+    expect(request).toHaveBeenCalledTimes(2);
+  });
 });

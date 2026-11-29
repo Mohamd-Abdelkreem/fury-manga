@@ -1,4 +1,5 @@
 import type { MediaClass } from "@fury/contracts";
+import sharp from "sharp";
 
 import { resizeAppearance } from "./appearance-rendition.js";
 import { ANIMATED_IMAGE_LIMITS } from "./image-container.js";
@@ -22,6 +23,21 @@ export class ImageProcessor {
 
   async resizeAppearance(source: Buffer, width: number): Promise<Buffer> {
     return this.withCapacity(() => resizeAppearance(source, width));
+  }
+
+  async resizeCatalogCover(source: Buffer): Promise<Buffer | null> {
+    const width = 640;
+    return this.withCapacity(async () => {
+      const cover = sharp(source, { failOn: "error" });
+      const metadata = await cover.metadata();
+      if ((metadata.pages ?? 1) > 1 || metadata.width <= width) return null;
+      const rendition = await cover
+        .rotate()
+        .resize({ width, withoutEnlargement: true })
+        .webp({ quality: 82 })
+        .toBuffer();
+      return rendition.length < source.length ? rendition : null;
+    });
   }
 
   private async withCapacity<T>(process: () => Promise<T>): Promise<T> {

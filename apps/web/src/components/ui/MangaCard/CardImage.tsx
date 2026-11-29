@@ -15,6 +15,7 @@ interface CardImageProps {
   badgeIcon?: "palette" | "book" | undefined;
   rating?: number | undefined;
   publicSlug?: string | undefined;
+  cardRendition?: boolean;
 }
 
 function renderFlagImage(flag: string): React.ReactNode {
@@ -74,6 +75,7 @@ export function CardImage({
   badgeIcon = "palette",
   rating,
   publicSlug,
+  cardRendition = false,
 }: CardImageProps) {
   const publicCatalog = publicSlug !== undefined;
   const showAccentBadge = publicCatalog ? badge : isNew || badge || !isHot;
@@ -84,6 +86,7 @@ export function CardImage({
       {publicSlug !== undefined ? (
         <PublicWorkImage
           slug={publicSlug}
+          kind={cardRendition ? "cover-card" : "cover"}
           alt={title}
           className={styles["coverImage"]}
           retryable={false}

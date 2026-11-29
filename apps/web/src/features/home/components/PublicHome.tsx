@@ -1,16 +1,20 @@
 "use client";
+
 import type { CatalogHomeData } from "@fury/contracts";
+import { TrendingUp } from "lucide-react";
 import { Navbar } from "./Navbar/Navbar";
 import { HeroSection } from "./HeroSection/HeroSection";
+import { CategoryShortcuts } from "./CategoryShortcuts";
+import { HomeCoverRow } from "./HomeCoverRow";
 import { DiscordBanner } from "./DiscordBanner/DiscordBanner";
 import { LatestReleases } from "./LatestReleases/LatestReleases";
 import { SuggestionsSection } from "./SuggestionsSection/SuggestionsSection";
 import { Footer } from "./Footer/Footer";
-import { AdvertisementSlot } from "@/features/advertising/components/AdvertisementSlot/AdvertisementSlot";
 import { PublicCatalogState } from "@/features/public-catalog/components/PublicCatalogState";
 import { usePublicCatalogHome } from "@/features/public-catalog/hooks/public-catalog.hooks";
 import { usePublicRetryFocus } from "@/features/public-catalog/hooks/use-public-retry-focus";
 import styles from "@/app/page.module.css";
+import sections from "./HomeSections.module.css";
 
 export function PublicHome({
   seed,
@@ -21,68 +25,60 @@ export function PublicHome({
   initialUnavailable?: boolean;
   communityUrl?: string | undefined;
 }>) {
-  const result = usePublicCatalogHome(seed === undefined ? {} : { seed });
-  const data = result.data;
-  const { target, requestFocus } = usePublicRetryFocus("home", result);
-  const empty =
-    data !== undefined &&
-    data.featured.length +
-      data.latestReleases.length +
-      data.suggestions.length ===
-      0;
+  const home = usePublicCatalogHome(seed === undefined ? {} : { seed });
+  const data = home.isError ? undefined : home.data;
+  const { target, requestFocus } = usePublicRetryFocus("home", home);
   return (
     <div className={styles["pageWrapper"]} dir="rtl">
-      <div style={{ position: "relative", zIndex: 10 }}>
-        <Navbar />
-        {!result.isError && data !== undefined ? (
-          <HeroSection
-            featured={data.featured}
-            categories={data.categoryShortcuts}
-          />
-        ) : null}
-        <div className={styles["contentContainer"]}>
-          <DiscordBanner communityUrl={communityUrl} />
-          <div className={styles["layoutGrid"]}>
-            <main
-              data-public-catalog-focus=""
-              ref={target}
-              tabIndex={-1}
-              className={styles["mainCol"]}
-              id="latest-releases"
-            >
-              {result.isError || (data === undefined && initialUnavailable) ? (
-                <PublicCatalogState
-                  kind="unavailable"
-                  retrying={result.isFetching}
-                  onRetry={() => {
-                    requestFocus();
-                    void result.refetch();
-                  }}
-                />
-              ) : data === undefined ? (
-                <PublicCatalogState kind="loading" />
-              ) : (
-                <>
-                  {result.isFetching ? (
-                    <p role="status">جارٍ تحديث المحتوى…</p>
-                  ) : null}
-                  {empty ? <PublicCatalogState kind="empty" /> : null}
-                  <LatestReleases releases={data.latestReleases} />
-                </>
-              )}
-            </main>
-            <aside className={styles["adCol"]}>
-              <AdvertisementSlot placement="home-banner" />
-            </aside>
+      <Navbar />
+      <main data-public-catalog-focus="" ref={target} tabIndex={-1}>
+        {data === undefined ? (
+          <div className={styles["contentContainer"]}>
+            {home.isError || initialUnavailable ? (
+              <PublicCatalogState
+                kind="unavailable"
+                retrying={home.isFetching}
+                onRetry={() => {
+                  requestFocus();
+                  void home.refetch();
+                }}
+              />
+            ) : (
+              <PublicCatalogState kind="loading" />
+            )}
+            <DiscordBanner communityUrl={communityUrl} />
           </div>
-        </div>
-        {!result.isError && data !== undefined ? (
-          <div style={{ background: "var(--background)" }}>
-            <SuggestionsSection suggestions={data.suggestions} />
-          </div>
-        ) : null}
-        <Footer categories={data?.categoryShortcuts ?? []} />
-      </div>
+        ) : (
+          <>
+            <HeroSection
+              featured={data.featured}
+              nextAfter={data.featuredNextAfter}
+              homeSnapshot={data}
+            />
+            <CategoryShortcuts categories={data.categoryShortcuts} />
+            <div className={styles["contentContainer"]}>
+              <section id="trending" aria-labelledby="home-trending-title">
+                <HomeCoverRow
+                  works={data.trending}
+                  emptyMessage="لا توجد أعمال رائجة خلال آخر سبعة أيام."
+                >
+                  <h2 id="home-trending-title" className={sections["heading"]}>
+                    <TrendingUp size={16} aria-hidden />
+                    الأعمال الرائجة
+                  </h2>
+                </HomeCoverRow>
+              </section>
+              <DiscordBanner communityUrl={communityUrl} />
+              <LatestReleases releases={data.latestReleases} />
+              <SuggestionsSection suggestions={data.suggestions} />
+            </div>
+          </>
+        )}
+      </main>
+      <Footer
+        categories={data?.categoryShortcuts ?? []}
+        trendingAvailable={data !== undefined}
+      />
     </div>
   );
 }

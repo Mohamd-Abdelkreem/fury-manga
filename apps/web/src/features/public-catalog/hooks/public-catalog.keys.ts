@@ -6,6 +6,8 @@ import {
   type CatalogCategoryListQueryInput,
 } from "@fury/contracts";
 
+import type { PublicCatalogImageKind } from "../model/public-catalog.types";
+
 const canonicalSlug = (workSlug: string): string =>
   workSlugParamsSchema.parse({ workSlug }).workSlug;
 const workKey = (workSlug: string) =>
@@ -22,10 +24,11 @@ export const publicCatalogKeys = {
     ] as const,
   chapter: (slug: string, number: number) =>
     [...workKey(slug), "chapter", number] as const,
-  image: (slug: string, kind: "cover" | "background") =>
+  image: (slug: string, kind: PublicCatalogImageKind) =>
     [...workKey(slug), "image", kind] as const,
   root: ["public-catalog"] as const,
   home: ["public-catalog", "home"] as const,
+  featured: ["public-catalog", "featured"] as const,
   works: (query: CatalogWorkListQueryInput) =>
     [
       "public-catalog",

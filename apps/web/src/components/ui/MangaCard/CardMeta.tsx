@@ -3,7 +3,15 @@
 import React from "react";
 import Link from "next/link";
 import { Star } from "lucide-react";
+import type { CatalogChapter } from "@fury/contracts";
+import { readerChapterPath } from "@/features/reader/model/reader.keys";
+import { cn } from "@/lib/utils";
 import styles from "./MangaCard.module.css";
+
+export type WorkLinkPrefetch = Pick<
+  React.ComponentProps<typeof Link>,
+  "prefetch" | "onMouseEnter" | "onFocus"
+>;
 
 interface CardMetaProps {
   id: number | string;
@@ -12,6 +20,8 @@ interface CardMetaProps {
   rating?: number | undefined;
   publicCatalog?: boolean;
   isSmall: boolean;
+  publishedChapters?: readonly CatalogChapter[];
+  workLink?: WorkLinkPrefetch;
 }
 
 export function CardMeta({
@@ -21,6 +31,8 @@ export function CardMeta({
   rating,
   isSmall,
   publicCatalog = false,
+  publishedChapters,
+  workLink,
 }: CardMetaProps) {
   const displayRating =
     rating === undefined
@@ -39,10 +51,17 @@ export function CardMeta({
 
   return (
     <div className={styles["meta"]}>
-      <Link href={`/story/${id}`} className={styles["metaTitleLink"]}>
+      <Link
+        href={`/story/${id}`}
+        className={styles["metaTitleLink"]}
+        {...workLink}
+      >
         <h3
           dir="auto"
-          className={styles["metaTitle"]}
+          className={cn(
+            styles["metaTitle"],
+            publishedChapters !== undefined && styles["wrappingTitle"],
+          )}
           style={{
             fontSize: isSmall ? "0.92rem" : "1.02rem",
           }}
@@ -52,38 +71,52 @@ export function CardMeta({
         </h3>
       </Link>
 
-      <div className={styles["metaInfoRow"]}>
-        <div className={styles["chapterList"]}>
-          {chapters.length > 0 ? (
-            chapters.map((chNum) => (
-              <Link
-                key={chNum}
-                href={`/story/${id}/chapter/${chNum}`}
-                className={styles["metaChapter"]}
-              >
-                {`فصل ${chNum}`}
-              </Link>
-            ))
-          ) : (
-            <span className={styles["metaChapter"]}>{chapter}</span>
-          )}
-        </div>
-
-        {displayRating !== undefined ? (
-          <div className={styles["metaRating"]}>
-            <Star
-              className={styles["starIcon"]}
-              style={{
-                width: isSmall ? 12 : 14,
-                height: isSmall ? 12 : 14,
-                fill: "var(--accent)",
-                color: "var(--accent)",
-              }}
-            />
-            <span className={styles["ratingValue"]}>{displayRating}</span>
+      {publishedChapters === undefined || publishedChapters.length > 0 ? (
+        <div className={styles["metaInfoRow"]}>
+          <div className={styles["chapterList"]}>
+            {publishedChapters !== undefined ? (
+              publishedChapters.map(({ number, title: chapterTitle }) => (
+                <Link
+                  key={number}
+                  href={readerChapterPath(String(id), number)}
+                  className={styles["metaChapter"]}
+                  prefetch={false}
+                  aria-label={`فصل ${String(number)} — ${chapterTitle}`}
+                >
+                  فصل {number}
+                </Link>
+              ))
+            ) : chapters.length > 0 ? (
+              chapters.map((chNum) => (
+                <Link
+                  key={chNum}
+                  href={`/story/${id}/chapter/${chNum}`}
+                  className={styles["metaChapter"]}
+                >
+                  {`فصل ${chNum}`}
+                </Link>
+              ))
+            ) : (
+              <span className={styles["metaChapter"]}>{chapter}</span>
+            )}
           </div>
-        ) : null}
-      </div>
+
+          {displayRating !== undefined ? (
+            <div className={styles["metaRating"]}>
+              <Star
+                className={styles["starIcon"]}
+                style={{
+                  width: isSmall ? 12 : 14,
+                  height: isSmall ? 12 : 14,
+                  fill: "var(--accent)",
+                  color: "var(--accent)",
+                }}
+              />
+              <span className={styles["ratingValue"]}>{displayRating}</span>
+            </div>
+          ) : null}
+        </div>
+      ) : null}
     </div>
   );
 }

@@ -6,6 +6,9 @@ import {
   catalogDetailDataSchema,
   catalogWorkDetailSchema,
   catalogHomeDataSchema,
+  catalogFeaturedPageDataSchema,
+  catalogFeaturedQuerySchema,
+  catalogCoverQuerySchema,
   catalogWorkSchema,
   catalogCategorySchema,
   catalogWorkListQuerySchema,
@@ -829,10 +832,26 @@ export const buildOpenApiDocument = () => {
         get: {
           summary: "Read the current public home aggregate",
           description:
-            "One snapshot of bounded saved featured order, enabled shortcuts, latest eligible Chapters and the first three populated categories. No query or engagement claim. All responses use no-store.",
+            "One snapshot of saved featured order, enabled shortcuts, seven-day ranked Works, latest eligible Chapters grouped by Work, and populated suggestion categories. All responses use no-store.",
           requestParams: { query: emptyObjectSchema },
           responses: {
             "200": publicSuccessResponse("Public home", catalogHomeDataSchema),
+            ...publicContentErrors,
+          },
+        },
+      },
+      "/content/catalog/home/featured": {
+        get: {
+          summary:
+            "Continue through eligible featured Works in editorial order",
+          description:
+            "Pass the preceding featured cursor as after. Each page reads current publication eligibility. All responses use no-store.",
+          requestParams: { query: catalogFeaturedQuerySchema },
+          responses: {
+            "200": publicSuccessResponse(
+              "Featured Works",
+              catalogFeaturedPageDataSchema,
+            ),
             ...publicContentErrors,
           },
         },
@@ -923,10 +942,10 @@ export const buildOpenApiDocument = () => {
         get: {
           summary: "Read the currently eligible Work cover",
           description:
-            "Anonymous Work-scoped approved bytes. No query is accepted. Hidden and unknown Works share NOT_FOUND. All responses use Cache-Control: no-store.",
+            "Anonymous Work-scoped approved bytes. Optional size=card returns a bounded static rendition when available and saves bytes. Animated covers retain approved originals. Hidden and unknown Works share NOT_FOUND. All responses use Cache-Control: no-store.",
           requestParams: {
             path: workSlugParamsSchema,
-            query: emptyObjectSchema,
+            query: catalogCoverQuerySchema,
           },
           responses: publicWorkImageResponses,
         },

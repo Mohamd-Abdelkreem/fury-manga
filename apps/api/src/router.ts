@@ -124,7 +124,12 @@ export const createApiRouter = (
     createIdentifier: randomUUID,
   };
   const publicContentController = new PublicContentController(
-    new PublicContentService(database, mediaStorage, currentTime),
+    new PublicContentService(
+      database,
+      mediaStorage,
+      currentTime,
+      imageProcessor,
+    ),
   );
   const contentManagementController = new ContentManagementController(
     new CategoryManagementService(database),

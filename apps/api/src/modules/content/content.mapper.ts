@@ -1,5 +1,6 @@
 import type {
   CatalogWorkDetail,
+  CatalogFeaturedWork,
   CatalogChapter,
   CatalogCategory,
   CatalogWork,
@@ -135,6 +136,48 @@ export const CATALOG_WORK_SELECT = {
   },
 } as const satisfies Prisma.WorkSelect;
 
+const CATALOG_BACKGROUND_SELECT = {
+  where: {
+    retiredAt: null,
+    slot: MediaReferenceSlot.WORK_BACKGROUND,
+    asset: {
+      mediaClass: MediaClass.WORK_BACKGROUND,
+      scope: MediaScope.ADMIN,
+      status: MediaAssetStatus.AVAILABLE,
+    },
+  },
+  select: { slot: true },
+  take: 1,
+} as const satisfies Prisma.Work$mediaReferencesArgs;
+
+export const CATALOG_FEATURED_WORK_SELECT = {
+  id: true,
+  ...CATALOG_WORK_SELECT,
+  synopsis: true,
+  mediaReferences: CATALOG_BACKGROUND_SELECT,
+} as const satisfies Prisma.WorkSelect;
+
+export type CatalogFeaturedWorkRecord = Prisma.WorkGetPayload<{
+  select: typeof CATALOG_FEATURED_WORK_SELECT;
+}>;
+
+export const mapCatalogFeaturedWork = (
+  work: CatalogFeaturedWorkRecord,
+  firstChapterNumber: number | null,
+): CatalogFeaturedWork => ({
+  ...mapCatalogWork(work),
+  synopsis: work.synopsis,
+  backgroundPath: catalogBackgroundPath(work),
+  firstChapterNumber,
+});
+
+const catalogBackgroundPath = (
+  work: CatalogFeaturedWorkRecord,
+): string | null =>
+  work.mediaReferences.length === 0
+    ? null
+    : `/api/v1/content/works/${work.slug}/background`;
+
 export const CATALOG_WORK_DETAIL_SELECT = {
   id: true,
   ...CATALOG_WORK_SELECT,
@@ -145,19 +188,7 @@ export const CATALOG_WORK_DETAIL_SELECT = {
     select: { normalizedTag: true },
     orderBy: [{ position: "asc" }, { normalizedTag: "asc" }],
   },
-  mediaReferences: {
-    where: {
-      retiredAt: null,
-      slot: MediaReferenceSlot.WORK_BACKGROUND,
-      asset: {
-        mediaClass: MediaClass.WORK_BACKGROUND,
-        scope: MediaScope.ADMIN,
-        status: MediaAssetStatus.AVAILABLE,
-      },
-    },
-    select: { slot: true },
-    take: 1,
-  },
+  mediaReferences: CATALOG_BACKGROUND_SELECT,
 } as const satisfies Prisma.WorkSelect;
 export type CatalogWorkDetailRecord = Prisma.WorkGetPayload<{
   select: typeof CATALOG_WORK_DETAIL_SELECT;
@@ -174,10 +205,7 @@ export const mapCatalogWorkDetail = (
     author: work.author,
     artist: work.artist,
     tags: work.tags.map((tag) => tag.normalizedTag),
-    backgroundPath:
-      work.mediaReferences.length === 0
-        ? null
-        : `/api/v1/content/works/${work.slug}/background`,
+    backgroundPath: catalogBackgroundPath(work),
   };
 };
 

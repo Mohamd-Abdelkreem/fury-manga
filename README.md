@@ -46,6 +46,13 @@ action in the existing admin user-detail notes panel and a required reason
 input in the existing user list and detail suspension confirmation. Reuse
 the existing Arabic RTL design, keyboard behavior and feedback surfaces.
 
+The Phase 3 Home exception in Constitution VI (owner decision 2026-11-29)
+applies only to `P3-001` through `P3-011` in `REMAINING-PLAN.md`. Follow the
+approved RTL Home reference at `/` and make the minimum existing Work-form
+change for banner selection. Preserve shared navigation, footer, dashboards and
+other public pages. Complete backend admission before frontend integration.
+Advertising remains in Phase 8.
+
 A Next.js 16, Express 5, PostgreSQL, and Prisma 7 foundation with a complete
 email/password account lifecycle, P01 content records, private P02 media, and
 P03 saved category and work administration, and the P04 admin Chapter authoring

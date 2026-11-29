@@ -1205,7 +1205,7 @@ describe("PublicContentService with PostgreSQL", () => {
     expect(home.suggestions[0]?.works.map((work) => work.slug)).toEqual(
       actionWorks
         .toSorted((a, b) => a.id.localeCompare(b.id))
-        .slice(0, 6)
+        .slice(0, 5)
         .map((work) => work.slug),
     );
     expect(home.suggestions[1]?.works.map((work) => work.slug)).toEqual([
@@ -1214,7 +1214,7 @@ describe("PublicContentService with PostgreSQL", () => {
     expect(home.latestReleases).toMatchObject([
       {
         work: { slug: shared.slug },
-        chapter: { number: 1, title: "Latest saved chapter" },
+        chapters: [{ number: 1, title: "Latest saved chapter" }],
       },
     ]);
     expect(await database.publicationEvent.count()).toBe(before.publications);
@@ -1245,9 +1245,81 @@ describe("PublicContentService with PostgreSQL", () => {
     ).toContain(shared.slug);
   });
 
+  it("reaches all seven banners in editor order and rechecks unpublished and deselected Works", async () => {
+    const selected = [];
+    for (let position = 1; position <= 7; position++) {
+      const work = await createCatalogWork(
+        `Featured ${String(position)}`,
+        "novel",
+      );
+      selected.push(
+        await works.updateWork(work.id, {
+          expectedVersion: work.version,
+          featuredHome: true,
+          featuredOrder: position * 10,
+        }),
+      );
+    }
+    await works.createWork({
+      title: "Selected but unpublished",
+      slug: "selected-draft",
+      type: "novel",
+      storyStatus: "ongoing",
+      featuredHome: true,
+      featuredOrder: 1,
+    });
+    const [first, second, , , , sixth, seventh] = selected;
+    if (!first || !second || !sixth || !seventh)
+      throw new Error("Incomplete banner fixtures.");
+    await works.updateWork(first.id, {
+      expectedVersion: first.version,
+      featuredHome: true,
+      featuredOrder: 5,
+    });
+    const reordered = await works.updateWork(second.id, {
+      expectedVersion: second.version,
+      featuredHome: true,
+      featuredOrder: 3,
+    });
+    const home = await publicContent.getCatalogHome();
+    expect(home.featured.map(({ slug }) => slug)).toEqual([
+      second.slug,
+      first.slug,
+      ...selected.slice(2, 5).map(({ slug }) => slug),
+    ]);
+    expect(home.featuredNextAfter).toBe(50);
+    const continuation = await publicContent.getCatalogFeaturedPage(50);
+    expect(continuation.items.map(({ slug }) => slug)).toEqual([
+      sixth.slug,
+      seventh.slug,
+    ]);
+    expect(continuation.nextAfter).toBeNull();
+
+    await works.updateWork(reordered.id, {
+      expectedVersion: reordered.version,
+      featuredHome: false,
+    });
+    await publications.publishWork(seventh.id, {
+      expectedVersion: seventh.version,
+      targetState: "draft",
+    });
+    const fresh = await publicContent.getCatalogHome();
+    expect(fresh.featured.map(({ slug }) => slug)).toEqual(
+      [first, ...selected.slice(2, 6)].map(({ slug }) => slug),
+    );
+    expect(fresh.featuredNextAfter).toBeNull();
+    expect(
+      (await publicContent.getCatalogFeaturedPage(50)).items.map(
+        ({ slug }) => slug,
+      ),
+    ).toEqual([sixth.slug]);
+  });
+
   it("returns genuinely empty home sections and excludes withdrawn work and chapter releases", async () => {
     expect(await publicContent.getCatalogHome()).toEqual({
       featured: [],
+      featuredNextAfter: null,
+      trending: [],
       categoryShortcuts: [],
       latestReleases: [],
       suggestions: [],
@@ -1309,9 +1381,12 @@ describe("PublicContentService with PostgreSQL", () => {
     }
     expect(
       (await publicContent.getCatalogHome()).latestReleases.map(
-        (release) => release.chapter.number,
+        ({ work: releaseWork, chapters: released }) => ({
+          slug: releaseWork.slug,
+          numbers: released.map(({ number }) => number),
+        }),
       ),
-    ).toEqual([13, 12, 11, 10, 9, 8, 7, 6, 5, 4, 3, 2]);
+    ).toEqual([{ slug: work.slug, numbers: [13, 12] }]);
   });
 
   it("keeps composite home selections in one snapshot during Work withdrawal", async () => {

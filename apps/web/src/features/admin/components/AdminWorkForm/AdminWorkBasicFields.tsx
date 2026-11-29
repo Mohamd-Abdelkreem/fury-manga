@@ -311,14 +311,25 @@ export function AdminWorkBasicFields({ isEdit, retainedCategories }: Props) {
         <legend className={styles["fieldsetLegend"]}>تفضيل العرض المميز</legend>
         <div className={styles["fieldsetBody"]}>
           <label className={styles["featuredToggle"]}>
-            <input type="checkbox" {...register("featuredHome")} />
-            <span>إضافة إلى العرض المميز (تفضيل غير منشور)</span>
+            <input
+              type="checkbox"
+              {...register("featuredHome")}
+              checked={values.featuredHome}
+              onChange={(event) => {
+                setValue("featuredHome", event.currentTarget.checked, {
+                  shouldDirty: true,
+                  shouldTouch: true,
+                });
+              }}
+            />
+            <span>إضافة إلى العرض المميز في الرئيسية</span>
           </label>
           {values.featuredHome ? (
             <div className={styles["featuredOrderField"]}>
               <TextInput
                 id="work-featured-order"
                 label="موضع العرض المميز"
+                placeholder="تلقائي عند اختيار عمل جديد"
                 inputMode="numeric"
                 {...register("featuredOrderText")}
                 aria-invalid={errors.featuredOrderText ? true : undefined}

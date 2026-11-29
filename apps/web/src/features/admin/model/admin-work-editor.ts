@@ -117,7 +117,11 @@ export const workCommonFieldsFromForm = (values: FormValues) => ({
   categoryIds: values.categoryIds,
   tags: tagsFromForm(values.tagsText),
   featuredHome: values.featuredHome,
-  featuredOrder: values.featuredHome ? Number(values.featuredOrderText) : null,
+  ...(!values.featuredHome
+    ? { featuredOrder: null }
+    : values.featuredOrderText === ""
+      ? {}
+      : { featuredOrder: Number(values.featuredOrderText) }),
 });
 
 export const mediaAssetForSave = (
@@ -160,21 +164,12 @@ export const updateWorkCommand = (
   cover: MediaDraftSelection,
   background: MediaDraftSelection,
 ): UpdateWorkBody => {
-  const common = workCommonFieldsFromForm(values);
   const coverAssetId = mediaAssetForSave(cover);
   const backgroundAssetId = mediaAssetForSave(background);
   return {
     expectedVersion,
-    title: common.title,
+    ...workCommonFieldsFromForm(values),
     storyStatus: values.storyStatus,
-    alternativeTitle: common.alternativeTitle,
-    synopsis: common.synopsis,
-    author: common.author,
-    artist: common.artist,
-    categoryIds: common.categoryIds,
-    tags: common.tags,
-    featuredHome: common.featuredHome,
-    featuredOrder: common.featuredOrder,
     ...(coverAssetId === undefined ? {} : { coverAssetId }),
     ...(backgroundAssetId === undefined ? {} : { backgroundAssetId }),
   };
@@ -219,8 +214,7 @@ export const workMatchesCreateCommand = (
     work.artist === (body.artist ?? null) &&
     work.coverAssetId === (body.coverAssetId ?? null) &&
     work.backgroundAssetId === (body.backgroundAssetId ?? null) &&
-    work.featuredHome === (body.featuredHome ?? false) &&
-    work.featuredOrder === (body.featuredOrder ?? null) &&
+    matchesFeaturedSelection(work, body) &&
     expectedCategoryIds.length === savedCategoryIds.length &&
     expectedCategoryIds.every((id, index) => id === savedCategoryIds[index]) &&
     work.tags.length === (body.tags ?? []).length &&
@@ -242,8 +236,7 @@ export const workMatchesUpdateCommand = (
     work.synopsis === body.synopsis &&
     work.author === body.author &&
     work.artist === body.artist &&
-    work.featuredHome === body.featuredHome &&
-    work.featuredOrder === body.featuredOrder &&
+    (body.featuredHome === undefined || matchesFeaturedSelection(work, body)) &&
     (body.targetState === undefined ||
       work.publicationStatus === body.targetState) &&
     (body.coverAssetId === undefined ||
@@ -256,3 +249,12 @@ export const workMatchesUpdateCommand = (
     work.tags.every((tag, index) => tag === body.tags?.[index])
   );
 };
+
+const matchesFeaturedSelection = (
+  work: AdminWork,
+  body: Pick<CreateWorkBody, "featuredHome" | "featuredOrder">,
+): boolean =>
+  work.featuredHome === (body.featuredHome ?? false) &&
+  (body.featuredHome === true && body.featuredOrder === undefined
+    ? work.featuredOrder !== null
+    : work.featuredOrder === (body.featuredOrder ?? null));

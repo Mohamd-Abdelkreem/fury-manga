@@ -1200,45 +1200,45 @@ Serve the approved home layout with real featured Works, categories, releases, s
 
 ### Backend · home data
 
-- [ ] `P3-001` **Match the revised home brief to current data.** At public-page re-intake, compare the owner’s latest home with PublicHome and getCatalogHome. List each approved section, response field, link destination and empty-state behavior. Capture existing desktop/mobile views before edits.
+- [x] `P3-001` **Match the revised home brief to current data.** At public-page re-intake, compare the owner’s latest home with PublicHome and getCatalogHome. List each approved section, response field, link destination and empty-state behavior. Capture existing desktop/mobile views before edits.
       **Depends on** phase entry. **Verify** Every approved section maps to a known field or one named gap. An undecided new section stays pending for owner input.
 
-- [ ] `P3-002` **Verify featured Works and shortcuts.** Reuse featured positions and the enabled-category query already used by getCatalogHome. Keep server order deterministic and respect current publication predicates.
+- [x] `P3-002` **Verify featured Works and shortcuts.** Reuse featured positions and the enabled-category query already used by getCatalogHome. Keep server order deterministic and respect current publication predicates.
       **Depends on** `P3-001`. **Verify** Reorder two eligible featured Works and disable a category in disposable data. Home returns the new order and excludes that category.
 
-- [ ] `P3-003` **Verify releases and suggestions.** Trace latest releases to actual published Chapters and suggestions to eligible Works in enabled categories. Retain bounded reads. If the accepted screen needs more rows, change the owning bound once and test it.
+- [x] `P3-003` **Verify releases and suggestions.** Trace latest releases to actual published Chapters and suggestions to eligible Works in enabled categories. Retain bounded reads. If the accepted screen needs more rows, change the owning bound once and test it.
       **Depends on** `P3-001`. **Verify** Withdraw a Chapter and disable a populated category. The corresponding release/group disappears without hiding other valid groups.
 
-- [ ] `P3-004` **Expose the shared trending result.** Add the phase 1 seven-day ranking to the public home contract/mapper. Apply the public Work projection without exposing admin counts or viewer identity. Use the same clock window, eligibility and tie rules.
+- [x] `P3-004` **Expose the shared trending result.** Add the phase 1 seven-day ranking to the public home contract/mapper. Apply the public Work projection without exposing admin counts or viewer identity. Use the same clock window, eligibility and tie rules.
       **Depends on** `P3-001`. **Verify** A fixed-clock public response returns the eligible ranked IDs in the same order as admin. Excluded titles and zero-data placeholders stay out.
 
-  - [ ] `P3-004.T1` **Write automated tests.** Create `apps/api/src/modules/content/home-trending.integration.test.ts`. Serve a mixed published/withdrawn ranking and a genuine empty window through the home read. Assert shared order, bounded output and public-only fields.
+  - [x] `P3-004.T1` **Write automated tests.** Create `apps/api/src/modules/content/home-trending.integration.test.ts`. Serve a mixed published/withdrawn ranking and a genuine empty window through the home read. Assert shared order, bounded output and public-only fields.
 
-- [ ] `P3-005` **Verify the community destination.** Trace the existing server-owned COMMUNITY_URL into the home input. Validate the accepted external destination and the current absent-link fallback. Obtain the owner’s final URL when required for launch.
+- [x] `P3-005` **Verify the community destination.** Trace the existing server-owned COMMUNITY_URL into the home input. Validate the accepted external destination and the current absent-link fallback. Obtain the owner’s final URL when required for launch.
       **Depends on** `P3-001`. **Verify** Test configured and absent values. Neither state fabricates membership counts or renders an unusable join action.
 
-- [ ] `P3-006` **Admit the home backend.** Exercise the home response through the credential-free catalog boundary with populated, empty and withdrawn cases. Verify strict schemas, bounded results and no personalized fields.
+- [x] `P3-006` **Admit the home backend.** Exercise the home response through the credential-free catalog boundary with populated, empty and withdrawn cases. Verify strict schemas, bounded results and no personalized fields.
       **Depends on** all preceding backend tasks. **Verify** Record the real API responses and tests for each home section, including an empty trending list. Frontend integration can start.
 
 ### Connect existing frontend · home
 
-- [ ] `P3-007` **Connect the revised hero and shortcuts.** Read the validated server home response for the approved hero and category links. Preserve the selected design, editorial order, canonical slugs and keyboard navigation.
+- [x] `P3-007` **Connect the revised hero and shortcuts.** Read the validated server home response for the approved hero and category links. Preserve the selected design, editorial order, canonical slugs and keyboard navigation.
       **Depends on** `P3-006`. **Verify** The first eligible title uses its actual cover and destination. Category shortcuts lead to the matching filtered list after reload.
 
-- [ ] `P3-008` **Connect releases and suggestions.** Bind approved home sections to the existing response groups. Keep recoverable transport failure separate from empty sections and maintain the current publication-linked destinations.
+- [x] `P3-008` **Connect releases and suggestions.** Bind approved home sections to the existing response groups. Keep recoverable transport failure separate from empty sections and maintain the current publication-linked destinations.
       **Depends on** `P3-006`. **Verify** Open a release and a suggested title. Each links to its intended Work/Chapter surface. With an empty group the remaining page is usable.
 
-- [ ] `P3-009` **Connect trending and community.** Render ranked public Works in the approved placement and connect the validated community link. Keep ad loading deferred until phase 8.
+- [x] `P3-009` **Connect trending and community.** Render ranked public Works in the approved placement and connect the validated community link. Keep ad loading deferred until phase 8.
       **Depends on** `P3-006`. **Verify** Create eligible opens in disposable data and refresh. Ranking changes as expected. Remove the community URL and check the existing fallback.
 
-  - [ ] `P3-009.T1` **Write automated tests.** Extend `apps/web/src/features/home/components/public-home.test.tsx`. Render real response shapes for ranked/empty sections and present/absent community URL. Assert correct destinations, editorial order and no simulated engagement.
+  - [x] `P3-009.T1` **Write automated tests.** Extend `apps/web/src/features/home/components/public-home.test.tsx`. Render real response shapes for ranked/empty sections and present/absent community URL. Assert correct destinations, editorial order and no simulated engagement.
 
-- [ ] `P3-010` **Prioritize the first visible home artwork.** Use PublicWorkImage’s existing eager mode selectively for the measured above-fold image. Leave offscreen covers under its visibility-driven loader and preserve focus, retry and reduced motion. Avoid preloading every carousel slide.
+- [x] `P3-010` **Prioritize the first visible home artwork.** Use PublicWorkImage’s existing eager mode selectively for the measured above-fold image. Leave offscreen covers under its visibility-driven loader and preserve focus, retry and reduced motion. Avoid preloading every carousel slide.
       **Depends on** `P3-007`, `P3-008`, `P3-009`. **Verify** On a throttled mobile trace the visible hero starts early and offscreen cards do not request all originals at mount. Compare candidate counts and first-image time on the same viewport.
 
-  - [ ] `P3-010.A1` **Decide whether catalog cover renditions are required.** Record bytes and useful first image for actual home/catalog covers on the approved viewport, with the existing visibility scheduling. If measurement demonstrates a need, produce a bounded cover rendition using the existing protected/publication-aware image owner. Preserve stored animation and reduced motion. **Verify** Record the measurement and decision. Where a variant is justified, prove lower measured transfer at the required size, stable layout and immediate publication denial on a new read.
+  - [x] `P3-010.A1` **Decide whether catalog cover renditions are required.** Record bytes and useful first image for actual home/catalog covers on the approved viewport, with the existing visibility scheduling. If measurement demonstrates a need, produce a bounded cover rendition using the existing protected/publication-aware image owner. Preserve stored animation and reduced motion. **Verify** Record the measurement and decision. Where a variant is justified, prove lower measured transfer at the required size, stable layout and immediate publication denial on a new read.
 
-- [ ] `P3-011` **Accept home.** Check RTL at narrow/wide sizes, keyboard, empty data, recoverable failure, metadata and links from all real sections. Compare with the agreed visual baseline.
+- [x] `P3-011` **Accept home.** Check RTL at narrow/wide sizes, keyboard, empty data, recoverable failure, metadata and links from all real sections. Compare with the agreed visual baseline.
       **Depends on** all preceding phase tasks. **Verify** Record one populated and one empty browser journey, ranking agreement and an image trace. Proceed to categories.
 
 <a id="phase-4"></a>

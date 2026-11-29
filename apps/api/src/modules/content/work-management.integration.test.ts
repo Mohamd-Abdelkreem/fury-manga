@@ -109,6 +109,68 @@ afterAll(async () => {
 });
 
 describe("complete Work draft management with PostgreSQL", () => {
+  it("allocates distinct banner positions concurrently, preserves saved order and clears it on deselection", async () => {
+    const manual = await works.createWork(
+      uniqueWorkBody({
+        featuredHome: true,
+        featuredOrder: 20,
+      }),
+    );
+    const existingDraft = await works.createWork(uniqueWorkBody());
+    const selected = await Promise.all([
+      works.createWork(uniqueWorkBody({ featuredHome: true })),
+      works.updateWork(existingDraft.id, {
+        expectedVersion: existingDraft.version,
+        featuredHome: true,
+      }),
+    ]);
+    expect(selected.map(({ featuredOrder }) => featuredOrder).sort()).toEqual([
+      21, 22,
+    ]);
+    expect(selected.map(({ publicationStatus }) => publicationStatus)).toEqual([
+      "draft",
+      "draft",
+    ]);
+    const edited = await works.updateWork(manual.id, {
+      expectedVersion: manual.version,
+      title: "Updated without changing the editorial position",
+    });
+    expect(edited.featuredOrder).toBe(20);
+    const reaffirmed = await works.updateWork(edited.id, {
+      expectedVersion: edited.version,
+      featuredHome: true,
+    });
+    expect(reaffirmed.featuredOrder).toBe(20);
+    const cleared = await works.updateWork(reaffirmed.id, {
+      expectedVersion: reaffirmed.version,
+      featuredHome: false,
+    });
+    expect(cleared).toMatchObject({
+      featuredHome: false,
+      featuredOrder: null,
+      publicationStatus: "draft",
+    });
+  });
+
+  it("uses an available lower position when the last database integer is explicitly occupied", async () => {
+    await works.createWork(
+      uniqueWorkBody({ featuredHome: true, featuredOrder: 1 }),
+    );
+    const editorial = await works.createWork(
+      uniqueWorkBody({
+        featuredHome: true,
+        featuredOrder: 2_147_483_647,
+      }),
+    );
+    const automatic = await works.createWork(
+      uniqueWorkBody({ featuredHome: true }),
+    );
+    expect(automatic.featuredOrder).toBe(2);
+    expect((await works.getWork(editorial.id)).featuredOrder).toBe(
+      2_147_483_647,
+    );
+  });
+
   it("filters saved Works and counts chapters with stable database pages", async () => {
     const first = await works.createWork(
       uniqueWorkBody({

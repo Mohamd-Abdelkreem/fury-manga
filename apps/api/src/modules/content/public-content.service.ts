@@ -1,6 +1,8 @@
 import {
   CATALOG_WORK_PAGE_SIZE,
   CATALOG_CATEGORY_PAGE_SIZE,
+  CATALOG_HOME_SUGGESTION_LIMIT,
+  type CatalogFeaturedPageData,
   type CatalogSitemapData,
   type CatalogDetailData,
   type CatalogHomeData,
@@ -22,6 +24,7 @@ import {
 } from "../../core/pagination/index.js";
 import {
   mapCatalogWorkDetail,
+  mapCatalogFeaturedWork,
   mapCatalogChapter,
   mapCatalogWork,
   mapCatalogCategory,
@@ -42,6 +45,7 @@ import {
   listSimilarCatalogWorks,
   listCatalogSitemapBatch,
   listFeaturedCatalogWorks,
+  listCatalogWorksById,
   listPopulatedCatalogCategories,
   listLatestCatalogReleases,
   countPublicChapters,
@@ -49,16 +53,28 @@ import {
   listPublicWorks,
 } from "./content.queries.js";
 import { readVerifiedMedia } from "../../infrastructure/media/media-read-integrity.js";
+import type { ImageProcessor } from "../../infrastructure/media/image-processor.js";
 import type { MediaStorage } from "../../infrastructure/media/media-storage.js";
-import { MediaUnavailableException } from "../../infrastructure/media/media.errors.js";
+import {
+  MediaImageProcessingBusyException,
+  MediaUnavailableException,
+} from "../../infrastructure/media/media.errors.js";
 import { readTrendingWorks } from "./trending.queries.js";
-import type { ContentList, PublicContentDatabase } from "./content.types.js";
+import type {
+  ContentList,
+  PublicContentDatabase,
+  PublicContentReadClient,
+} from "./content.types.js";
 
 export class PublicContentService {
   constructor(
     private readonly database: PublicContentDatabase,
     private readonly storage?: Pick<MediaStorage, "read">,
     private readonly currentTime: () => Date = () => new Date(),
+    private readonly imageProcessor?: Pick<
+      ImageProcessor,
+      "resizeCatalogCover"
+    >,
   ) {}
 
   async listWorks(
@@ -155,14 +171,29 @@ export class PublicContentService {
     );
   }
 
+  async getCatalogFeaturedPage(
+    after: number,
+  ): Promise<CatalogFeaturedPageData> {
+    return this.database.$transaction(
+      (transaction) => this.readFeaturedPage(transaction, after),
+      { isolationLevel: Prisma.TransactionIsolationLevel.RepeatableRead },
+    );
+  }
+
   async getCatalogHome(): Promise<CatalogHomeData> {
+    const now = this.currentTime();
     const home: CatalogHomeData = await this.database.$transaction(
       async (transaction) => {
-        const featured = await listFeaturedCatalogWorks(transaction);
+        const featured = await this.readFeaturedPage(transaction, 0);
         const categoryShortcuts = await listCatalogCategories(
           transaction,
           { page: 1 },
           parsePagination({ page: 1, limit: 12 }),
+        );
+        const ranking = await readTrendingWorks(transaction, now);
+        const trending = await listCatalogWorksById(
+          transaction,
+          ranking.items.map(({ workId }) => ({ id: workId })),
         );
         const releases = await listLatestCatalogReleases(transaction);
         const categories = await listPopulatedCatalogCategories(transaction);
@@ -171,7 +202,7 @@ export class PublicContentService {
           const works = await listCatalogWorks(
             transaction,
             { view: "all", sort: "newest", page: 1, category: category.slug },
-            parsePagination({ page: 1, limit: 6 }),
+            parsePagination({ page: 1, limit: CATALOG_HOME_SUGGESTION_LIMIT }),
           );
           suggestions.push({
             category: mapCatalogCategory(category),
@@ -179,11 +210,13 @@ export class PublicContentService {
           });
         }
         return {
-          featured: featured.map(mapCatalogWork),
+          featured: featured.items,
+          featuredNextAfter: featured.nextAfter,
           categoryShortcuts: categoryShortcuts.map(mapCatalogCategory),
-          latestReleases: releases.map((release) => ({
-            work: mapCatalogWork(release.work),
-            chapter: mapCatalogChapter(release.chapter),
+          trending: trending.map(mapCatalogWork),
+          latestReleases: releases.map(({ work, chapters }) => ({
+            work: mapCatalogWork(work),
+            chapters: chapters.map(mapCatalogChapter),
           })),
           suggestions,
         };
@@ -249,9 +282,22 @@ export class PublicContentService {
 
   async getCover(
     slug: string,
+    size?: "card",
   ): Promise<{ bytes: Buffer; contentType: string }> {
     const image = await this.readWorkImage(slug, MediaReferenceSlot.WORK_COVER);
-    return image;
+    if (size !== "card" || this.imageProcessor === undefined) return image;
+    try {
+      const rendition = await this.imageProcessor.resizeCatalogCover(
+        image.bytes,
+      );
+      return rendition === null
+        ? image
+        : { bytes: rendition, contentType: "image/webp" };
+    } catch (error) {
+      // A busy processor can serve the already-authorized original without queuing native jobs.
+      if (error instanceof MediaImageProcessingBusyException) return image;
+      throw error;
+    }
   }
 
   async getBackground(
@@ -311,6 +357,22 @@ export class PublicContentService {
     return publicChapter;
   }
   // Helper methods
+  private async readFeaturedPage(
+    transaction: PublicContentReadClient,
+    after: number,
+  ): Promise<CatalogFeaturedPageData> {
+    const { items, nextAfter } = await listFeaturedCatalogWorks(
+      transaction,
+      after,
+    );
+    return {
+      items: items.map(({ work, firstChapterNumber }) =>
+        mapCatalogFeaturedWork(work, firstChapterNumber),
+      ),
+      nextAfter,
+    };
+  }
+
   private async readWorkImage(
     slug: string,
     slot: "WORK_COVER" | "WORK_BACKGROUND",

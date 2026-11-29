@@ -2,6 +2,7 @@ import {
   workSlugParamsSchema,
   publicChapterParamsSchema,
   catalogWorkListQuerySchema,
+  catalogFeaturedQuerySchema,
   catalogCategoryListQuerySchema,
   type CatalogWorkListQueryInput,
   type CatalogCategoryListQueryInput,
@@ -21,6 +22,7 @@ import {
   SafePublicCatalogError,
 } from "../model/public-catalog.errors";
 
+import type { PublicCatalogImageKind } from "../model/public-catalog.types";
 import { safePublicRequest } from "./public-catalog.transport";
 
 const read = async <T>(
@@ -77,14 +79,16 @@ export const publicCatalogApi = {
   },
   getImage(
     workSlug: string,
-    kind: "cover" | "background",
+    kind: PublicCatalogImageKind,
     signal?: AbortSignal,
   ) {
     return safePublicRequest(async () => {
       const params = validatePublicInput(workSlugParamsSchema, { workSlug });
+      const path = kind === "cover-card" ? "cover" : kind;
       const response = await apiClient.get<Blob>(
-        `/content/works/${params.workSlug}/${kind}`,
+        `/content/works/${params.workSlug}/${path}`,
         {
+          ...(kind === "cover-card" ? { params: { size: "card" } } : {}),
           furyPublicRead: true,
           responseType: "blob",
           ...(signal === undefined ? {} : { signal }),
@@ -97,6 +101,22 @@ export const publicCatalogApi = {
     return safePublicRequest(() =>
       read("/content/catalog/home", {}, publicCatalogResponses.home, signal),
     );
+  },
+  getFeaturedPage(after: number, signal?: AbortSignal) {
+    return safePublicRequest(async () => {
+      const params = validatePublicInput(catalogFeaturedQuerySchema, {
+        after: String(after),
+      });
+      const page = await read(
+        "/content/catalog/home/featured",
+        params,
+        publicCatalogResponses.featured,
+        signal,
+      );
+      if (page.nextAfter !== null && page.nextAfter <= after)
+        throw new SafePublicCatalogError("INVALID_RESPONSE", 0);
+      return page;
+    });
   },
   listWorks(query: CatalogWorkListQueryInput, signal?: AbortSignal) {
     return safePublicRequest(async () => {

@@ -1,3 +1,8 @@
+import {
+  CATALOG_FEATURED_PAGE_SIZE,
+  CATALOG_HOME_RELEASE_CHAPTER_LIMIT,
+  CATALOG_HOME_RELEASE_LIMIT,
+} from "@fury/contracts";
 import type { PaginationQuery } from "../../core/pagination/pagination.js";
 import type {
   CatalogWorkListQuery,
@@ -16,6 +21,8 @@ import {
 
 import {
   CATALOG_WORK_DETAIL_SELECT,
+  CATALOG_FEATURED_WORK_SELECT,
+  type CatalogFeaturedWorkRecord,
   type CatalogWorkDetailRecord,
   CATALOG_WORK_SELECT,
   CATALOG_CATEGORY_SELECT,
@@ -178,6 +185,25 @@ export const readWorkReadiness = async (
     ).length,
     hasAvailableCover: availableCover !== null,
   };
+};
+
+export const findFirstFreeFeaturedPosition = async (
+  transaction: Prisma.TransactionClient,
+): Promise<number | null> => {
+  const free = await transaction.$queryRaw<{ position: number | null }[]>`
+    WITH candidates AS (
+      SELECT 1 AS position
+      UNION
+      SELECT featured_order + 1 FROM works
+      WHERE featured_home AND featured_order < 2147483647
+    )
+    SELECT min(candidates.position) AS position FROM candidates
+    WHERE NOT EXISTS (
+      SELECT 1 FROM works
+      WHERE featured_home AND featured_order = candidates.position
+    )
+  `;
+  return free[0]?.position ?? null;
 };
 
 export const findPublishedFeaturedWork = (
@@ -656,11 +682,53 @@ export const listCatalogCategories = (
 
 export const listFeaturedCatalogWorks = async (
   transaction: PublicContentReadClient,
-): Promise<CatalogWorkRecord[]> => {
-  const ids = await transaction.$queryRaw<{ id: string }[]>`
-    SELECT w.id FROM works w WHERE ${PUBLIC_READY_WORK_SQL} AND w.featured_home
-    ORDER BY w.featured_order ASC, w.id ASC LIMIT 5
+  after: number,
+): Promise<{
+  items: {
+    work: CatalogFeaturedWorkRecord;
+    firstChapterNumber: number | null;
+  }[];
+  nextAfter: number | null;
+}> => {
+  const candidates = await transaction.$queryRaw<
+    { id: string; position: number; firstChapterNumber: number | null }[]
+  >`
+    WITH selected AS (
+      SELECT w.id, w.featured_order
+      FROM works w
+      WHERE w.featured_home AND w.featured_order > ${after} AND ${PUBLIC_READY_WORK_SQL}
+      ORDER BY w.featured_order ASC LIMIT ${CATALOG_FEATURED_PAGE_SIZE + 1}
+    )
+    SELECT selected.id, selected.featured_order AS position, (
+      SELECT c.number FROM chapters c
+      WHERE c.work_id = selected.id AND ${PUBLIC_READY_CHAPTER_SQL}
+      ORDER BY c.number ASC LIMIT 1
+    ) AS "firstChapterNumber"
+    FROM selected ORDER BY selected.featured_order ASC
   `;
+  const page = candidates.slice(0, CATALOG_FEATURED_PAGE_SIZE);
+  const rows = await transaction.work.findMany({
+    where: { id: { in: page.map(({ id }) => id) } },
+    select: CATALOG_FEATURED_WORK_SELECT,
+  });
+  const byId = new Map(rows.map((work) => [work.id, work]));
+  return {
+    items: page.map(({ id, firstChapterNumber }) => {
+      const work = byId.get(id);
+      if (work === undefined)
+        throw new Error("Public featured snapshot changed.");
+      return { work, firstChapterNumber };
+    }),
+    nextAfter:
+      candidates.length > page.length ? (page.at(-1)?.position ?? null) : null,
+  };
+};
+
+export const listCatalogWorksById = async (
+  transaction: PublicContentReadClient,
+  ids: readonly { id: string }[],
+): Promise<CatalogWorkRecord[]> => {
+  if (ids.length === 0) return [];
   const rows = await transaction.work.findMany({
     where: { id: { in: ids.map(({ id }) => id) } },
     select: { id: true, ...CATALOG_WORK_SELECT },
@@ -679,30 +747,50 @@ export const listPopulatedCatalogCategories = (
 
 export const listLatestCatalogReleases = async (
   transaction: PublicContentReadClient,
-): Promise<{ work: CatalogWorkRecord; chapter: PublicChapterRecord }[]> => {
-  const ids = await transaction.$queryRaw<{ id: string; workId: string }[]>`
-    SELECT c.id, c.work_id AS "workId" FROM chapters c JOIN works w ON w.id = c.work_id
-    WHERE ${PUBLIC_READY_WORK_SQL} AND ${PUBLIC_READY_CHAPTER_SQL}
-    ORDER BY c.published_at DESC, c.id ASC LIMIT 12
+): Promise<{ work: CatalogWorkRecord; chapters: PublicChapterRecord[] }[]> => {
+  const groups = await transaction.$queryRaw<
+    { id: string; chapterIds: string[] }[]
+  >`
+    WITH newest AS (
+      SELECT DISTINCT ON (c.work_id) c.work_id, c.id, c.published_at
+      FROM chapters c JOIN works w ON w.id = c.work_id
+      WHERE ${PUBLIC_READY_WORK_SQL} AND ${PUBLIC_READY_CHAPTER_SQL}
+      ORDER BY c.work_id, c.published_at DESC, c.id ASC
+    ),
+    selected AS (
+      SELECT work_id, id, published_at FROM newest
+      ORDER BY published_at DESC, id ASC LIMIT ${CATALOG_HOME_RELEASE_LIMIT}
+    )
+    SELECT selected.work_id AS id, ARRAY(
+      SELECT c.id FROM chapters c WHERE c.work_id = selected.work_id AND ${PUBLIC_READY_CHAPTER_SQL}
+      ORDER BY c.published_at DESC, c.id ASC LIMIT ${CATALOG_HOME_RELEASE_CHAPTER_LIMIT}
+    ) AS "chapterIds"
+    FROM selected ORDER BY selected.published_at DESC, selected.id ASC
   `;
+  if (groups.length === 0) return [];
   const workRecords = await transaction.work.findMany({
-    where: { id: { in: [...new Set(ids.map(({ workId }) => workId))] } },
+    where: { id: { in: groups.map(({ id }) => id) } },
     select: { id: true, ...CATALOG_WORK_SELECT },
   });
   const chapterRecords = await transaction.chapter.findMany({
-    where: { id: { in: ids.map(({ id }) => id) } },
+    where: { id: { in: groups.flatMap(({ chapterIds }) => chapterIds) } },
     select: PUBLIC_CHAPTER_SELECT,
   });
   const worksById = new Map(workRecords.map((work) => [work.id, work]));
   const chaptersById = new Map(
     chapterRecords.map((chapter) => [chapter.id, chapter]),
   );
-  return ids.map(({ id, workId }) => {
-    const work = worksById.get(workId);
-    const chapter = chaptersById.get(id);
-    if (work === undefined || chapter === undefined)
-      throw new Error("Public release snapshot changed.");
-    return { work, chapter };
+  return groups.map(({ id, chapterIds }) => {
+    const work = worksById.get(id);
+    if (work === undefined)
+      throw new Error("Public release Work snapshot changed.");
+    const chapters = chapterIds.map((chapterId) => {
+      const chapter = chaptersById.get(chapterId);
+      if (chapter === undefined)
+        throw new Error("Public release Chapter snapshot changed.");
+      return chapter;
+    });
+    return { work, chapters };
   });
 };
 

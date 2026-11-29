@@ -1,458 +1,215 @@
 "use client";
 
-import React, { useState, useEffect, useRef, useCallback } from "react";
+import {
+  useCallback,
+  useEffect,
+  useEffectEvent,
+  useState,
+  useSyncExternalStore,
+} from "react";
 import Link from "next/link";
-import {
-  BookOpen,
-  Play,
-  TrendingUp,
-  ChevronLeft,
-  ChevronRight,
-} from "lucide-react";
-import type { CatalogHomeData, CatalogCategory } from "@fury/contracts";
-import {
-  publicHeroItem,
-  type PublicHeroItem as HeroItem,
-} from "../../model/public-home";
+import { BookOpen, ChevronLeft, ChevronRight, Pause, Play } from "lucide-react";
+import type { CatalogHomeData, CatalogFeaturedWork } from "@fury/contracts";
+import { readerChapterPath } from "@/features/reader/model/reader.keys";
 import { useReducedMotion } from "@/shared/hooks/use-reduced-motion";
 import { PublicWorkImage } from "@/features/public-catalog/components/PublicWorkImage";
+import { usePublicFeaturedPages } from "@/features/public-catalog/hooks/public-catalog.hooks";
+import { workTypeLabels } from "@/features/public-catalog/model/public-catalog.presentation";
+import { featuredWorksInOrder } from "../../model/public-home";
 import styles from "./HeroSection.module.css";
 
-// ── HeroBackground ────────────────────────────────────────────────────────
-interface HeroBackgroundProps {
-  activeIndex: number;
-  items: HeroItem[];
-}
-
-function HeroBackground({ activeIndex, items }: HeroBackgroundProps) {
+function HeroContent({ work }: Readonly<{ work: CatalogFeaturedWork }>) {
+  const category = work.categories[0];
+  const chapter = work.firstChapterNumber;
   return (
-    <div className={styles["bgLayer"]}>
-      {items.map((item, idx) => (
-        <PublicWorkImage
-          loading="eager"
-          retryable={false}
-          key={`bg-${item.id}`}
-          slug={item.id}
-          alt=""
-          className={styles["bgImage"]}
-          style={{
-            filter: "brightness(0.48) saturate(0.85)",
-            opacity: activeIndex === idx ? 1 : 0,
-          }}
-        />
-      ))}
-
-      {/* Layered gradients */}
-      <div
-        className={styles["gradientLeft"]}
-        style={{
-          background:
-            "linear-gradient(to left, transparent 5%, rgba(31,31,31,0.5) 45%, rgba(31,31,31,0.85) 90%)",
-        }}
-      />
-      <div
-        className={styles["gradientBottom"]}
-        style={{
-          background:
-            "linear-gradient(to top, rgba(31,31,31,1) 0%, rgba(31,31,31,0.05) 55%, transparent 100%)",
-        }}
-      />
-
-      {/* Red atmospheric glow */}
-      <div
-        className={`${styles["atmosphericGlow"]} animate-pulse`}
-        style={{
-          background:
-            "radial-gradient(circle, rgba(255,71,71,0.15) 0%, transparent 65%)",
-        }}
-      />
-    </div>
-  );
-}
-
-// ── HeroCharacter ─────────────────────────────────────────────────────────
-interface HeroCharacterProps {
-  activeIndex: number;
-  items: HeroItem[];
-}
-
-function HeroCharacter({ activeIndex, items }: HeroCharacterProps) {
-  return (
-    <div className={styles["characterPane"]}>
-      {items.map((item, idx) => (
-        <PublicWorkImage
-          loading="eager"
-          retryable={false}
-          key={`char-${item.id}`}
-          slug={item.id}
-          alt=""
-          className={styles["characterImage"]}
-          style={{
-            maskImage:
-              "linear-gradient(to right, transparent 0%, rgba(0,0,0,0.8) 60%, rgba(0,0,0,0) 100%)",
-            WebkitMaskImage:
-              "linear-gradient(to right, transparent 0%, rgba(0,0,0,0.8) 60%, rgba(0,0,0,0) 100%)",
-            filter: "brightness(0.7) saturate(0.95)",
-            opacity: activeIndex === idx ? 1 : 0,
-          }}
-        />
-      ))}
-    </div>
-  );
-}
-
-// ── HeroContent ───────────────────────────────────────────────────────────
-interface HeroContentProps {
-  item: HeroItem;
-}
-
-function HeroContent({ item }: HeroContentProps) {
-  return (
-    <div className={styles["contentMain"]}>
-      <div key={item.id} className="animate-fade-in">
-        {/* Tags */}
-        <div className={styles["tags"]}>
-          <span
-            className={styles["badgeTag"]}
-            style={{
-              background: "rgba(255, 71, 71, 0.12)",
-              border: "1px solid rgba(255, 71, 71, 0.4)",
-              color: "var(--primary)",
-              fontFamily: "'Cairo', sans-serif",
-              fontWeight: 700,
-            }}
-          >
-            <TrendingUp style={{ width: 10, height: 10 }} />
-            {item.badge}
-          </span>
-          <span
-            className={styles["genreTag"]}
-            style={{
-              background: "rgba(255, 179, 0, 0.12)",
-              border: "1px solid rgba(255, 179, 0, 0.35)",
-              color: "var(--accent)",
-              fontFamily: "'Cairo', sans-serif",
-              fontWeight: 700,
-            }}
-          >
-            {item.flag} {item.genre}
-          </span>
-        </div>
-
-        {/* Title */}
-        <h1
-          dir="auto"
-          style={{
-            fontFamily: "'Cairo Play', 'Cairo', sans-serif",
-            fontWeight: 900,
-            fontSize: "clamp(1.9rem, 4.5vw, 3.2rem)",
-            color: "var(--foreground)",
-            lineHeight: 1.2,
-            textShadow: "0 2px 24px rgba(0,0,0,0.5)",
-            letterSpacing: "-0.01em",
-            textAlign: "left",
-            unicodeBidi: "plaintext",
-            marginBottom: "0.75rem",
-          }}
-        >
-          {item.title}
-          <br />
-          <span style={{ color: "var(--primary)" }}>{item.titleAccent}</span>
-        </h1>
-
-        {/* Description */}
-        <p
-          className={styles["descParagraph"]}
-          style={{
-            color: "var(--muted-foreground)",
-            fontFamily: "'Cairo', sans-serif",
-            fontSize: "0.9rem",
-            lineHeight: 1.85,
-            maxWidth: "460px",
-          }}
-        >
-          {item.description}
+    <div className={styles["content"]}>
+      <div className={styles["tags"]}>
+        <span>{workTypeLabels[work.type]}</span>
+        {category ? <span>{category.displayName}</span> : null}
+      </div>
+      <h1 aria-live="off">
+        <bdi>{work.title}</bdi>
+        {work.alternativeTitle ? <bdi>{work.alternativeTitle}</bdi> : null}
+      </h1>
+      {work.synopsis ? (
+        <p className={styles["synopsis"]} dir="auto">
+          {work.synopsis}
         </p>
-
-        {/* Buttons */}
-        <HeroActions storyId={item.id} />
+      ) : null}
+      <div className={styles["actions"]}>
+        {chapter !== null ? (
+          <Link
+            href={readerChapterPath(work.slug, chapter)}
+            prefetch={false}
+            className={styles["primary"]}
+          >
+            <BookOpen size={17} aria-hidden />
+            اقرأ الآن
+          </Link>
+        ) : null}
+        <Link
+          href={`/story/${work.slug}`}
+          prefetch={false}
+          className={chapter === null ? styles["primary"] : styles["secondary"]}
+        >
+          تفاصيل العمل
+        </Link>
       </div>
     </div>
   );
 }
 
-// ── HeroActions ───────────────────────────────────────────────────────────
-function HeroActions({ storyId }: { storyId: string }) {
-  return (
-    <div className={styles["buttonsRow"]}>
-      <Link
-        href={`/story/${storyId}`}
-        className={styles["btnPrimary"]}
-        style={{
-          background: "var(--primary)",
-          color: "#ffffff",
-          fontFamily: "'Cairo', sans-serif",
-          fontWeight: 800,
-          fontSize: "0.95rem",
-          boxShadow: "0 4px 24px rgba(255, 71, 71, 0.3)",
-        }}
-        onMouseEnter={(e) => {
-          const el = e.currentTarget;
-          el.style.background = "var(--primary-hover)";
-          el.style.transform = "translateY(-2px)";
-          el.style.boxShadow = "0 8px 32px rgba(255, 71, 71, 0.45)";
-        }}
-        onMouseLeave={(e) => {
-          const el = e.currentTarget;
-          el.style.background = "var(--primary)";
-          el.style.transform = "translateY(0)";
-          el.style.boxShadow = "0 4px 24px rgba(255, 71, 71, 0.3)";
-        }}
-      >
-        <BookOpen style={{ width: 17, height: 17 }} />
-        تفاصيل العمل
-      </Link>
-      <Link
-        href={`/story/${storyId}`}
-        className={styles["btnSecondary"]}
-        style={{
-          background: "rgba(255, 255, 255, 0.04)",
-          border: "1px solid var(--border)",
-          color: "var(--muted-foreground)",
-          fontFamily: "'Cairo', sans-serif",
-          fontWeight: 700,
-          fontSize: "0.9rem",
-        }}
-        onMouseEnter={(e) => {
-          const el = e.currentTarget;
-          el.style.background = "rgba(255, 71, 71, 0.12)";
-          el.style.borderColor = "var(--primary)";
-          el.style.color = "var(--foreground)";
-        }}
-        onMouseLeave={(e) => {
-          const el = e.currentTarget;
-          el.style.background = "rgba(255, 255, 255, 0.04)";
-          el.style.borderColor = "var(--border)";
-          el.style.color = "var(--muted-foreground)";
-        }}
-      >
-        <Play style={{ width: 14, height: 14 }} />
-        المزيد
-      </Link>
-    </div>
-  );
-}
+const subscribeToVisibility = (listener: () => void) => {
+  document.addEventListener("visibilitychange", listener);
+  return () => document.removeEventListener("visibilitychange", listener);
+};
+const isDocumentVisible = () => document.visibilityState === "visible";
+const isServerVisible = () => false;
 
-// ── HeroNavigation ────────────────────────────────────────────────────────
-interface HeroNavigationProps {
-  total: number;
-  activeIndex: number;
-  onPrev: () => void;
-  onNext: () => void;
-  onDotClick: (idx: number) => void;
-}
-
-function HeroNavigation({
-  total,
-  activeIndex,
-  onPrev,
-  onNext,
-  onDotClick,
-}: HeroNavigationProps) {
-  return (
-    <>
-      {/* Arrows */}
-      <div className={styles["arrowsOverlay"]}>
-        <button
-          aria-label="العمل المميز السابق"
-          onClick={onPrev}
-          className={styles["navArrow"]}
-        >
-          <ChevronRight style={{ width: 22, height: 22 }} />
-        </button>
-        <button
-          aria-label="العمل المميز التالي"
-          onClick={onNext}
-          className={styles["navArrow"]}
-        >
-          <ChevronLeft style={{ width: 22, height: 22 }} />
-        </button>
-      </div>
-
-      {/* Dots */}
-      <div
-        className={styles["dotsRow"]}
-        style={{ bottom: 72, left: "50%", transform: "translateX(-50%)" }}
-      >
-        {Array.from({ length: total }).map((_, idx) => (
-          <button
-            key={idx}
-            aria-label={`عرض العمل المميز ${idx + 1}`}
-            aria-pressed={activeIndex === idx}
-            onClick={() => onDotClick(idx)}
-            className={styles["dot"]}
-            style={{
-              width: activeIndex === idx ? "24px" : "8px",
-              background:
-                activeIndex === idx
-                  ? "var(--primary)"
-                  : "rgba(255,255,255,0.3)",
-              boxShadow:
-                activeIndex === idx
-                  ? "0 0 10px rgba(255, 71, 71, 0.5)"
-                  : "none",
-            }}
-          />
-        ))}
-      </div>
-    </>
-  );
-}
-
-// ── GenreBar ──────────────────────────────────────────────────────────────
-function GenreBar({ categories }: { categories: readonly CatalogCategory[] }) {
-  const reducedMotion = useReducedMotion();
-  const scrollRef = useRef<HTMLDivElement>(null);
-
-  const scrollGenres = (dir: "left" | "right") => {
-    const el = scrollRef.current;
-    if (!el) return;
-    el.scrollBy({
-      left: dir === "left" ? -240 : 240,
-      behavior: reducedMotion ? "instant" : "smooth",
-    });
-  };
-
-  return (
-    <div
-      className={styles["genreBar"]}
-      style={{
-        background: "rgba(10,10,12,0.72)",
-        backdropFilter: "blur(18px)",
-        WebkitBackdropFilter: "blur(18px)",
-        borderTop: "1px solid rgba(255,255,255,0.07)",
-      }}
-    >
-      <div className={styles["genreInner"]}>
-        {/* Scroll right */}
-        <button
-          onClick={() => scrollGenres("right")}
-          aria-label="السابق"
-          className={`${styles["genreScrollBtn"]} ${styles["genreScrollBtnLeft"]}`}
-        >
-          <ChevronRight size={16} />
-        </button>
-
-        {/* Genre tabs */}
-        <div
-          ref={scrollRef}
-          className={`${styles["genreScroll"]} no-scrollbar`}
-        >
-          {categories.map((g) => (
-            <Link
-              key={g.slug}
-              href={`/discover?category=${g.slug}`}
-              className={styles["genreBtn"]}
-              onMouseEnter={(event) => {
-                const element = event.currentTarget;
-                element.style.color = "#ffffff";
-                element.style.background = "rgba(255,255,255,0.04)";
-                const line = element.querySelector<HTMLElement>(
-                  `.${styles["genreLine"]}`,
-                );
-                if (line !== null) {
-                  line.style.opacity = "1";
-                  line.style.transform = "scaleX(1)";
-                }
-              }}
-              onMouseLeave={(event) => {
-                const element = event.currentTarget;
-                element.style.color = "rgba(255,255,255,0.5)";
-                element.style.background = "transparent";
-                const line = element.querySelector<HTMLElement>(
-                  `.${styles["genreLine"]}`,
-                );
-                if (line !== null) {
-                  line.style.opacity = "0";
-                  line.style.transform = "scaleX(0)";
-                }
-              }}
-              style={{
-                background: "transparent",
-                fontWeight: 500,
-                color: "rgba(255,255,255,0.5)",
-              }}
-            >
-              {g.displayName}
-              <span
-                className={styles["genreLine"]}
-                style={{ opacity: 0, transform: "scaleX(0)" }}
-              />
-            </Link>
-          ))}
-        </div>
-
-        {/* Scroll left */}
-        <button
-          onClick={() => scrollGenres("left")}
-          aria-label="التالي"
-          className={`${styles["genreScrollBtn"]} ${styles["genreScrollBtnRight"]}`}
-        >
-          <ChevronLeft size={16} />
-        </button>
-      </div>
-    </div>
-  );
-}
-
-// ── HeroSection Orchestrator ──────────────────────────────────────────────
 export function HeroSection({
   featured,
-  categories,
+  nextAfter = null,
+  homeSnapshot,
 }: Readonly<{
   featured: CatalogHomeData["featured"];
-  categories: CatalogHomeData["categoryShortcuts"];
+  nextAfter?: number | null;
+  homeSnapshot?: CatalogHomeData;
 }>) {
-  const HERO_ITEMS = featured.map(publicHeroItem);
   const reducedMotion = useReducedMotion();
+  const continuation = usePublicFeaturedPages(nextAfter, homeSnapshot);
+  const { pages, loading } = continuation;
+  const moreFeatured =
+    pages === undefined ? nextAfter !== null : pages.at(-1)?.nextAfter != null;
+  const works = featuredWorksInOrder(featured, pages);
+  const [selection, setSelection] = useState<{ slug: string; index: number }>();
+  const selectedIndex = works.findIndex(({ slug }) => slug === selection?.slug);
+  const selectionPending =
+    selection !== undefined &&
+    selectedIndex < 0 &&
+    continuation.needsReconciliation;
+  const index =
+    selectedIndex >= 0 || selectionPending
+      ? selectedIndex
+      : Math.max(0, Math.min(selection?.index ?? 0, works.length - 1));
+  const active = works[index];
+  const selectWork = (position: number, available = works) => {
+    const work = available[position];
+    if (work !== undefined) setSelection({ slug: work.slug, index: position });
+  };
+  if (
+    active !== undefined &&
+    !continuation.needsReconciliation &&
+    (selection?.slug !== active.slug || selection.index !== index)
+  )
+    setSelection({ slug: active.slug, index });
+  const artworkKey =
+    active === undefined
+      ? undefined
+      : `${active.slug}:${active.backgroundPath === null ? "cover" : "background"}`;
+  const [artwork, setArtwork] = useState({ key: artworkKey, ready: false });
+  if (artwork.key !== artworkKey) setArtwork({ key: artworkKey, ready: false });
+  const reportArtworkReady = useCallback(
+    (ready: boolean) => {
+      setArtwork((current) =>
+        current.key === artworkKey && current.ready !== ready
+          ? { key: artworkKey, ready }
+          : current,
+      );
+    },
+    [artworkKey],
+  );
+  const [inViewport, setInViewport] = useState(false);
+  const observeHero = useCallback((node: HTMLElement | null) => {
+    if (node === null) return;
+    const observer = new IntersectionObserver(([entry]) => {
+      setInViewport(entry?.isIntersecting === true);
+    });
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, []);
+  const documentVisible = useSyncExternalStore(
+    subscribeToVisibility,
+    isDocumentVisible,
+    isServerVisible,
+  );
   const [hovered, setHovered] = useState(false);
   const [focused, setFocused] = useState(false);
-  const paused = hovered || focused;
-  const [activeIndex, setActiveIndex] = useState(0);
+  const [paused, setPaused] = useState(false);
 
-  const handleNext = useCallback(() => {
-    setActiveIndex((prev) => (prev + 1) % HERO_ITEMS.length);
-  }, [HERO_ITEMS.length]);
+  const next = async () => {
+    if (loading || !continuation.isCurrent()) return;
+    if (continuation.needsReconciliation) {
+      await continuation.refetchPages();
+      return;
+    }
+    const atEnd = index + 1 >= works.length;
+    if (!continuation.isError && (!atEnd || !moreFeatured)) {
+      selectWork(atEnd ? 0 : index + 1);
+      return;
+    }
+    const nextPage = await continuation.fetchNextPage({ cancelRefetch: false });
+    if (
+      !atEnd ||
+      !continuation.isCurrent() ||
+      nextPage.isError ||
+      nextPage.data === undefined
+    )
+      return;
+    const loaded = nextPage.data.pages.map(({ page }) => page);
+    const nextWorks = featuredWorksInOrder(featured, loaded);
+    if (nextWorks.length > works.length) selectWork(index + 1, nextWorks);
+    else if (loaded.at(-1)?.nextAfter === null) selectWork(0, nextWorks);
+  };
 
-  const handlePrev = useCallback(() => {
-    setActiveIndex(
-      (prev) => (prev - 1 + HERO_ITEMS.length) % HERO_ITEMS.length,
-    );
-  }, [HERO_ITEMS.length]);
+  const previous = () => {
+    if (loading) return;
+    if (index > 0) selectWork(index - 1);
+    else if (!moreFeatured) selectWork(works.length - 1);
+  };
 
-  // Auto-rotate every 7 seconds, restarts whenever activeIndex changes (e.g. manual navigation)
+  const advance = useEffectEvent(() => {
+    if (isDocumentVisible()) void next();
+  });
+  const canRotate = works.length > 1 || moreFeatured;
+  const autoRotate =
+    canRotate &&
+    !reducedMotion &&
+    !paused &&
+    !hovered &&
+    !focused &&
+    inViewport &&
+    documentVisible &&
+    artwork.ready &&
+    !continuation.needsReconciliation &&
+    !continuation.isError &&
+    !loading;
   useEffect(() => {
-    if (reducedMotion || paused || HERO_ITEMS.length < 2) return;
-    const timer = setInterval(handleNext, 7000);
-    return () => clearInterval(timer);
-  }, [activeIndex, handleNext, reducedMotion, paused, HERO_ITEMS.length]);
+    if (!autoRotate) return;
+    const timeout = window.setTimeout(advance, 7000);
+    return () => window.clearTimeout(timeout);
+  }, [autoRotate, artworkKey]);
 
-  const safeIndex = activeIndex % Math.max(1, HERO_ITEMS.length);
-  const activeItem = HERO_ITEMS[safeIndex];
-  if (activeItem === undefined)
-    return categories.length === 0 ? null : (
+  if (active === undefined && !selectionPending)
+    return (
       <section
-        aria-label="تصنيفات الأعمال"
-        style={{ position: "relative", height: 52 }}
+        aria-labelledby="home-featured-title"
+        className={styles["emptyHero"]}
       >
-        <GenreBar categories={categories} />
+        <div className={styles["frame"]}>
+          <div className={styles["content"]}>
+            <h1 id="home-featured-title">الأعمال المميزة</h1>
+            <p className={styles["synopsis"]}>
+              لا توجد أعمال مختارة للعرض حاليًا.
+            </p>
+          </div>
+        </div>
       </section>
     );
-
   return (
     <section
-      dir="rtl"
-      className={styles["section"]}
+      aria-label="الأعمال المميزة"
+      className={styles["hero"]}
+      ref={observeHero}
       onMouseEnter={() => setHovered(true)}
       onMouseLeave={() => setHovered(false)}
       onFocusCapture={() => setFocused(true)}
@@ -460,23 +217,114 @@ export function HeroSection({
         if (!event.currentTarget.contains(event.relatedTarget))
           setFocused(false);
       }}
+      onKeyDown={(event) => {
+        if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey)
+          return;
+        if (event.key === "ArrowLeft") {
+          event.preventDefault();
+          void next();
+        } else if (event.key === "ArrowRight") {
+          event.preventDefault();
+          previous();
+        }
+      }}
     >
-      <HeroBackground activeIndex={safeIndex} items={HERO_ITEMS} />
-      <HeroCharacter activeIndex={safeIndex} items={HERO_ITEMS} />
-
-      <div className={styles["contentContainer"]}>
-        <HeroContent item={activeItem} />
+      <div className={styles["artwork"]}>
+        {active ? (
+          <PublicWorkImage
+            key={artworkKey}
+            slug={active.slug}
+            kind={active.backgroundPath === null ? "cover" : "background"}
+            fallbackToCover
+            alt=""
+            className={styles["image"]}
+            loading="eager"
+            onReadyChange={reportArtworkReady}
+          />
+        ) : null}
       </div>
-
-      <HeroNavigation
-        total={HERO_ITEMS.length}
-        activeIndex={safeIndex}
-        onPrev={handlePrev}
-        onNext={handleNext}
-        onDotClick={setActiveIndex}
-      />
-
-      <GenreBar categories={categories} />
+      <div
+        className={styles["frame"]}
+        aria-busy={(selectionPending && loading) || undefined}
+      >
+        {active ? <HeroContent work={active} /> : null}
+      </div>
+      {canRotate ? (
+        <>
+          <div className={styles["arrows"]}>
+            <button
+              type="button"
+              aria-label="العمل المميز السابق"
+              onClick={previous}
+              aria-disabled={loading || (index <= 0 && moreFeatured)}
+            >
+              <ChevronRight size={22} aria-hidden />
+            </button>
+            <button
+              type="button"
+              aria-label="العمل المميز التالي"
+              onClick={() => {
+                void next();
+              }}
+              aria-disabled={loading}
+            >
+              <ChevronLeft size={22} aria-hidden />
+            </button>
+          </div>
+          <div
+            className={styles["indicators"]}
+            aria-label="شرائح الأعمال المميزة"
+            role="group"
+          >
+            {!reducedMotion ? (
+              <button
+                type="button"
+                className={styles["rotation"]}
+                aria-label={
+                  paused ? "تشغيل العرض التلقائي" : "إيقاف العرض التلقائي"
+                }
+                onClick={() => setPaused(!paused)}
+              >
+                {paused ? (
+                  <Play size={14} aria-hidden />
+                ) : (
+                  <Pause size={14} aria-hidden />
+                )}
+              </button>
+            ) : null}
+            <div className={styles["dots"]}>
+              {works.map(({ slug }, position) => (
+                <button
+                  key={slug}
+                  type="button"
+                  aria-label={`عرض العمل المميز ${String(position + 1)}`}
+                  aria-pressed={index === position}
+                  aria-disabled={loading}
+                  onClick={() => {
+                    if (!loading) selectWork(position);
+                  }}
+                  className={styles["dot"]}
+                />
+              ))}
+            </div>
+          </div>
+        </>
+      ) : null}
+      {loading ? (
+        <p className={styles["feedback"]} role="status">
+          جارٍ تحميل الأعمال المميزة…
+        </p>
+      ) : continuation.isError ? (
+        <p className={styles["feedback"]} role="status">
+          تعذّر تحميل بقية الأعمال المميزة. اضغط على التالي لإعادة المحاولة.
+        </p>
+      ) : null}
+      <span
+        className="sr-only"
+        aria-live={focused || paused ? "polite" : "off"}
+      >
+        {active?.title}
+      </span>
     </section>
   );
 }

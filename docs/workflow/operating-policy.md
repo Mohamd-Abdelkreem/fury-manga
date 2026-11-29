@@ -46,6 +46,13 @@ action in the existing admin user-detail notes panel and a required reason
 input in the existing user list and detail suspension confirmation. Reuse
 the existing Arabic RTL design, keyboard behavior and feedback surfaces.
 
+The Phase 3 Home exception in Constitution VI (owner decision 2026-11-29)
+applies only to `P3-001` through `P3-011` in `REMAINING-PLAN.md`. Follow the
+approved RTL Home reference at `/` and make the minimum existing Work-form
+change for banner selection. Preserve shared navigation, footer, dashboards and
+other public pages. Complete backend admission before frontend integration.
+Advertising remains in Phase 8.
+
 This policy implements the [constitution](../../.specify/memory/constitution.md)
 and owns phase selection, command boundaries, and acceptance. The
 [implementation handoff](implementation-handoff.md) owns artifact detail, task
