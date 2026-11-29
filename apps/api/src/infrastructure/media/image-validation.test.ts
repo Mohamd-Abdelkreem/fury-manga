@@ -59,6 +59,75 @@ describe("media image validation", () => {
     },
   );
 
+  it.each([
+    {
+      format: "jpeg",
+      contentType: "image/jpeg",
+      filename: "avatar.jpg",
+      orientation: 6,
+      width: 600,
+      height: 900,
+    },
+    {
+      format: "png",
+      contentType: "image/png",
+      filename: "avatar.png",
+      orientation: 8,
+      width: 600,
+      height: 900,
+    },
+    {
+      format: "webp",
+      contentType: "image/webp",
+      filename: "avatar.webp",
+      orientation: 3,
+      width: 900,
+      height: 600,
+    },
+  ] as const)(
+    "preserves the displayed orientation of a $format avatar after stripping EXIF",
+    async ({ format, contentType, filename, orientation, width, height }) => {
+      const source = await sharp({
+        create: { width: 900, height: 600, channels: 3, background: "blue" },
+      })
+        .composite([
+          {
+            input: {
+              create: {
+                width: 450,
+                height: 300,
+                channels: 3,
+                background: "red",
+              },
+            },
+            left: 0,
+            top: 0,
+          },
+        ])
+        .withMetadata({ orientation })
+        [format]()
+        .toBuffer();
+
+      const avatar = await validateImage(
+        source,
+        "user_avatar",
+        contentType,
+        filename,
+      );
+      expect(avatar).toMatchObject({ width, height });
+      const output = sharp(avatar.bytes);
+      const metadata = await output.metadata();
+      expect(metadata).toMatchObject({ width, height });
+      expect(metadata.exif).toBeUndefined();
+
+      const topLeft = await output
+        .extract({ left: width / 4, top: height / 4, width: 1, height: 1 })
+        .raw()
+        .toBuffer();
+      expect(topLeft.readUInt8(2)).toBeGreaterThan(topLeft.readUInt8(0));
+    },
+  );
+
   it("rejects a misleading MIME type for a Work image", async () => {
     const source = await image(800, 600);
     await expect(

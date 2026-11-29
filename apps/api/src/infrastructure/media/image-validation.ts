@@ -79,6 +79,7 @@ export const validateImage = async (
 ): Promise<ValidatedImage> => {
   const maxBytes = maxSourceBytesForClass(mediaClass);
   const dimensions = DIMENSION_BOUNDS[mediaClass];
+  const orientAvatar = mediaClass === "user_avatar";
   const requiresTransparency =
     mediaClass === "avatar_frame" || mediaClass === "comment_decoration";
   if (source.length === 0) throw new MediaInvalidImageException();
@@ -128,8 +129,9 @@ export const validateImage = async (
   }
 
   const frames = metadata.pages ?? 1;
-  const width = metadata.width;
-  const height = frames > 1 ? metadata.pageHeight : metadata.height;
+  const geometry = orientAvatar ? metadata.autoOrient : metadata;
+  const { width } = geometry;
+  const height = frames > 1 ? metadata.pageHeight : geometry.height;
   const animated = frames > 1;
   if (
     animated &&
@@ -173,6 +175,7 @@ export const validateImage = async (
   let bytes: Buffer;
   try {
     const decoder = sharp(source, {
+      autoOrient: orientAvatar,
       limitInputPixels: animated
         ? ANIMATED_IMAGE_LIMITS.decodedPixels
         : 24_000_000,
