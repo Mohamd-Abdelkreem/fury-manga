@@ -36,6 +36,95 @@ import type { ReaderDescriptor, ReaderProgress } from "@fury/contracts";
 import styles from "@/app/story/[id]/chapter/[chapterId]/page.module.css";
 
 /**
+ * Shared chapter reader control bar rendered symmetrically above and below the chapter pages.
+ */
+function ChapterControlBar({
+  workId,
+  workSlug,
+  chapterNumber,
+  readingMode,
+  onReadingModeChange,
+  previousChapterNumber,
+  nextChapterNumber,
+  onNavigate,
+  position,
+}: Readonly<{
+  workId: string;
+  workSlug: string;
+  chapterNumber: number;
+  readingMode: "full" | "single";
+  onReadingModeChange: (mode: "full" | "single") => void;
+  previousChapterNumber: number | null;
+  nextChapterNumber: number | null;
+  onNavigate: (chapterNumber: number) => void;
+  position: "top" | "bottom";
+}>) {
+  return (
+    <div
+      className={
+        position === "bottom"
+          ? [styles["controlBar"], styles["controlBarBottom"]]
+              .filter(Boolean)
+              .join(" ")
+          : styles["controlBar"]
+      }
+    >
+      <div className={styles["controlGroup"]}>
+        <Link href={`/story/${workId}`} className={styles["backButton"]}>
+          <ArrowLeft size={15} />
+          <span>تفاصيل العمل</span>
+        </Link>
+
+        <ReaderChapterSelect
+          workSlug={workSlug}
+          chapterNumber={chapterNumber}
+        />
+
+        <ReaderSelect
+          label="الوضع:"
+          value={readingMode}
+          options={[
+            { label: "الفصل بالكامل", value: "full" },
+            { label: "صورة واحدة", value: "single" },
+          ]}
+          onChange={(val) => {
+            onReadingModeChange(val as "full" | "single");
+          }}
+        />
+      </div>
+
+      <div className={styles["chapterNav"]}>
+        <button
+          type="button"
+          onClick={() => {
+            if (previousChapterNumber !== null)
+              onNavigate(previousChapterNumber);
+          }}
+          disabled={previousChapterNumber === null}
+          className={styles["navBtn"]}
+          title={position === "top" ? "الفصل السابق" : undefined}
+        >
+          <ChevronRight size={16} />
+          <span>السابق</span>
+        </button>
+        <button
+          type="button"
+          onClick={() => {
+            if (nextChapterNumber !== null) onNavigate(nextChapterNumber);
+          }}
+          disabled={nextChapterNumber === null}
+          className={styles["navBtn"]}
+          title={position === "top" ? "الفصل التالي" : undefined}
+        >
+          <span>التالي</span>
+          <ChevronLeft size={16} />
+        </button>
+      </div>
+    </div>
+  );
+}
+
+/**
  * The Chapter of the reader.
  *
  * The illustrated reader reads the protected descriptor of the requested Chapter,
@@ -109,63 +198,17 @@ function IllustratedChapterRoute({
             </p>
           </div>
 
-          {/* Top Control Bar */}
-          <div className={styles["controlBar"]}>
-            <div className={styles["controlGroup"]}>
-              {/* Back to story */}
-              <Link href={`/story/${id}`} className={styles["backButton"]}>
-                <ArrowLeft size={16} />
-                <span>تفاصيل العمل</span>
-              </Link>
-
-              {/* Chapter Dropdown */}
-              <ReaderChapterSelect
-                workSlug={workSlug}
-                chapterNumber={descriptor.chapterNumber}
-              />
-
-              {/* Reading Mode Selector */}
-              <ReaderSelect
-                label="الوضع:"
-                value={readingMode}
-                options={[
-                  { label: "الفصل بالكامل", value: "full" },
-                  { label: "صورة واحدة", value: "single" },
-                ]}
-                onChange={(val) => {
-                  setReadingMode(val as "full" | "single");
-                }}
-              />
-            </div>
-
-            {/* Prev/Next Chapter Buttons */}
-            <div className={styles["chapterNav"]}>
-              <button
-                onClick={() => {
-                  if (previousChapter !== null)
-                    navigateToChapter(previousChapter.chapterNumber);
-                }}
-                disabled={previousChapter === null}
-                className={styles["navBtn"]}
-                title="الفصل السابق"
-              >
-                <ChevronRight size={18} />
-                <span>السابق</span>
-              </button>
-              <button
-                onClick={() => {
-                  if (nextChapter !== null)
-                    navigateToChapter(nextChapter.chapterNumber);
-                }}
-                disabled={nextChapter === null}
-                className={styles["navBtn"]}
-                title="الفصل التالي"
-              >
-                <span>التالي</span>
-                <ChevronLeft size={18} />
-              </button>
-            </div>
-          </div>
+          <ChapterControlBar
+            workId={id}
+            workSlug={workSlug}
+            chapterNumber={descriptor.chapterNumber}
+            readingMode={readingMode}
+            onReadingModeChange={setReadingMode}
+            previousChapterNumber={previousChapter?.chapterNumber ?? null}
+            nextChapterNumber={nextChapter?.chapterNumber ?? null}
+            onNavigate={navigateToChapter}
+            position="top"
+          />
 
           {/* Reader Core Area */}
           <IllustratedChapterReader
@@ -180,59 +223,17 @@ function IllustratedChapterRoute({
             acknowledged={saved ?? null}
           />
 
-          {/* Bottom Control Bar */}
-          <div className={styles["controlBar"]} style={{ marginTop: "2rem" }}>
-            <div className={styles["controlGroup"]}>
-              <Link href={`/story/${id}`} className={styles["backButton"]}>
-                <ArrowLeft size={16} />
-                <span>تفاصيل العمل</span>
-              </Link>
-
-              {/* Chapter Dropdown (bottom) */}
-              <ReaderChapterSelect
-                workSlug={workSlug}
-                chapterNumber={descriptor.chapterNumber}
-              />
-
-              {/* Reading Mode Selector (bottom) */}
-              <ReaderSelect
-                label="الوضع:"
-                value={readingMode}
-                options={[
-                  { label: "الفصل بالكامل", value: "full" },
-                  { label: "صورة واحدة", value: "single" },
-                ]}
-                onChange={(val) => {
-                  setReadingMode(val as "full" | "single");
-                }}
-              />
-            </div>
-
-            <div className={styles["chapterNav"]}>
-              <button
-                onClick={() => {
-                  if (previousChapter !== null)
-                    navigateToChapter(previousChapter.chapterNumber);
-                }}
-                disabled={previousChapter === null}
-                className={styles["navBtn"]}
-              >
-                <ChevronRight size={18} />
-                <span>السابق</span>
-              </button>
-              <button
-                onClick={() => {
-                  if (nextChapter !== null)
-                    navigateToChapter(nextChapter.chapterNumber);
-                }}
-                disabled={nextChapter === null}
-                className={styles["navBtn"]}
-              >
-                <span>التالي</span>
-                <ChevronLeft size={18} />
-              </button>
-            </div>
-          </div>
+          <ChapterControlBar
+            workId={id}
+            workSlug={workSlug}
+            chapterNumber={descriptor.chapterNumber}
+            readingMode={readingMode}
+            onReadingModeChange={setReadingMode}
+            previousChapterNumber={previousChapter?.chapterNumber ?? null}
+            nextChapterNumber={nextChapter?.chapterNumber ?? null}
+            onNavigate={navigateToChapter}
+            position="bottom"
+          />
 
           {/* Comments Section */}
           <div className={styles["commentsWrapper"]}>

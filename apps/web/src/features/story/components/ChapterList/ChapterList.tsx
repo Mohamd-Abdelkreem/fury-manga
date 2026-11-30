@@ -110,7 +110,7 @@ export function ChapterList({
         </p>
       </div>
       <div className={styles["quickLinks"]}>
-        <WorkResume workSlug={work.slug} className={styles["quickLinkItem"]} />
+        <WorkResume workSlug={work.slug} className={styles["resumeAction"]} />
         {(
           [
             ["الفصل الأول", firstChapter],
@@ -127,23 +127,31 @@ export function ChapterList({
           ) : null,
         )}
       </div>
-      <p role="note">هذه الفصول المنشورة، وقراءتها تتطلب حسابًا.</p>
+      <p role="note" className={styles["chaptersNote"]}>
+        هذه الفصول المنشورة، وقراءتها تتطلب حسابًا.
+      </p>
       <div className={styles["chaptersSection"]}>
         <div className={styles["chaptersHeader"]}>
-          <h3>الفصول {work.title}</h3>
-        </div>
-        <div className={styles["searchWrapper"]}>
-          <Search aria-hidden="true" className={styles["searchIcon"]} />
-          <input
-            type="search"
-            inputMode="numeric"
-            aria-label="بحث عن فصل برقمه"
-            value={search}
-            maxLength={10}
-            onChange={(event) => setSearch(event.target.value)}
-            placeholder="بحث عن فصل برقمه"
-            className={styles["searchInput"]}
-          />
+          <h3 className={styles["chaptersTitle"]}>
+            <span>الفصول</span>
+            <span className={styles["chaptersTitleSep"]} aria-hidden="true">
+              —
+            </span>
+            <span className={styles["chaptersWorkTitle"]}>{work.title}</span>
+          </h3>
+          <div className={styles["searchWrapper"]}>
+            <Search aria-hidden="true" className={styles["searchIcon"]} />
+            <input
+              type="search"
+              inputMode="numeric"
+              aria-label="بحث عن فصل برقمه"
+              value={search}
+              maxLength={10}
+              onChange={(event) => setSearch(event.target.value)}
+              placeholder="بحث عن فصل برقمه"
+              className={styles["searchInput"]}
+            />
+          </div>
         </div>
         <div
           data-public-catalog-focus=""
@@ -182,7 +190,15 @@ export function ChapterList({
                         `/story/${work.slug}/chapter/${String(chapter.number).padStart(2, "0")}` as Route
                       }
                     >
-                      فصل {chapter.number} — <bdi>{chapter.title}</bdi>
+                      <span className={styles["chapterIndex"]}>
+                        فصل {chapter.number}
+                      </span>{" "}
+                      <bdi
+                        className={styles["chapterName"]}
+                        title={chapter.title}
+                      >
+                        {chapter.title}
+                      </bdi>
                     </Link>
                     <time
                       className={styles["chapterDate"]}

@@ -16,7 +16,6 @@ const mediaApiMock = vi.hoisted(() => ({
   getAttempt: vi.fn(),
   getAsset: vi.fn(),
   readContent: vi.fn(),
-  listAdmin: vi.fn(),
   removeAvatar: vi.fn(),
   getReference: vi.fn(),
   bindReference: vi.fn(),
@@ -75,16 +74,7 @@ describe("administrator media query identity", () => {
     sessionMock.role = "ADMIN";
   });
 
-  it("scopes lists and attempts by actor, class, and page", () => {
-    expect(mediaKeys.list("admin-one", "work_cover", 1)).not.toEqual(
-      mediaKeys.list("admin-two", "work_cover", 1),
-    );
-    expect(mediaKeys.list("admin-one", "work_cover", 1)).not.toEqual(
-      mediaKeys.list("admin-one", "work_background", 1),
-    );
-    expect(mediaKeys.list("admin-one", "work_cover", 1)).not.toEqual(
-      mediaKeys.list("admin-one", "work_cover", 2),
-    );
+  it("scopes assets and attempts by actor", () => {
     expect(mediaKeys.attempt("admin-one", "key")).not.toEqual(
       mediaKeys.attempt("admin-two", "key"),
     );
@@ -362,12 +352,6 @@ describe("administrator media query identity", () => {
   });
 
   it("owns the authenticated binary preview and revokes it on clear", async () => {
-    const listKey = mediaKeys.list(
-      "11111111-1111-4111-8111-111111111111",
-      "work_cover",
-      1,
-    );
-    queryClient.setQueryData(listKey, { items: [] });
     mediaApiMock.upload.mockResolvedValue({ id: "asset-one" });
     mediaApiMock.readContent.mockResolvedValue(new Blob(["private"]));
     const { result } = renderHook(() => useAdminMediaCandidate("work_cover"), {
@@ -379,7 +363,9 @@ describe("administrator media query identity", () => {
       expect(result.current.state.phase).toBe("accepted");
     });
     expect(result.current.state.previewUrl).toBe("blob:private-preview");
-    expect(queryClient.getQueryState(listKey)?.isInvalidated).toBe(true);
+    expect(
+      queryClient.getQueryData(mediaKeys.asset(sessionMock.id, "asset-one")),
+    ).toEqual({ id: "asset-one" });
     act(() => {
       result.current.clear();
     });
@@ -508,8 +494,8 @@ describe("administrator media query identity", () => {
   it("scopes an avatar candidate to its owner and clears private state on session change", async () => {
     sessionMock.role = "USER";
     const firstActor = sessionMock.id;
-    const oldKey = mediaKeys.list(firstActor, "user_avatar", 1);
-    queryClient.setQueryData(oldKey, { items: [{ id: "private-avatar" }] });
+    const oldKey = mediaKeys.asset(firstActor, "private-avatar");
+    queryClient.setQueryData(oldKey, { id: "private-avatar" });
     URL.createObjectURL = vi.fn().mockReturnValueOnce("blob:temporary-avatar");
     mediaApiMock.upload.mockResolvedValue({ id: "avatar-asset" });
     mediaApiMock.readContent.mockResolvedValue(new Blob(["private-avatar"]));

@@ -1,6 +1,5 @@
 import {
   errorEnvelopeSchema,
-  mediaAssetListResponseSchema,
   mediaAssetResponseSchema,
   mediaAttemptResponseSchema,
   mediaOperationErrorCodeSchema,
@@ -91,19 +90,26 @@ export const mediaApi = {
     options: UploadOptions = {},
   ): Promise<MediaAssetDto> {
     return safeRequest(async () => {
+      const onProgress = options.onProgress;
       const form = new FormData();
       form.append("mediaClass", mediaClass);
       form.append("file", file);
       const response = await apiClient.post("/media/assets", form, {
         headers: { "Idempotency-Key": attemptId },
         ...(options.signal ? { signal: options.signal } : {}),
-        onUploadProgress: (event) => {
-          if (event.total !== undefined && event.total > 0) {
-            options.onProgress?.(
-              Math.min(100, Math.round((event.loaded / event.total) * 100)),
-            );
-          }
-        },
+        ...(onProgress === undefined
+          ? {}
+          : {
+              onUploadProgress: (event) => {
+                if (event.total !== undefined && event.total > 0)
+                  onProgress(
+                    Math.min(
+                      100,
+                      Math.round((event.loaded / event.total) * 100),
+                    ),
+                  );
+              },
+            }),
       });
       return mediaAssetResponseSchema.parse(response.data).data;
     });
@@ -124,15 +130,6 @@ export const mediaApi = {
         ...(signal ? { signal } : {}),
       });
       return mediaAssetResponseSchema.parse(response.data).data;
-    });
-  },
-
-  listAdmin(mediaClass: Exclude<MediaClass, "user_avatar">, page = 1) {
-    return safeRequest(async () => {
-      const response = await apiClient.get("/media/assets", {
-        params: { scope: "admin", mediaClass, page },
-      });
-      return mediaAssetListResponseSchema.parse(response.data).data;
     });
   },
 

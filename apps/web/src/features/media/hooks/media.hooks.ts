@@ -36,22 +36,6 @@ const useOwnerActor = () => {
     : null;
 };
 
-export const useAdminMediaList = (
-  mediaClass: AdminClass,
-  {
-    enabled = true,
-    page = 1,
-  }: Readonly<{ enabled?: boolean; page?: number }> = {},
-) => {
-  const actorId = useAdminActor();
-  return useQuery({
-    queryKey: mediaKeys.list(actorId ?? "anonymous", mediaClass, page),
-    queryFn: () => mediaApi.listAdmin(mediaClass, page),
-    enabled: enabled && actorId !== null,
-    retry: false,
-  });
-};
-
 export const useAdminMediaAttempt = (attemptId: string | null) => {
   const actorId = useAdminActor();
   return useQuery({
@@ -145,7 +129,7 @@ const useMediaUpload = (mediaClass: MediaClass, actorId: string | null) => {
       Readonly<{
         file: File;
         signal: AbortSignal;
-        onProgress: (percent: number) => void;
+        onProgress?: (percent: number) => void;
       }>
     >(),
   );
@@ -157,15 +141,14 @@ const useMediaUpload = (mediaClass: MediaClass, actorId: string | null) => {
         throw new Error("Transient upload request is unavailable.");
       return mediaApi.upload(mediaClass, request.file, attemptId, {
         signal: request.signal,
-        onProgress: request.onProgress,
+        ...(request.onProgress === undefined
+          ? {}
+          : { onProgress: request.onProgress }),
       });
     },
-    onSuccess: async (asset, _variables) => {
+    onSuccess: (asset) => {
       if (actorId !== null) {
         queryClient.setQueryData(mediaKeys.asset(actorId, asset.id), asset);
-        await queryClient.invalidateQueries({
-          queryKey: mediaKeys.listScope(actorId, mediaClass),
-        });
       }
     },
     retry: false,
@@ -176,7 +159,7 @@ const useMediaUpload = (mediaClass: MediaClass, actorId: string | null) => {
     request: Readonly<{
       file: File;
       signal: AbortSignal;
-      onProgress: (percent: number) => void;
+      onProgress?: (percent: number) => void;
     }>,
   ) => {
     requests.current.set(attemptId, request);

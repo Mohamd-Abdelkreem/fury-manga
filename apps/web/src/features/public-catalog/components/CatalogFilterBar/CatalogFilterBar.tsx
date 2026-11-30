@@ -4,7 +4,11 @@ import type {
 } from "@fury/contracts";
 
 import { CatalogCategorySelect } from "../CatalogCategorySelect";
-import { publicQueryParameters } from "../../model/catalog-query";
+import { submitPublicListSearch } from "../submit-public-list-search";
+import {
+  normalizeCatalogSearch,
+  publicQueryParameters,
+} from "../../model/catalog-query";
 import { storyStatusLabels } from "../../model/public-catalog.presentation";
 
 import styles from "./CatalogFilterBar.module.css";
@@ -50,6 +54,11 @@ export function CatalogFilterBar({
       key={publicQueryParameters(query).toString()}
       action={action}
       method="get"
+      onSubmit={(event) => {
+        submitPublicListSearch(event, (search) =>
+          normalizeCatalogSearch(search, query.view),
+        );
+      }}
       className={styles["filterForm"]}
       dir="rtl"
     >

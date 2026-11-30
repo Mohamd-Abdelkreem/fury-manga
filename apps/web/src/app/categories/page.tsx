@@ -12,6 +12,7 @@ import type { Route } from "next";
 import { CategoriesDirectory } from "@/features/categories/components/CategoriesDirectory/CategoriesDirectory";
 import { Footer } from "@/features/home/components/Footer/Footer";
 import { Navbar } from "@/features/home/components/Navbar/Navbar";
+import styles from "../discover/page.module.css";
 
 export const dynamic = "force-dynamic";
 export async function generateMetadata({
@@ -43,10 +44,14 @@ export default async function CategoriesPage({
     props = { initialUnavailable: true };
   }
   return (
-    <>
-      <Navbar />
-      <CategoriesDirectory query={query} {...props} />
-      <Footer categories={props.seed?.items ?? []} />
-    </>
+    <div className={styles["pageWrapper"]} dir="rtl">
+      <div style={{ position: "relative", zIndex: 10 }}>
+        <Navbar />
+        <div className={styles["contentContainer"]}>
+          <CategoriesDirectory query={query} {...props} />
+        </div>
+        <Footer categories={props.seed?.items ?? []} />
+      </div>
+    </div>
   );
 }

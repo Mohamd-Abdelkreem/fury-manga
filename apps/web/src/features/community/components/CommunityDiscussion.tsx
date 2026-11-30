@@ -1,6 +1,13 @@
 "use client";
 
-import { Flag, Pencil, Send, ThumbsUp, Trash2 } from "lucide-react";
+import {
+  CircleCheck,
+  Flag,
+  Pencil,
+  Send,
+  ThumbsUp,
+  Trash2,
+} from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useQueryClient, type QueryClient } from "@tanstack/react-query";
@@ -13,13 +20,16 @@ import {
   useLayoutEffect,
   useRef,
   useState,
+  type Dispatch,
   type FocusEvent,
   type ReactNode,
   type RefObject,
+  type SetStateAction,
   type SubmitEvent,
 } from "react";
 import {
   reportReasonSchema,
+  type CommunityOperation,
   type CommunityReceipt,
   type DiscussionTargetInput,
   type PublicComment,
@@ -30,6 +40,7 @@ import { useDecorationBorder } from "@/features/media/hooks/use-decoration-borde
 import { IdentityArtwork } from "@/features/account/components/IdentityArtwork/IdentityArtwork";
 import { commentRenditionPath } from "@/features/account/model/appearance-renditions";
 import { sanitizeReturnPath } from "@/features/auth/utils/safe-return-path";
+import { cn } from "@/lib/utils";
 import illustrated from "@/features/story/components/CommentsSection/CommentsSection.module.css";
 import textStyles from "@/features/text-stories/components/TextDiscussion/TextDiscussion.module.css";
 import { useDiscussion, useDiscussionActions } from "../hooks/community.hooks";
@@ -68,10 +79,56 @@ const reasons = {
 } as const;
 
 type Actions = ReturnType<typeof useDiscussionActions>;
+type DiscussionFeedback = CommunityFeedback & {
+  confirmedOperation?: CommunityOperation | undefined;
+};
+const commentSuccessClass = cn(
+  "form-notice",
+  illustrated["commentSuccessNotice"],
+);
+
+function discussionReceiptFeedback(
+  receipt: CommunityReceipt,
+): DiscussionFeedback {
+  return {
+    message: communityReceiptFeedback(receipt),
+    confirmedOperation:
+      receipt.state === "committed" ? receipt.ack.operation : undefined,
+  };
+}
+
+function useAutoDismissEditConfirmation<T extends DiscussionFeedback>(
+  feedback: T | null,
+  setFeedback: Dispatch<SetStateAction<T | null>>,
+  status: RefObject<HTMLParagraphElement | null>,
+  fallbackFocus: RefObject<HTMLElement | null>,
+) {
+  useLayoutEffect(() => {
+    if (feedback?.confirmedOperation !== "editComment") return;
+    const timer = window.setTimeout(() => {
+      const notice = status.current;
+      if (notice !== null && document.activeElement === notice)
+        fallbackFocus.current?.focus({ preventScroll: true });
+      setFeedback((current) => (current === feedback ? null : current));
+    }, 2_000);
+    return () => {
+      window.clearTimeout(timer);
+    };
+  }, [feedback, setFeedback, status, fallbackFocus]);
+}
+
 type RecoveryActions = Pick<
   Actions,
   "pending" | "readReceipt" | "closeAttempt" | "retry"
 >;
+
+function isOwnerWrite(operation: CommunityOperation | undefined) {
+  return operation === "editComment" || operation === "deleteOwnComment";
+}
+
+function showsRecovery({ operation, sending }: Actions["pending"][number]) {
+  return !sending || (operation !== "setLike" && !isOwnerWrite(operation));
+}
 
 const focusedReports = new WeakMap<
   QueryClient,
@@ -126,8 +183,8 @@ export function CommunityRecovery({
   fallbackRecoveryFocus,
 }: {
   actions: RecoveryActions;
-  onReceipt: (receipt: CommunityReceipt) => void;
-  onFailure: (error: unknown) => void;
+  onReceipt: (receipt: CommunityReceipt, operation: CommunityOperation) => void;
+  onFailure: (error: unknown, operation: CommunityOperation) => void;
   focusAfterRecovery?: RefObject<HTMLElement | null>;
   fallbackRecoveryFocus?: RefObject<HTMLElement | null>;
 }) {
@@ -148,10 +205,11 @@ export function CommunityRecovery({
     }
   }, [completedControl, focusAfterRecovery, fallbackRecoveryFocus]);
 
-  if (actions.pending.length === 0) return null;
+  const recoverable = actions.pending.filter(showsRecovery);
+  if (recoverable.length === 0) return null;
   return (
     <div>
-      {actions.pending.map((entry) => {
+      {recoverable.map((entry) => {
         const record = entry.reportId ?? entry.commentId;
         const labelId = `community-attempt-${entry.commandId}`;
         const recover = (
@@ -193,7 +251,7 @@ export function CommunityRecovery({
               ) {
                 setCompletedControl(control);
               }
-              onReceipt(receipt);
+              onReceipt(receipt, entry.operation);
             },
             (failure: unknown) => {
               if (action === actions.retry && stillOwnsFocus()) {
@@ -206,7 +264,7 @@ export function CommunityRecovery({
                 failure.certainty === "rolled-back"
               )
                 return;
-              onFailure(failure);
+              onFailure(failure, entry.operation);
             },
           );
         };
@@ -438,12 +496,11 @@ type CardProps = {
   viewer: ViewerComment | undefined;
   actions: Actions;
   text: boolean;
-  onRemoved: (message: string, restoreFocus: boolean) => void;
-  onOffPageFeedback: (message: string) => void;
+  onRemoved: (feedback: DiscussionFeedback, restoreFocus: boolean) => void;
+  onOffPageFeedback: (feedback: DiscussionFeedback) => void;
   inlineDraft: InlineDraft | undefined;
   updateInlineDraft: (draft: InlineDraft | null) => void;
   readFailed: boolean;
-  viewerRefreshing: boolean;
   publicCount: number | undefined;
 };
 
@@ -462,7 +519,6 @@ function DiscussionCard({
   inlineDraft,
   updateInlineDraft,
   readFailed,
-  viewerRefreshing,
   publicCount,
 }: CardProps) {
   const form =
@@ -476,24 +532,39 @@ function DiscussionCard({
   const draft = form?.text ?? "";
   const reason = form?.reason ?? "";
   const [feedback, setFeedback] = useState<
-    (CommunityFeedback & { confirmed?: boolean }) | null
+    (DiscussionFeedback & { likeFeedback?: boolean }) | null
   >(null);
+  const [confirmedEdit, setConfirmedEdit] = useState<{
+    version: number;
+    body: string;
+  } | null>(null);
+  const editBeforeRead =
+    viewer?.isOwn &&
+    comment === viewer &&
+    confirmedEdit !== null &&
+    viewer.version < confirmedEdit.version
+      ? confirmedEdit
+      : null;
+  const commentBody = editBeforeRead?.body ?? comment.body;
+  const [confirmedLike, setConfirmedLike] = useState<{
+    version: number;
+    message: string;
+  } | null>(null);
+  const likeAwaitingRead =
+    confirmedLike !== null &&
+    viewer !== undefined &&
+    viewer.likeVersion < confirmedLike.version;
+  const likeReadFailed = likeAwaitingRead && readFailed;
   const confirmedReport =
     actions.confirmedReport?.commentId === comment.id
       ? actions.confirmedReport
       : undefined;
-  const visibleFeedback =
-    confirmedReport !== undefined &&
-    (feedback === null || feedback.message === unconfirmedCommunityAction)
-      ? {
-          message: communityReceiptFeedback({
-            state: "committed",
-            ack: confirmedReport,
-          }),
-          confirmed: true,
-        }
+  const visibleFeedback: DiscussionFeedback | null = likeReadFailed
+    ? { message: confirmedLike.message, confirmedOperation: "setLike" }
+    : confirmedReport !== undefined &&
+        (feedback === null || feedback.message === unconfirmedCommunityAction)
+      ? discussionReceiptFeedback({ state: "committed", ack: confirmedReport })
       : feedback;
-  const [confirmedLike, setConfirmedLike] = useState(false);
   const fieldId = useId();
   const textarea = useRef<HTMLTextAreaElement>(null);
   const reasonSelect = useRef<HTMLSelectElement>(null);
@@ -510,6 +581,7 @@ function DiscussionCard({
   );
   const restoreStatusFocus = useRef(false);
   const submittedFrom = useRef<Element | null>(null);
+  const likeSubmittedFrom = useRef<Element | null>(null);
   const rememberFocus = (container: HTMLElement | null) => {
     const active = document.activeElement;
     submittedFrom.current = container?.contains(active) ? active : null;
@@ -527,45 +599,85 @@ function DiscussionCard({
   useLayoutEffect(() => {
     if (!restoreStatusFocus.current) return;
     restoreStatusFocus.current = false;
-    if (document.activeElement === document.body) status.current?.focus();
+    if (document.activeElement === document.body)
+      status.current?.focus({
+        preventScroll: feedback?.confirmedOperation === "editComment",
+      });
   }, [feedback]);
-  const busy = actions.pending.some((entry) => entry.commentId === comment.id);
+  const cardAttempts = actions.pending.filter(
+    (entry) => entry.commentId === comment.id,
+  );
+  const likeSending = cardAttempts.some(
+    (entry) => entry.operation === "setLike" && entry.sending,
+  );
+  const ownerWriteSending = cardAttempts.some(
+    (entry) => entry.sending && isOwnerWrite(entry.operation),
+  );
+  const busy = cardAttempts.some(showsRecovery);
   const actionDisabled = busy || readFailed;
+  const actionBlocked = actionDisabled || ownerWriteSending;
   const needsReview =
     form !== null &&
     viewer !== undefined &&
-    form.reviewedVersion !== viewer.version;
-  const takeSubmittedFocus = () => {
+    form.reviewedVersion !== (editBeforeRead?.version ?? viewer.version);
+  const savedEdit =
+    !needsReview && visibleFeedback?.confirmedOperation === "editComment";
+  useAutoDismissEditConfirmation(
+    savedEdit ? feedback : null,
+    setFeedback,
+    status,
+    cardContent,
+  );
+  const takeSubmittedFocus = (operation?: CommunityOperation) => {
+    const submitted =
+      operation === "setLike" ? likeSubmittedFrom : submittedFrom;
     const active = document.activeElement;
-    const source = submittedFrom.current;
-    submittedFrom.current = null;
+    const source = submitted.current;
+    submitted.current = null;
     return source !== null && (active === source || active === document.body);
   };
-  const notifyRemoval = (message: string, submittedFocus: boolean) => {
+  const notifyRemoval = (
+    outcome: DiscussionFeedback,
+    submittedFocus: boolean,
+  ) => {
     updateInlineDraft(null);
     onRemoved(
-      message,
+      outcome,
       submittedFocus ||
         cardContent.current?.contains(document.activeElement) === true,
     );
   };
-  const done = (receipt: CommunityReceipt) => {
-    const message = communityReceiptFeedback(receipt);
+  const done = (receipt: CommunityReceipt, operation?: CommunityOperation) => {
+    const outcome = discussionReceiptFeedback(receipt);
+    const { message } = outcome;
+    const restoreFocus = takeSubmittedFocus(
+      receipt.state === "committed" ? receipt.ack.operation : operation,
+    );
     if (receipt.state === "committed" && receipt.ack.operation === "setLike") {
-      setConfirmedLike(true);
+      if (cardContent.current === null) {
+        onOffPageFeedback(outcome);
+        return;
+      }
+      setConfirmedLike({ version: receipt.ack.version, message });
+      if (operation === undefined) {
+        setFeedback((current) => (current?.likeFeedback ? null : current));
+        return;
+      }
     }
-    const restoreFocus = takeSubmittedFocus();
     if (
       receipt.state === "committed" &&
       receipt.ack.operation === "deleteOwnComment"
     ) {
-      notifyRemoval(message, restoreFocus);
+      notifyRemoval(outcome, restoreFocus);
       return;
     }
     if (cardContent.current === null) {
-      if (message !== "") onOffPageFeedback(message);
+      if (message !== "") onOffPageFeedback(outcome);
     } else {
-      setFeedback({ message, confirmed: receipt.state === "committed" });
+      setFeedback({
+        ...outcome,
+        likeFeedback: operation === "setLike",
+      });
     }
     if (receipt.state !== "committed") return;
     if (
@@ -577,26 +689,30 @@ function DiscussionCard({
           receipt.ack.operation === "editComment" &&
           opener.current?.disabled === false
         )
-          opener.current.focus();
+          opener.current.focus({ preventScroll: true });
         else restoreStatusFocus.current = true;
       }
       updateInlineDraft(null);
     }
   };
-  const setFailure = (failure: CommunityFeedback, cause?: unknown) => {
+  const setFailure = (
+    failure: CommunityFeedback,
+    cause?: unknown,
+    operation?: CommunityOperation,
+  ) => {
+    const restoreFocus = takeSubmittedFocus(operation);
     if (
       cause instanceof CommunityError &&
       cause.code === "COMMUNITY_UNAVAILABLE"
     ) {
-      notifyRemoval(failure.message, takeSubmittedFocus());
+      notifyRemoval(failure, restoreFocus);
       return;
     }
     if (cardContent.current === null) {
-      onOffPageFeedback(failure.message);
+      onOffPageFeedback(failure);
       return;
     }
-    const restoreFocus = takeSubmittedFocus();
-    setFeedback(failure);
+    setFeedback({ ...failure, likeFeedback: operation === "setLike" });
     if (
       !restoreFocus &&
       document.activeElement !== document.body &&
@@ -609,7 +725,7 @@ function DiscussionCard({
   };
   const submit = (event: SubmitEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (viewer === undefined || form === null || actionDisabled || needsReview)
+    if (viewer === undefined || form === null || actionBlocked || needsReview)
       return;
     rememberFocus(editor.current);
     if (form.kind === "edit") {
@@ -618,12 +734,26 @@ function DiscussionCard({
           text: draft,
           expectedVersion: form.reviewedVersion,
         })
-        .then(done, (failure: unknown) => {
-          setFailure(
-            communityFeedback(failure, "editComment", { text: draft }),
-            failure,
-          );
-        });
+        .then(
+          (receipt) => {
+            if (
+              receipt.state === "committed" &&
+              receipt.ack.version !== null &&
+              cardContent.current !== null
+            )
+              setConfirmedEdit({
+                version: receipt.ack.version,
+                body: draft.trim(),
+              });
+            done(receipt);
+          },
+          (failure: unknown) => {
+            setFailure(
+              communityFeedback(failure, "editComment", { text: draft }),
+              failure,
+            );
+          },
+        );
     } else {
       const parsedReason = reportReasonSchema.safeParse(reason);
       if (!parsedReason.success) {
@@ -653,8 +783,11 @@ function DiscussionCard({
         });
     }
   };
-  const likeAwaitingRead = confirmedLike && (readFailed || viewerRefreshing);
-  const likeCount = likeAwaitingRead ? publicCount : comment.likeCount;
+  const liked = !likeReadFailed && viewer?.liked === true;
+  const likeCount = likeReadFailed ? publicCount : comment.likeCount;
+  const likeCountLabel =
+    likeCount === undefined ? "" : ` (${String(likeCount)})`;
+  const unlikeLabel = "إلغاء الإعجاب";
   const actionClass = text
     ? "button button--small button--ghost"
     : illustrated["actionBtn"];
@@ -693,7 +826,7 @@ function DiscussionCard({
           </time>
         </p>
         <p className={text ? textStyles["body"] : illustrated["text"]}>
-          {comment.body}
+          {commentBody}
         </p>
         <div className={illustrated["actions"]}>
           {viewer !== undefined ? (
@@ -701,10 +834,20 @@ function DiscussionCard({
               <button
                 type="button"
                 className={actionClass}
-                aria-pressed={likeAwaitingRead ? undefined : viewer.liked}
-                disabled={actionDisabled || likeAwaitingRead}
+                aria-pressed={likeReadFailed ? undefined : viewer.liked}
+                aria-disabled={
+                  ownerWriteSending ||
+                  likeSending ||
+                  likeAwaitingRead ||
+                  undefined
+                }
+                disabled={actionDisabled}
                 onClick={(event) => {
-                  rememberFocus(event.currentTarget);
+                  if (actionBlocked || likeSending || likeAwaitingRead) return;
+                  likeSubmittedFrom.current =
+                    document.activeElement === event.currentTarget
+                      ? event.currentTarget
+                      : null;
                   void actions
                     .setLike(comment.id, {
                       liked: !viewer.liked,
@@ -714,13 +857,25 @@ function DiscussionCard({
                       setFailure(
                         communityFeedback(failure, "setLike"),
                         failure,
+                        "setLike",
                       );
                     });
                 }}
               >
                 <ThumbsUp size={14} aria-hidden="true" />{" "}
-                {likeAwaitingRead || !viewer.liked ? "إعجاب" : "إلغاء الإعجاب"}
-                {likeCount === undefined ? null : ` (${String(likeCount)})`}
+                <span className={illustrated["likeLabel"]}>
+                  <span>
+                    {liked ? unlikeLabel : "إعجاب"}
+                    {likeCountLabel}
+                  </span>
+                  <span
+                    aria-hidden="true"
+                    className={illustrated["likeLabelReserve"]}
+                  >
+                    {unlikeLabel}
+                    {likeCountLabel}
+                  </span>
+                </span>
               </button>
               {viewer.isOwn ? (
                 <>
@@ -728,13 +883,15 @@ function DiscussionCard({
                     type="button"
                     className={actionClass}
                     ref={opener}
+                    aria-disabled={ownerWriteSending || undefined}
                     disabled={actionDisabled}
                     onClick={() => {
-                      if (form?.kind === "edit") return;
+                      if (actionBlocked || form?.kind === "edit") return;
                       updateInlineDraft({
                         kind: "edit",
-                        reviewedVersion: viewer.version,
-                        text: comment.body,
+                        reviewedVersion:
+                          editBeforeRead?.version ?? viewer.version,
+                        text: commentBody,
                         reason: "",
                       });
                       setFeedback(null);
@@ -745,12 +902,15 @@ function DiscussionCard({
                   <button
                     type="button"
                     className={actionClass}
+                    aria-disabled={ownerWriteSending || undefined}
                     disabled={actionDisabled}
                     onClick={(event) => {
+                      if (actionBlocked) return;
                       rememberFocus(event.currentTarget);
                       void actions
                         .deleteOwnComment(comment.id, {
-                          expectedVersion: viewer.version,
+                          expectedVersion:
+                            editBeforeRead?.version ?? viewer.version,
                         })
                         .then(done, (failure: unknown) => {
                           setFailure(
@@ -768,9 +928,10 @@ function DiscussionCard({
                   type="button"
                   className={actionClass}
                   ref={opener}
+                  aria-disabled={ownerWriteSending || undefined}
                   disabled={actionDisabled || viewer.hasActiveReport}
                   onClick={() => {
-                    if (form?.kind === "report") return;
+                    if (actionBlocked || form?.kind === "report") return;
                     updateInlineDraft({
                       kind: "report",
                       reviewedVersion: viewer.version,
@@ -802,7 +963,7 @@ function DiscussionCard({
                   ref={reasonSelect}
                   id={`${fieldId}-reason`}
                   value={reason}
-                  disabled={busy}
+                  disabled={busy || ownerWriteSending}
                   aria-invalid={feedback?.field === "body.reason"}
                   aria-describedby={
                     feedback?.field === "body.reason"
@@ -829,7 +990,7 @@ function DiscussionCard({
               ref={textarea}
               id={fieldId}
               value={draft}
-              readOnly={busy}
+              readOnly={busy || ownerWriteSending}
               rows={3}
               className={text ? undefined : illustrated["inlineEditor"]}
               aria-invalid={
@@ -854,6 +1015,7 @@ function DiscussionCard({
               <button
                 type="submit"
                 className={actionClass}
+                aria-disabled={ownerWriteSending || undefined}
                 disabled={actionDisabled || needsReview}
               >
                 {form.kind === "edit" ? "حفظ التعديل" : "إرسال البلاغ"}
@@ -862,11 +1024,14 @@ function DiscussionCard({
                 <button
                   type="button"
                   className={actionClass}
+                  aria-disabled={ownerWriteSending || undefined}
                   disabled={actionDisabled}
                   onClick={() => {
+                    if (actionBlocked) return;
                     updateInlineDraft({
                       ...form,
-                      reviewedVersion: viewer.version,
+                      reviewedVersion:
+                        editBeforeRead?.version ?? viewer.version,
                     });
                     setFeedback(null);
                   }}
@@ -877,8 +1042,10 @@ function DiscussionCard({
               <button
                 type="button"
                 className={actionClass}
+                aria-disabled={ownerWriteSending || undefined}
                 disabled={busy}
                 onClick={() => {
+                  if (ownerWriteSending) return;
                   if (opener.current?.disabled === false)
                     opener.current.focus();
                   else cardContent.current?.focus();
@@ -897,10 +1064,12 @@ function DiscussionCard({
             ref={status}
             tabIndex={-1}
             role="status"
+            className={savedEdit ? commentSuccessClass : undefined}
             {...reportFocus}
           >
+            {savedEdit ? <CircleCheck size={14} aria-hidden="true" /> : null}
             {needsReview
-              ? visibleFeedback?.confirmed ||
+              ? visibleFeedback?.confirmedOperation !== undefined ||
                 visibleFeedback?.message === closedCommunityAction
                 ? `${visibleFeedback.message} ${staleCommunityAction}`
                 : staleCommunityAction
@@ -910,15 +1079,17 @@ function DiscussionCard({
         <CommunityRecovery
           actions={{
             ...actions,
-            pending: actions.pending.filter(
-              (entry) => entry.commentId === comment.id,
-            ),
+            pending: cardAttempts,
           }}
           onReceipt={done}
           focusAfterRecovery={status}
           fallbackRecoveryFocus={cardContent}
-          onFailure={(failure) => {
-            setFailure(communityFeedback(failure, "getReceipt"), failure);
+          onFailure={(failure, operation) => {
+            setFailure(
+              communityFeedback(failure, "getReceipt"),
+              failure,
+              operation,
+            );
           }}
         />
       </div>
@@ -1012,11 +1183,12 @@ function DiscussionContent({
       return { ...current, inline };
     });
   };
-  const [feedback, setFeedback] = useState<CommunityFeedback | null>(null);
+  const [feedback, setFeedback] = useState<DiscussionFeedback | null>(null);
   const fieldId = useId();
   const formField = useRef<HTMLTextAreaElement>(null);
   const headingRef = useRef<HTMLHeadingElement>(null);
   const outcomeRef = useRef<HTMLParagraphElement>(null);
+  useAutoDismissEditConfirmation(feedback, setFeedback, outcomeRef, headingRef);
   const pathname = usePathname();
   const returnPath =
     target.kind === "chapter" ? sanitizeReturnPath(pathname) : null;
@@ -1092,7 +1264,7 @@ function DiscussionContent({
   );
   const label = target.kind === "chapter" ? "الفصل" : "العمل";
   const done = (receipt: CommunityReceipt) => {
-    setFeedback({ message: communityReceiptFeedback(receipt) });
+    setFeedback(discussionReceiptFeedback(receipt));
     if (receipt.state !== "committed") return;
     switch (receipt.ack.operation) {
       case "createComment":
@@ -1127,7 +1299,6 @@ function DiscussionContent({
       actions={actions}
       text={text}
       readFailed={viewerReadFailed}
-      viewerRefreshing={reads.viewer.isFetching}
       publicCount={
         reads.public.isFetching
           ? undefined
@@ -1138,13 +1309,11 @@ function DiscussionContent({
       updateInlineDraft={(draft) => {
         updateInlineDraft(comment.id, draft);
       }}
-      onRemoved={(message, restoreFocus) => {
-        if (restoreFocus) headingRef.current?.focus();
-        setFeedback({ message });
+      onRemoved={(outcome, restoreFocus) => {
+        if (restoreFocus) headingRef.current?.focus({ preventScroll: true });
+        setFeedback(outcome);
       }}
-      onOffPageFeedback={(message) => {
-        setFeedback({ message });
-      }}
+      onOffPageFeedback={setFeedback}
     />
   ));
   const report = actions.confirmedReport;
@@ -1159,13 +1328,9 @@ function DiscussionContent({
   const visibleFeedback =
     offPageReport &&
     (feedback === null || feedback.message === unconfirmedCommunityAction)
-      ? {
-          message: communityReceiptFeedback({
-            state: "committed",
-            ack: report,
-          }),
-        }
+      ? discussionReceiptFeedback({ state: "committed", ack: report })
       : feedback;
+  const showCommentSuccess = isOwnerWrite(visibleFeedback?.confirmedOperation);
   const heading = (
     <h2
       id={`${fieldId}-heading`}
@@ -1289,8 +1454,12 @@ function DiscussionContent({
           role="status"
           ref={outcomeRef}
           tabIndex={-1}
+          className={showCommentSuccess ? commentSuccessClass : undefined}
           {...offPageReportFocus}
         >
+          {showCommentSuccess ? (
+            <CircleCheck size={14} aria-hidden="true" />
+          ) : null}
           {visibleFeedback.message}
         </p>
       ) : null}

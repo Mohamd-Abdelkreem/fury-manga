@@ -4,9 +4,13 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import type { Route } from "next";
-import { Eye, Save } from "lucide-react";
+import { AlertCircle, CheckCircle2, Eye, Save } from "lucide-react";
 import { ZodError } from "zod";
-import type { PublicationStatus } from "@fury/contracts";
+import {
+  positiveIntegerSchema,
+  type AdminChapterListQuery,
+  type PublicationStatus,
+} from "@fury/contracts";
 import { Button } from "@/components/ui/Button/Button";
 import { TextInput } from "@/components/ui/FormInput/FormInput";
 
@@ -18,6 +22,7 @@ import {
 import { useAdminWorkDetail } from "../../hooks/admin-content.hooks";
 import {
   useAdminChapterDetail,
+  useAdminChapterList,
   useSaveAdminChapter,
   usePublishAdminChapter,
 } from "../../hooks/admin-chapter.hooks";
@@ -44,15 +49,36 @@ interface AdminChapterFormProps {
   chapterId?: string | undefined;
 }
 
+const latestChapterQuery = {
+  page: 1,
+  limit: 1,
+  sort: "number_desc",
+} satisfies AdminChapterListQuery;
+
 export function AdminChapterForm({ workId, chapterId }: AdminChapterFormProps) {
   const router = useRouter();
+  const creating = chapterId === undefined;
   const work = useAdminWorkDetail(workId);
   const detail = useAdminChapterDetail(workId, chapterId);
+  const latestChapter = useAdminChapterList(workId, latestChapterQuery, {
+    enabled: creating,
+    staleTime: 0,
+  });
+  const nextNumber = (latestChapter.data?.items[0]?.number ?? 0) + 1;
+  const defaultNumber = creating
+    ? (positiveIntegerSchema.safeParse(nextNumber).data ?? Number.NaN)
+    : 1;
+  const latestChapterUnavailable =
+    creating &&
+    (latestChapter.denied ||
+      latestChapter.actorId !== work.actorId ||
+      latestChapter.data === undefined);
   const save = useSaveAdminChapter();
   const publication = usePublishAdminChapter();
   const [publicationTarget, setPublicationTarget] =
     useState<PublicationStatus | null>(null);
-  const [number, setNumber] = useState(1);
+  const [enteredNumber, setNumber] = useState<number>();
+  const number = enteredNumber ?? defaultNumber;
   const [title, setTitle] = useState("");
   const [pages, setPages] = useState<EditableChapterPage[]>([]);
   const [savedPages, setSavedPages] = useState<EditableChapterPage[]>([]);
@@ -60,9 +86,15 @@ export function AdminChapterForm({ workId, chapterId }: AdminChapterFormProps) {
   const [savedTextBlocks, setSavedTextBlocks] = useState<EditableTextBlock[]>(
     [],
   );
-  const [savedNumber, setSavedNumber] = useState(1);
+  const [persistedNumber, setSavedNumber] = useState<number>();
+  const savedNumber = persistedNumber ?? defaultNumber;
   const [savedTitle, setSavedTitle] = useState("");
   const [message, setMessage] = useState("");
+  const [messageTone, setMessageTone] = useState<"success" | "error">("error");
+  const showStatus = (text: string, tone: "success" | "error") => {
+    setMessageTone(tone);
+    setMessage(text);
+  };
   const [needsReconcile, setNeedsReconcile] = useState(false);
   const [fieldErrors, setFieldErrors] = useState<{
     number?: string;
@@ -90,7 +122,7 @@ export function AdminChapterForm({ workId, chapterId }: AdminChapterFormProps) {
   const editRevision = useRef(0);
   const activeActor = useRef(work.actorId);
   const hasUnsavedChanges =
-    number !== savedNumber ||
+    !Object.is(number, savedNumber) ||
     title !== savedTitle ||
     JSON.stringify(pages) !== JSON.stringify(savedPages) ||
     JSON.stringify(textBlocks) !== JSON.stringify(savedTextBlocks);
@@ -166,6 +198,7 @@ export function AdminChapterForm({ workId, chapterId }: AdminChapterFormProps) {
       detail.denied ||
       work.isError ||
       detail.isError ||
+      latestChapterUnavailable ||
       work.actorId === null ||
       activeActor.current !== work.actorId
     )
@@ -219,7 +252,7 @@ export function AdminChapterForm({ workId, chapterId }: AdminChapterFormProps) {
         version: saved.version,
         actorId: actorAtSubmit,
       });
-      setMessage("حُفظت مسودة الفصل على الخادم.");
+      showStatus("حُفظت مسودة الفصل على الخادم.", "success");
       if (!editing) {
         router.replace(
           `/admin/works/${workId}/chapters/${saved.id}/edit` as Route,
@@ -242,7 +275,7 @@ export function AdminChapterForm({ workId, chapterId }: AdminChapterFormProps) {
               }
             : {}),
         });
-        setMessage("راجع بيانات الفصل قبل الحفظ.");
+        showStatus("راجع بيانات الفصل قبل الحفظ.", "error");
         return;
       }
       if (error instanceof SafeAdminContentError) {
@@ -254,10 +287,10 @@ export function AdminChapterForm({ workId, chapterId }: AdminChapterFormProps) {
             error.code === "INTERNAL_SERVER_ERROR" ||
             error.code === "HTTP_ERROR",
         );
-        setMessage(adminChapterErrorMessage(error));
+        showStatus(adminChapterErrorMessage(error), "error");
         return;
       }
-      setMessage("تعذر تأكيد حفظ الفصل. بقيت تعديلاتك في النموذج.");
+      showStatus("تعذر تأكيد حفظ الفصل. بقيت تعديلاتك في النموذج.", "error");
     }
   };
 
@@ -267,8 +300,9 @@ export function AdminChapterForm({ workId, chapterId }: AdminChapterFormProps) {
     try {
       latest = await detail.retryAccess();
     } catch {
-      setMessage(
+      showStatus(
         "تعذر قراءة النسخة المحفوظة. احتفظ بتعديلاتك وأعد المحاولة لاحقًا.",
+        "error",
       );
       return;
     }
@@ -283,8 +317,9 @@ export function AdminChapterForm({ workId, chapterId }: AdminChapterFormProps) {
     setSavedPages(savedChapterPages(latest));
     setSavedTextBlocks(readSavedTextBlocks(latest));
     setNeedsReconcile(false);
-    setMessage(
+    showStatus(
       "حُمّلت النسخة المحفوظة للمقارنة. بقيت تعديلاتك الحالية كما هي.",
+      "success",
     );
   };
 
@@ -311,16 +346,17 @@ export function AdminChapterForm({ workId, chapterId }: AdminChapterFormProps) {
       });
       if (actorAtSubmit === null || activeActor.current !== actorAtSubmit)
         return;
-      setMessage(
+      showStatus(
         confirmed.transition.transitioned
           ? "تم تأكيد تغيير حالة الفصل المحفوظة."
           : "حالة الفصل محفوظة بالفعل.",
+        "success",
       );
     } catch (error: unknown) {
       if (actorAtSubmit === null || activeActor.current !== actorAtSubmit)
         return;
       setNeedsReconcile(true);
-      setMessage(adminChapterErrorMessage(error));
+      showStatus(adminChapterErrorMessage(error), "error");
     } finally {
       if (actorAtSubmit !== null && activeActor.current === actorAtSubmit)
         setPublicationTarget(null);
@@ -330,6 +366,13 @@ export function AdminChapterForm({ workId, chapterId }: AdminChapterFormProps) {
   if (
     !work.sessionReady ||
     (work.available && work.isPending && !work.denied) ||
+    (creating &&
+      work.available &&
+      !work.denied &&
+      latestChapter.actorId !== null &&
+      (latestChapter.isPending ||
+        (latestChapter.isFetching && !latestChapter.isFetchedAfterMount)) &&
+      !latestChapter.denied) ||
     (chapterId !== undefined &&
       detail.actorId !== null &&
       detail.isPending &&
@@ -343,6 +386,7 @@ export function AdminChapterForm({ workId, chapterId }: AdminChapterFormProps) {
     detail.denied ||
     work.isError ||
     detail.isError ||
+    latestChapterUnavailable ||
     work.data === undefined ||
     (chapterId !== undefined &&
       (detail.data === undefined ||
@@ -358,18 +402,38 @@ export function AdminChapterForm({ workId, chapterId }: AdminChapterFormProps) {
           size="md"
           onClick={() => {
             void work.retryAccess().catch((error: unknown) => {
-              setMessage(adminChapterErrorMessage(error));
+              showStatus(adminChapterErrorMessage(error), "error");
             });
             if (chapterId !== undefined) {
               void detail.retryAccess().catch((error: unknown) => {
-                setMessage(adminChapterErrorMessage(error));
+                showStatus(adminChapterErrorMessage(error), "error");
+              });
+            } else if (latestChapterUnavailable) {
+              void latestChapter.retryAccess().catch((error: unknown) => {
+                showStatus(adminChapterErrorMessage(error), "error");
               });
             }
           }}
         >
           إعادة المحاولة
         </Button>
-        {message && <p role="status">{message}</p>}
+        {message ? (
+          <div
+            className={[styles["feedbackBanner"], styles["feedbackBannerError"]]
+              .filter(Boolean)
+              .join(" ")}
+          >
+            <span className={styles["bannerContent"]}>
+              <AlertCircle
+                className={styles["bannerIcon"]}
+                aria-hidden="true"
+              />
+              <p role="status" className={styles["bannerText"]}>
+                {message}
+              </p>
+            </span>
+          </div>
+        ) : null}
       </section>
     );
   }
@@ -465,6 +529,7 @@ export function AdminChapterForm({ workId, chapterId }: AdminChapterFormProps) {
             <Button
               variant="secondary"
               size="md"
+              disabled={Number.isNaN(number)}
               onClick={() => {
                 setPreviewOpen(true);
               }}
@@ -536,38 +601,108 @@ export function AdminChapterForm({ workId, chapterId }: AdminChapterFormProps) {
             </div>
           </section>
           {illustrated ? (
-            <>
-              <IllustratedChapterEditor
-                key={editorScope}
-                pages={pages}
-                batchActive={batchActive}
-                onChange={changePages}
-                selectionDisabled={
-                  save.isPending ||
-                  publication.isPending ||
-                  publicationTarget !== null
-                }
-                onBatchActiveChange={changeBatchActivity}
-              />
-              {fieldErrors.pages ? (
-                <p className={styles["errorText"]} role="alert">
-                  {fieldErrors.pages}
-                </p>
-              ) : null}
-            </>
+            <IllustratedChapterEditor
+              key={editorScope}
+              pages={pages}
+              batchActive={batchActive}
+              onChange={changePages}
+              selectionDisabled={
+                save.isPending ||
+                publication.isPending ||
+                publicationTarget !== null
+              }
+              onBatchActiveChange={changeBatchActivity}
+            />
           ) : (
-            <>
-              <TextChapterEditor
-                blocks={textBlocks}
-                onChange={changeTextBlocks}
-              />
-              {fieldErrors.textContent ? (
-                <p className={styles["errorText"]} role="alert">
-                  {fieldErrors.textContent}
-                </p>
-              ) : null}
-            </>
+            <TextChapterEditor
+              blocks={textBlocks}
+              onChange={changeTextBlocks}
+            />
           )}
+          {fieldErrors.pages ||
+          fieldErrors.textContent ||
+          serverRevisionChanged ||
+          message !== "" ||
+          (requiresComparison && chapterId !== undefined) ? (
+            <div className={styles["feedbackStack"]}>
+              {fieldErrors.pages ? (
+                <div className={styles["errorBanner"]} role="alert">
+                  <span className={styles["bannerContent"]}>
+                    <AlertCircle
+                      className={styles["bannerIcon"]}
+                      aria-hidden="true"
+                    />
+                    <p className={styles["bannerText"]}>{fieldErrors.pages}</p>
+                  </span>
+                </div>
+              ) : null}
+              {fieldErrors.textContent ? (
+                <div className={styles["errorBanner"]} role="alert">
+                  <span className={styles["bannerContent"]}>
+                    <AlertCircle
+                      className={styles["bannerIcon"]}
+                      aria-hidden="true"
+                    />
+                    <p className={styles["bannerText"]}>
+                      {fieldErrors.textContent}
+                    </p>
+                  </span>
+                </div>
+              ) : null}
+              {serverRevisionChanged ||
+              message !== "" ||
+              (requiresComparison && chapterId !== undefined) ? (
+                <div
+                  className={[
+                    styles["feedbackBanner"],
+                    serverRevisionChanged
+                      ? styles["feedbackBannerWarning"]
+                      : messageTone === "success"
+                        ? styles["feedbackBannerSuccess"]
+                        : styles["feedbackBannerError"],
+                  ]
+                    .filter(Boolean)
+                    .join(" ")}
+                >
+                  {serverRevisionChanged || message !== "" ? (
+                    <span className={styles["bannerContent"]}>
+                      {messageTone === "success" && !serverRevisionChanged ? (
+                        <CheckCircle2
+                          className={styles["bannerIcon"]}
+                          aria-hidden="true"
+                        />
+                      ) : (
+                        <AlertCircle
+                          className={styles["bannerIcon"]}
+                          aria-hidden="true"
+                        />
+                      )}
+                      <p
+                        role="status"
+                        aria-live="polite"
+                        className={styles["bannerText"]}
+                      >
+                        {serverRevisionChanged
+                          ? "تغيّرت النسخة المحفوظة على الخادم. بقيت تعديلاتك؛ حمّل النسخة للمقارنة قبل الحفظ."
+                          : message}
+                      </p>
+                    </span>
+                  ) : null}
+                  {requiresComparison && chapterId !== undefined ? (
+                    <Button
+                      variant="secondary"
+                      size="sm"
+                      onClick={() => {
+                        void reconcileSavedChapter();
+                      }}
+                    >
+                      تحميل النسخة المحفوظة للمقارنة
+                    </Button>
+                  ) : null}
+                </div>
+              ) : null}
+            </div>
+          ) : null}
         </div>
         <aside className={styles["sidebarColumn"]}>
           <div className={styles["card"]}>
@@ -583,24 +718,6 @@ export function AdminChapterForm({ workId, chapterId }: AdminChapterFormProps) {
           </div>
         </aside>
       </div>
-      {serverRevisionChanged || message ? (
-        <p role="status" aria-live="polite">
-          {serverRevisionChanged
-            ? "تغيّرت النسخة المحفوظة على الخادم. بقيت تعديلاتك؛ حمّل النسخة للمقارنة قبل الحفظ."
-            : message}
-        </p>
-      ) : null}
-      {requiresComparison && chapterId !== undefined ? (
-        <Button
-          variant="secondary"
-          size="md"
-          onClick={() => {
-            void reconcileSavedChapter();
-          }}
-        >
-          تحميل النسخة المحفوظة للمقارنة
-        </Button>
-      ) : null}
       <ChapterPreviewModal
         scopeKey={`${workId}:${chapterId ?? "new"}`}
         isOpen={previewOpen}

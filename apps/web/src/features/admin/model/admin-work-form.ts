@@ -104,8 +104,8 @@ const FORM_FIELD_ERRORS: Readonly<Record<string, string>> = {
   categoryIds: "اختر 100 تصنيف محفوظ كحد أقصى.",
   tagsText: "اختصر الوسوم إلى 1000 حرف أو أقل.",
   featuredOrderText: "راجع موضع العرض المميز.",
-  coverAssetId: "اختر غلافًا محفوظًا صالحًا.",
-  backgroundAssetId: "اختر خلفية محفوظة صالحة.",
+  coverAssetId: "ارفع صورة غلاف صالحة.",
+  backgroundAssetId: "ارفع صورة خلفية صالحة.",
 };
 
 export const adminWorkFormErrorMap: z.core.$ZodErrorMap = (issue) =>

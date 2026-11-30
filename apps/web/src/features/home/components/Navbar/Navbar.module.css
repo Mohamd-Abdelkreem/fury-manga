@@ -9,6 +9,11 @@
   top: 0;
   z-index: 50;
   width: 100%;
+  background: rgba(12, 12, 12, 0.92);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.35);
 }
 
 .inner {
@@ -91,17 +96,23 @@
 .navLink {
   position: relative;
   padding: 0.5rem 1rem;
+  border: 1px solid rgba(255, 71, 71, 0);
   border-radius: 0.75rem;
+  color: rgba(255, 255, 255, 0.86);
+  background-color: rgba(255, 71, 71, 0);
   font-size: 0.875rem;
-  transition: all 0.2s;
+  transition:
+    color 0.35s cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 0.35s cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 0.35s cubic-bezier(0.22, 1, 0.36, 1);
   text-decoration: none;
 }
 
 .navLink:hover,
 .navLink[aria-current="page"] {
-  border: 1px solid var(--primary);
+  border-color: var(--primary);
   color: var(--foreground);
-  background: rgba(255, 71, 71, 0.1);
+  background-color: rgba(255, 71, 71, 0.1);
 }
 
 /* ── Actions ── */
@@ -199,7 +210,10 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  transition: all 0.2s;
+  transition:
+    color 0.32s cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 0.32s cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 0.32s cubic-bezier(0.22, 1, 0.36, 1);
   cursor: pointer;
   border: 1px solid var(--border);
   color: var(--muted-foreground);
@@ -238,7 +252,9 @@
   padding-left: 1rem;
   padding-right: 1rem;
   border-radius: 0.75rem;
-  transition: all 0.2s;
+  transition:
+    filter 0.32s cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 0.32s cubic-bezier(0.22, 1, 0.36, 1);
   cursor: pointer;
   border: 1px solid rgba(255, 71, 71, 0.5);
   color: var(--foreground);
@@ -280,6 +296,11 @@
   left: 0;
   right: 0;
   z-index: 49;
+  background: rgba(12, 12, 12, 0.96);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  box-shadow: 0 12px 24px rgba(0, 0, 0, 0.45);
   border-bottom-left-radius: 1rem;
   border-bottom-right-radius: 1rem;
 }
@@ -298,17 +319,24 @@
 
 .mobileNavLink {
   padding: 0.75rem 1rem;
+  border: 1px solid rgba(255, 71, 71, 0);
   border-radius: 0.75rem;
+  color: rgba(255, 255, 255, 0.86);
+  background-color: rgba(255, 71, 71, 0);
   font-size: 0.875rem;
-  transition: all 0.2s;
+  transition:
+    color 0.35s cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 0.35s cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 0.35s cubic-bezier(0.22, 1, 0.36, 1);
   text-decoration: none;
   display: block;
 }
 
 .mobileNavLink:hover,
 .mobileNavLink[aria-current="page"] {
-  color: var(--primary);
-  background: rgba(255, 71, 71, 0.08);
+  border-color: var(--primary);
+  color: var(--foreground);
+  background-color: rgba(255, 71, 71, 0.08);
 }
 
 .mobileSearch {

@@ -16,6 +16,7 @@ import {
 import {
   createCommentInputSchema,
   deleteOwnCommentInputSchema,
+  editCommentInputSchema,
   type AuthUserData,
   type DiscussionTargetInput,
   type ViewerComment,
@@ -245,11 +246,87 @@ function pagedDiscussion() {
 }
 
 describe("persisted discussion", () => {
+  it("keeps the editor steady until a save is confirmed and dismisses confirmation after two seconds", async () => {
+    const { original, setup } = pagedDiscussion();
+    const editedText = "Updated comment";
+    const writeStarted = Promise.withResolvers<undefined>();
+    const saved = Promise.withResolvers<undefined>();
+    const refreshed = Promise.withResolvers<ViewerComment[]>();
+    let writes = 0;
+    let current = original;
+    const client = setup(
+      () => (current === original ? [original] : refreshed.promise),
+      async (config) => {
+        const input = editCommentInputSchema.parse(
+          JSON.parse(String(config.data)),
+        );
+        writes++;
+        writeStarted.resolve(undefined);
+        await saved.promise;
+        current = { ...original, body: input.text, version: 2 };
+        return {
+          operation: "editComment",
+          commandId: input.commandId,
+          commentId: original.id,
+          reportId: null,
+          version: 2,
+        };
+      },
+    );
+    const edit = await screen.findByRole("button", { name: "تعديل" });
+    fireEvent.click(edit);
+    fireEvent.change(screen.getByRole("textbox", { name: "تعديل التعليق" }), {
+      target: { value: editedText },
+    });
+    const save = screen.getByRole("button", { name: "حفظ التعديل" });
+    const card = within(screen.getByRole("article"));
+    save.focus();
+    fireEvent.click(save);
+    await act(() => writeStarted.promise);
+    expect(card.queryByRole("group")).toBeNull();
+    expect(card.queryByRole("status")).toBeNull();
+    expect(save).toHaveFocus();
+    expect(save).toBeEnabled();
+    expect(save).toHaveAttribute("aria-disabled", "true");
+    fireEvent.click(save);
+
+    vi.useFakeTimers();
+    try {
+      await act(async () => {
+        saved.resolve(undefined);
+        await vi.advanceTimersByTimeAsync(0);
+      });
+      const confirmation = screen.getByText("حُفظ تعديلك.");
+      expect(screen.getByText(editedText)).toBeVisible();
+      expect(screen.queryByText(original.body)).toBeNull();
+      confirmation.focus();
+      await act(() => vi.advanceTimersByTimeAsync(1_999));
+      expect(confirmation).toBeVisible();
+      await act(() => vi.advanceTimersByTimeAsync(1));
+      expect(confirmation).not.toBeInTheDocument();
+      expect(screen.getByText(editedText)).toBeVisible();
+      expect(writes).toBe(1);
+      expect(screen.getByRole("article")).toContainElement(
+        document.activeElement as HTMLElement,
+      );
+      await act(async () => {
+        refreshed.resolve([current]);
+        await vi.advanceTimersByTimeAsync(0);
+      });
+      expect(screen.getByText(editedText)).toBeVisible();
+    } finally {
+      vi.useRealTimers();
+      client.clear();
+    }
+  });
+
   it.each(["acknowledgement", "receipt"] as const)(
-    "removes a confirmed deletion by %s despite failed and late list reads",
+    "keeps the card stable until deletion is confirmed by %s despite failed and late list reads",
     async (confirmation) => {
       const { original, fillers, setup } = pagedDiscussion();
       const oldReply = Promise.withResolvers<ViewerComment[]>();
+      const deleteStarted = Promise.withResolvers<undefined>();
+      const deleteResponse = Promise.withResolvers<undefined>();
       let phase: "initial" | "old" | "failing" | "fresh" = "initial";
       let oldReads = 0;
       let deletes = 0;
@@ -271,7 +348,7 @@ describe("persisted discussion", () => {
             throw new AxiosError("List offline", "ERR_NETWORK");
           return phase === "fresh" ? fillers : [original, ...fillers];
         },
-        (config) => {
+        async (config) => {
           if (config.method === "get") {
             expect(config.url?.split("/").at(-1)).toBe(commandId);
             phase = "failing";
@@ -281,6 +358,8 @@ describe("persisted discussion", () => {
           commandId = deleteOwnCommentInputSchema.parse(
             JSON.parse(String(config.data)),
           ).commandId;
+          deleteStarted.resolve(undefined);
+          await deleteResponse.promise;
           if (confirmation === "receipt")
             throw new AxiosError("Reply lost", "ERR_NETWORK", config);
           phase = "failing";
@@ -297,13 +376,25 @@ describe("persisted discussion", () => {
         pendingReads = client.refetchQueries({ queryKey: ["community"] });
       });
       await waitFor(() => expect(oldReads).toBe(2));
+      remove.focus();
       fireEvent.click(remove);
+      await act(() => deleteStarted.promise);
+      expect(row.queryByRole("group")).toBeNull();
+      expect(row.queryByRole("status")).toBeNull();
+      expect(row.getByText(original.body)).toBeVisible();
+      expect(remove).toBeEnabled();
+      expect(remove).toHaveFocus();
+      expect(remove).toHaveAttribute("aria-disabled", "true");
+      fireEvent.click(remove);
+      deleteResponse.resolve(undefined);
       if (confirmation === "receipt") {
         fireEvent.click(
           await row.findByRole("button", { name: "تحقّق من حالة الإجراء" }),
         );
       }
-      expect(await screen.findByText("حُذف تعليقك.")).toBeVisible();
+      const confirmationNotice = await screen.findByText("حُذف تعليقك.");
+      expect(confirmationNotice).toBeVisible();
+      expect(confirmationNotice).toHaveClass("form-notice");
       const retry = await screen.findByRole("button", {
         name: "إعادة المحاولة",
       });
@@ -516,6 +607,101 @@ describe("persisted discussion", () => {
     ).toBeEnabled();
     expect(writes).toBe(1);
   });
+
+  it.each([false, true])(
+    "updates only the like button after saving and refreshing (initially liked: %s)",
+    async (initiallyLiked) => {
+      const { original, setup } = pagedDiscussion();
+      const writeStarted = Promise.withResolvers<undefined>();
+      const saved = Promise.withResolvers<undefined>();
+      const viewerRefetch = Promise.withResolvers<undefined>();
+      const refetchedRows = Promise.withResolvers<ViewerComment[]>();
+      const initialRows = [
+        {
+          ...original,
+          liked: initiallyLiked,
+          likeCount: initiallyLiked ? 1 : 0,
+          likeVersion: 1,
+        },
+      ];
+      const updatedRows = [
+        {
+          ...original,
+          liked: !initiallyLiked,
+          likeCount: initiallyLiked ? 0 : 1,
+          likeVersion: 2,
+        },
+      ];
+      const transport = vi.fn(async (request: InternalAxiosRequestConfig) => {
+        const input = JSON.parse(String(request.data)) as {
+          commandId: string;
+          liked: boolean;
+          expectedLikeVersion: number;
+        };
+        writeStarted.resolve(undefined);
+        await saved.promise;
+        return {
+          operation: "setLike",
+          commandId: input.commandId,
+          commentId: original.id,
+          reportId: null,
+          version: 2,
+        };
+      });
+      let committed = false;
+      const client = setup((_page, viewer) => {
+        if (!committed) return initialRows;
+        if (!viewer) return updatedRows;
+        viewerRefetch.resolve(undefined);
+        return refetchedRows.promise;
+      }, transport);
+      const row = within(
+        (await screen.findByText(original.body)).closest("article")!,
+      );
+      const button = await row.findByRole("button", { name: /إعجاب/ });
+      const initialLabel = initiallyLiked ? "إلغاء الإعجاب (1)" : "إعجاب (0)";
+      const updatedLabel = initiallyLiked ? "إعجاب (0)" : "إلغاء الإعجاب (1)";
+      const expectStableCard = () => {
+        expect(row.queryByRole("group")).toBeNull();
+        expect(row.queryByRole("status")).toBeNull();
+        expect(row.getByRole("button", { name: "تعديل" })).toBeEnabled();
+        expect(row.getByRole("button", { name: "حذف" })).toBeEnabled();
+        expect(button).toBeEnabled();
+        expect(button).toHaveFocus();
+      };
+
+      button.focus();
+      fireEvent.click(button);
+      await act(() => writeStarted.promise);
+      expectStableCard();
+      expect(button).toHaveAccessibleName(initialLabel);
+      fireEvent.click(button);
+
+      committed = true;
+      await act(async () => {
+        saved.resolve(undefined);
+        await viewerRefetch.promise;
+      });
+      expectStableCard();
+      expect(button).toHaveAccessibleName(initialLabel);
+      fireEvent.click(button);
+
+      refetchedRows.resolve(updatedRows);
+      expect(await row.findByRole("button", { name: updatedLabel })).toBe(
+        button,
+      );
+      expect(button).toHaveAttribute("aria-pressed", String(!initiallyLiked));
+      expectStableCard();
+      expect(transport).toHaveBeenCalledTimes(1);
+      expect(
+        JSON.parse(String(transport.mock.calls[0]?.[0].data)),
+      ).toMatchObject({
+        liked: !initiallyLiked,
+        expectedLikeVersion: 1,
+      });
+      client.clear();
+    },
+  );
 
   it.each(["like acknowledgement", "unlike receipt"] as const)(
     "announces a committed %s before the viewer flag is current",

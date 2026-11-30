@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useReaderChapters } from "../hooks/reader.hooks";
 import { readerChapterPath } from "../model/reader.keys";
 import { ReaderSelect } from "./ReaderSelect";
+import styles from "./ReaderChapterSelect.module.css";
 
 export function ReaderChapterSelect({
   workSlug,
@@ -20,12 +21,13 @@ export function ReaderChapterSelect({
     router.push(readerChapterPath(workSlug, Number(value)));
   };
   return (
-    <div>
+    <div className={styles["root"]}>
       {native ? (
-        <label>
+        <label className={styles["nativeLabel"]}>
           الفصل
           <select
             aria-label="اختيار الفصل"
+            className={styles["nativeSelect"]}
             value={String(chapterNumber)}
             onChange={(event) => {
               navigate(event.target.value);
@@ -46,10 +48,10 @@ export function ReaderChapterSelect({
           onChange={navigate}
         />
       )}
-      <div aria-label="صفحات قائمة الفصول">
+      <div aria-label="صفحات قائمة الفصول" className={styles["pager"]}>
         <button
           type="button"
-          className="button button--small"
+          className={styles["pageBtn"]}
           disabled={chapters.page <= 1 || chapters.loading}
           onClick={() => {
             chapters.setPage(chapters.page - 1);
@@ -57,10 +59,10 @@ export function ReaderChapterSelect({
         >
           صفحة فصول أقل
         </button>
-        <span>صفحة {chapters.page}</span>
+        <span className={styles["pageLabel"]}>صفحة {chapters.page}</span>
         <button
           type="button"
-          className="button button--small"
+          className={styles["pageBtn"]}
           disabled={!chapters.hasNext || chapters.loading}
           onClick={() => {
             chapters.setPage(chapters.page + 1);
@@ -69,13 +71,17 @@ export function ReaderChapterSelect({
           صفحة فصول أكثر
         </button>
       </div>
-      {chapters.loading ? <p role="status">جارٍ تحميل قائمة الفصول.</p> : null}
+      {chapters.loading ? (
+        <p role="status" className={styles["status"]}>
+          جارٍ تحميل قائمة الفصول.
+        </p>
+      ) : null}
       {chapters.error ? (
-        <p role="status">
+        <p role="status" className={styles["status"]}>
           تعذّر تحميل قائمة الفصول. أعد المحاولة.
           <button
             type="button"
-            className="button button--small"
+            className={styles["pageBtn"]}
             onClick={() => {
               void chapters.retry();
             }}

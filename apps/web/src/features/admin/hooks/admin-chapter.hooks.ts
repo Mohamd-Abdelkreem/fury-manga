@@ -133,6 +133,7 @@ const useChapterActorCleanup = (
 export const useAdminChapterList = (
   workId: string,
   query: AdminChapterListQuery,
+  { enabled = true, staleTime }: { enabled?: boolean; staleTime?: number } = {},
 ) => {
   const session = useAdminActor();
   const queryClient = useQueryClient();
@@ -180,7 +181,8 @@ export const useAdminChapterList = (
         ),
       );
     },
-    enabled: actorId !== null && !denied,
+    enabled: enabled && actorId !== null && !denied,
+    ...(staleTime === undefined ? {} : { staleTime }),
     retry: false,
   });
   return {

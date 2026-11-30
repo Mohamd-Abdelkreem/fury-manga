@@ -358,7 +358,7 @@ describe("persisted public Home", () => {
       link.blur();
     });
     act(() => {
-      vi.advanceTimersByTime(7_100);
+      vi.advanceTimersByTime(5_100);
     });
     expect(
       screen.getByRole("heading", { name: "عنوان 2" }),
@@ -406,7 +406,7 @@ describe("persisted public Home", () => {
     expectFeatured(1);
     visibility.mockReturnValue("visible");
     fireEvent(document, new Event("visibilitychange"));
-    elapse(6_999);
+    elapse(4_999);
     expectFeatured(1);
     elapse(1);
     expectFeatured(2);
@@ -431,7 +431,7 @@ describe("persisted public Home", () => {
     vi.useFakeTimers();
     pending.resolve(imageResponse());
     fireEvent.mouseLeave(hero);
-    elapse(6_999);
+    elapse(4_999);
     expectFeatured(2);
     elapse(1);
     expectFeatured(3);

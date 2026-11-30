@@ -7,7 +7,7 @@ import {
   Trash2,
 } from "lucide-react";
 import { Button } from "@/components/ui/Button/Button";
-import { AdminMediaCandidatePicker } from "@/features/media/components/AdminMediaCandidatePicker";
+import { ChapterPageBatchUpload } from "@/features/media/components/ChapterPageBatchUpload";
 import {
   appendChapterPage,
   moveChapterPage,
@@ -36,21 +36,16 @@ export function IllustratedChapterEditor({
           {pages.length})
         </h2>
       </div>
-      <AdminMediaCandidatePicker
-        mediaClass="chapter_page"
-        remainingPageSlots={500 - pages.length}
-        batchActive={batchActive}
-        onBatchActiveChange={onBatchActiveChange}
-        selectionDisabled={selectionDisabled}
-        label="ارفع صورة صفحة أو اختر صورة مقبولة"
-        onAssetSelected={(assetId) => {
-          if (assetId !== null && pages.length < 500) {
-            onChange(appendChapterPage(pages, assetId));
-          }
+      <ChapterPageBatchUpload
+        pageCount={pages.length}
+        onActiveChange={onBatchActiveChange}
+        disabled={selectionDisabled}
+        onComplete={(assetIds) => {
+          onChange(appendChapterPage(pages, ...assetIds));
         }}
       />
       <p className={styles["subtitle"]}>
-        تُحفظ الصورة أولاً في الوسائط. احفظ الفصل لربط الصفحات بالترتيب المعروض.
+        بعد اكتمال الرفع، احفظ الفصل لربط الصفحات بالترتيب المعروض.
       </p>
       {pages.length === 0 ? (
         <p className={styles["emptyStateText"]}>
@@ -77,7 +72,7 @@ export function IllustratedChapterEditor({
                 <Button
                   variant="secondary"
                   size="iconSm"
-                  disabled={index === 0}
+                  disabled={batchActive || index === 0}
                   aria-label={`تحريك الصفحة ${String(index + 1)} للأعلى`}
                   onClick={() => {
                     onChange(moveChapterPage(pages, index, -1));
@@ -88,7 +83,7 @@ export function IllustratedChapterEditor({
                 <Button
                   variant="secondary"
                   size="iconSm"
-                  disabled={index === pages.length - 1}
+                  disabled={batchActive || index === pages.length - 1}
                   aria-label={`تحريك الصفحة ${String(index + 1)} للأسفل`}
                   onClick={() => {
                     onChange(moveChapterPage(pages, index, 1));
@@ -99,6 +94,7 @@ export function IllustratedChapterEditor({
                 <Button
                   variant="danger"
                   size="iconSm"
+                  disabled={batchActive}
                   aria-label={`إزالة الصفحة ${String(index + 1)}`}
                   onClick={() => {
                     onChange(

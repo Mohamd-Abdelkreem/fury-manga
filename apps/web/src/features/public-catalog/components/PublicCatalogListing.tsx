@@ -1,4 +1,5 @@
 "use client";
+import { useSearchParams } from "next/navigation";
 import type {
   CatalogWorkListQuery,
   CatalogWorkListData,
@@ -9,13 +10,14 @@ import { DiscoverFilters } from "@/features/discover/components/DiscoverFilters/
 import { DiscoverGrid } from "@/features/discover/components/DiscoverGrid/DiscoverGrid";
 import { AdvertisementSlot } from "@/features/advertising/components/AdvertisementSlot/AdvertisementSlot";
 import { usePublicCatalogWorks } from "../hooks/public-catalog.hooks";
+import { normalizeCatalogSearch } from "../model/catalog-query";
 import { catalogHref } from "../model/public-catalog.presentation";
 import { CatalogPagination } from "./CatalogPagination";
 import { usePublicRetryFocus } from "../hooks/use-public-retry-focus";
 import { PublicCatalogState } from "./PublicCatalogState";
 
 export function PublicCatalogListing({
-  query,
+  query: initialQuery,
   seed,
   categories,
   initialUnavailable = false,
@@ -25,11 +27,18 @@ export function PublicCatalogListing({
   categories?: CatalogCategoryListData | undefined;
   initialUnavailable?: boolean;
 }>) {
+  const params = useSearchParams();
+  const { query } = normalizeCatalogSearch(
+    params.toString(),
+    initialQuery.view,
+  );
   const result = usePublicCatalogWorks(
     query,
-    seed === undefined ? {} : { seed: { query, data: seed } },
+    seed === undefined ? {} : { seed: { query: initialQuery, data: seed } },
   );
   const data = result.data;
+  const initialReadFailed =
+    initialUnavailable && catalogHref(query) === catalogHref(initialQuery);
   const { target, requestFocus } = usePublicRetryFocus(
     JSON.stringify(query),
     result,
@@ -41,7 +50,7 @@ export function PublicCatalogListing({
   const results = (
     <>
       <AdvertisementSlot placement="catalog-banner" />
-      {result.isError || (data === undefined && initialUnavailable) ? (
+      {result.isError || (data === undefined && initialReadFailed) ? (
         <PublicCatalogState
           focusTarget={target}
           kind="unavailable"

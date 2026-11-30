@@ -17,5 +17,5 @@ export async function generateMetadata({
 
 export default async function NewChapterPage({ params }: PageProps) {
   const { workId } = await params;
-  return <AdminChapterForm workId={workId} />;
+  return <AdminChapterForm key={workId} workId={workId} />;
 }

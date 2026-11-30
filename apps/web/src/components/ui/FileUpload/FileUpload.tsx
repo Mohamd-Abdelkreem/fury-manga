@@ -134,7 +134,7 @@ export function FileUploadFeedback({
 }
 
 /**
- * Shared dark container card used to wrap an upload control, preview, feedback, and saved assets.
+ * Shared dark container card for an upload control, preview, and feedback.
  */
 export function FileUploadCard({ className, ...props }: ComponentProps<"div">) {
   return <div className={cn(styles["card"], className)} {...props} />;

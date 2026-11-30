@@ -1,19 +1,24 @@
 "use client";
-import { Search, BookOpen } from "lucide-react";
+import { BookOpen, Search } from "lucide-react";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import type {
   CatalogCategoryListData,
   CatalogCategoryListQuery,
 } from "@fury/contracts";
+import { DiscoverHero } from "@/features/discover/components/DiscoverHero/DiscoverHero";
+import { CatalogSearchButton } from "@/features/public-catalog/components/CatalogFilterBar/CatalogSearchButton";
 import { usePublicCatalogCategories } from "@/features/public-catalog/hooks/public-catalog.hooks";
 import { PublicCatalogState } from "@/features/public-catalog/components/PublicCatalogState";
 import { CatalogPagination } from "@/features/public-catalog/components/CatalogPagination";
+import { submitPublicListSearch } from "@/features/public-catalog/components/submit-public-list-search";
+import { normalizeCategorySearch } from "@/features/public-catalog/model/catalog-query";
 import { categoryHref } from "@/features/public-catalog/model/public-catalog.presentation";
 import { usePublicRetryFocus } from "@/features/public-catalog/hooks/use-public-retry-focus";
 import styles from "./CategoriesDirectory.module.css";
 
 export function CategoriesDirectory({
-  query,
+  query: initialQuery,
   seed,
   initialUnavailable = false,
 }: Readonly<{
@@ -21,15 +26,18 @@ export function CategoriesDirectory({
   seed?: CatalogCategoryListData;
   initialUnavailable?: boolean;
 }>) {
+  const params = useSearchParams();
+  const { query } = normalizeCategorySearch(params.toString());
+  const href = categoryHref(query.q, query.page);
   const result = usePublicCatalogCategories(
     query,
-    seed === undefined ? {} : { seed: { query, data: seed } },
+    seed === undefined ? {} : { seed: { query: initialQuery, data: seed } },
   );
   const data = result.data;
-  const { target, requestFocus } = usePublicRetryFocus(
-    JSON.stringify(query),
-    result,
-  );
+  const initialReadFailed =
+    initialUnavailable &&
+    href === categoryHref(initialQuery.q, initialQuery.page);
+  const { target, requestFocus } = usePublicRetryFocus(href, result);
   return (
     <main
       data-public-catalog-focus=""
@@ -39,20 +47,19 @@ export function CategoriesDirectory({
       id="main-content"
       dir="rtl"
     >
-      <header className={styles["hero"]}>
-        <p className="eyebrow">دليل Fury</p>
-        <h1>التصنيفات</h1>
-        <p>ابدأ من النوع الذي تحبه، ثم استكشف الأعمال المطابقة له.</p>
-      </header>
+      <DiscoverHero title="التصنيفات" />
       <form
-        key={categoryHref(query.q, query.page)}
+        key={href}
         action="/categories"
         method="get"
-        className={styles["searchField"]}
+        onSubmit={(event) => {
+          submitPublicListSearch(event, normalizeCategorySearch);
+        }}
+        className={styles["searchForm"]}
       >
-        <label htmlFor="category-search">ابحث في أسماء التصنيفات</label>
         <div className={styles["searchControl"]}>
-          <Search aria-hidden="true" />
+          <Search className={styles["searchIcon"]} aria-hidden="true" />
+          <label htmlFor="category-search">ابحث في أسماء التصنيفات</label>
           <input
             key={query.q ?? ""}
             id="category-search"
@@ -64,8 +71,9 @@ export function CategoriesDirectory({
             placeholder="مثال: أكشن أو خيال"
           />
         </div>
+        <CatalogSearchButton />
       </form>
-      {result.isError || (data === undefined && initialUnavailable) ? (
+      {result.isError || (data === undefined && initialReadFailed) ? (
         <PublicCatalogState
           kind="unavailable"
           retrying={result.isFetching}

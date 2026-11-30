@@ -1,5 +1,6 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import type * as NextNavigation from "next/navigation";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { normalizeCatalogSearch } from "../model/catalog-query";
 import {
@@ -9,6 +10,11 @@ import {
 import { imageBoundary } from "./public-image.test-helper";
 import { PublicCatalogListing } from "./PublicCatalogListing";
 
+vi.mock("next/navigation", async (importOriginal) => ({
+  ...(await importOriginal<typeof NextNavigation>()),
+  useSearchParams: () => new URLSearchParams(window.location.search),
+}));
+
 beforeEach(() => {
   imageBoundary();
 });
@@ -16,17 +22,27 @@ const clients: QueryClient[] = [];
 afterEach(() => {
   vi.unstubAllGlobals();
   for (const client of clients.splice(0)) client.clear();
+  window.history.replaceState(null, "", "/");
 });
-const renderListing = (search = "") => {
+const renderListing = (search = "", view: "all" | "stories" = "all") => {
+  const initial = normalizeCatalogSearch(search, view);
+  const pathname = view === "stories" ? "/stories" : "/discover";
+  window.history.replaceState(null, "", `${pathname}?${initial.search}`);
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false } },
   });
   clients.push(client);
-  return render(
+  const listing = () => (
     <QueryClientProvider client={client}>
-      <PublicCatalogListing query={normalizeCatalogSearch(search).query} />
-    </QueryClientProvider>,
+      <PublicCatalogListing query={initial.query} />
+    </QueryClientProvider>
   );
+  const rendered = render(listing());
+  return {
+    readCurrentUrl: () => {
+      rendered.rerender(listing());
+    },
+  };
 };
 const pagination = {
   page: 1,
@@ -48,6 +64,74 @@ const stubCatalog = (works: () => Promise<Response> | Response) =>
       : works();
   });
 describe("server authoritative catalog presentation", () => {
+  it.each(["all", "stories"] as const)(
+    "submits %s filters in place and shows loading for the new results",
+    async (view) => {
+      const response = Promise.withResolvers<Response>();
+      const {
+        slug,
+        title,
+        alternativeTitle,
+        type,
+        storyStatus,
+        publishedAt,
+        categories,
+        coverPath,
+      } = publicDetailFixture().work;
+      const firstPage = { ...pagination, total: 1, totalPages: 1 };
+      vi.stubGlobal("fetch", (input: RequestInfo | URL) => {
+        const url = new URL(
+          input instanceof Request ? input.url : String(input),
+        );
+        if (url.pathname.endsWith("/catalog/categories"))
+          return Promise.resolve(
+            respond({ items: [], pagination: { ...pagination, limit: 24 } }),
+          );
+        if (url.searchParams.get("status") === "completed")
+          return response.promise;
+        return Promise.resolve(
+          respond({
+            items: [
+              {
+                slug,
+                title,
+                alternativeTitle,
+                type: view === "stories" ? "novel" : type,
+                storyStatus,
+                publishedAt,
+                categories,
+                coverPath,
+              },
+            ],
+            pagination: firstPage,
+          }),
+        );
+      });
+      const listing = renderListing("q=existing", view);
+      await screen.findByRole("heading", { name: title });
+      fireEvent.change(screen.getByLabelText("الحالة"), {
+        target: { value: "completed" },
+      });
+      const form = screen
+        .getByRole("button", { name: "البحث" })
+        .closest("form");
+      if (form === null) throw new Error("Expected the catalog filter form");
+      expect(fireEvent.submit(form)).toBe(false);
+      expect(window.location.search).toBe("?q=existing&status=completed");
+      listing.readCurrentUrl();
+
+      expect(
+        screen.getByRole("heading", { name: "جارٍ تحميل المحتوى" }),
+      ).toBeInTheDocument();
+      expect(
+        screen.queryByRole("heading", { name: title }),
+      ).not.toBeInTheDocument();
+      expect(screen.getByLabelText("الحالة")).toHaveValue("completed");
+      response.resolve(respond({ items: [], pagination }));
+      await screen.findByRole("heading", { name: "لا توجد نتائج مطابقة" });
+    },
+  );
+
   it("distinguishes pending, failure and retry from an empty catalog", async () => {
     const fetchMock = vi
       .fn()

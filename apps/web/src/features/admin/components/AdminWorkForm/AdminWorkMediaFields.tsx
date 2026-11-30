@@ -43,96 +43,106 @@ export function AdminWorkMediaFields({
 
       <div className={styles["mediaRow"]}>
         <div className={styles["mediaCard"]}>
-          <span className={styles["label"]}>غلاف العمل (3:4)</span>
-          <AdminMediaCandidatePicker
-            key={`cover-${values.coverAssetId ?? "none"}`}
-            mediaClass="work_cover"
-            showSavedMedia={false}
-            label="رفع غلاف جديد"
-            hint={
-              <>
-                المقاس المقترح <bdi dir="ltr">1200 × 1600</bdi> بكسل (عرض ×
-                ارتفاع).
-              </>
-            }
-            initialAssetId={values.coverAssetId}
-            onAssetSelected={onCoverSelected}
-          />
+          <div className={styles["mediaCardHeader"]}>
+            <span className={styles["label"]}>غلاف العمل (3:4)</span>
+          </div>
+          <div className={styles["mediaPicker"]}>
+            <AdminMediaCandidatePicker
+              key={`cover-${values.coverAssetId ?? "none"}`}
+              mediaClass="work_cover"
+              label="رفع غلاف جديد"
+              hint={
+                <>
+                  المقاس المقترح <bdi dir="ltr">1200 × 1600</bdi> بكسل (عرض ×
+                  ارتفاع).
+                </>
+              }
+              initialAssetId={values.coverAssetId}
+              onAssetSelected={onCoverSelected}
+            />
+          </div>
           {errors.coverAssetId?.message ? (
             <p className={styles["errorMessage"]} role="alert">
               {errors.coverAssetId.message}
             </p>
           ) : null}
-          {coverSelection.candidateAssetId !== null ? (
-            <p className={styles["hint"]} role="status">
-              سيُربط الوسيط المختار بالمسودة عند الحفظ.
-            </p>
-          ) : values.coverAssetId !== null && coverSelection.clearAttached ? (
-            <p className={styles["hint"]} role="status">
-              سيُزال الغلاف المرتبط عند حفظ المسودة.
-            </p>
-          ) : values.coverAssetId !== null ? (
-            <p className={styles["hint"]}>
-              الغلاف مرتبط بالعمل المحفوظ؛ لم يتغير الربط بعد.
-            </p>
-          ) : (
-            <p className={styles["hint"]}>لم يُربط غلاف بالمسودة بعد.</p>
-          )}
-          {values.coverAssetId !== null && coverSelection.clearAttached ? (
-            <Button variant="secondary" size="sm" onClick={onKeepCover}>
-              إبقاء الغلاف الحالي
-            </Button>
-          ) : values.coverAssetId !== null ||
-            coverSelection.candidateAssetId !== null ? (
-            <Button variant="danger" size="sm" onClick={onClearCover}>
-              إزالة الغلاف عند الحفظ
-            </Button>
-          ) : null}
+          <div className={styles["mediaCardFooter"]}>
+            {coverSelection.candidateAssetId !== null ? (
+              <p className={styles["hint"]} role="status">
+                سيُربط الوسيط المختار بالمسودة عند الحفظ.
+              </p>
+            ) : values.coverAssetId !== null && coverSelection.clearAttached ? (
+              <p className={styles["hint"]} role="status">
+                سيُزال الغلاف المرتبط عند حفظ المسودة.
+              </p>
+            ) : values.coverAssetId !== null ? (
+              <p className={styles["hint"]}>
+                الغلاف مرتبط بالعمل المحفوظ؛ لم يتغير الربط بعد.
+              </p>
+            ) : (
+              <p className={styles["hint"]}>لم يُربط غلاف بالمسودة بعد.</p>
+            )}
+            {values.coverAssetId !== null && coverSelection.clearAttached ? (
+              <Button variant="secondary" size="xs" onClick={onKeepCover}>
+                إبقاء الغلاف الحالي
+              </Button>
+            ) : values.coverAssetId !== null ||
+              coverSelection.candidateAssetId !== null ? (
+              <Button variant="danger" size="xs" onClick={onClearCover}>
+                إزالة الغلاف عند الحفظ
+              </Button>
+            ) : null}
+          </div>
         </div>
 
         <div className={styles["mediaCard"]}>
-          <span className={styles["label"]}>خلفية العمل (16:9)</span>
-          <AdminMediaCandidatePicker
-            key={`background-${values.backgroundAssetId ?? "none"}`}
-            mediaClass="work_background"
-            showSavedMedia={false}
-            label="رفع خلفية جديدة"
-            hint={
-              <>
-                المقاس المقترح <bdi dir="ltr">1600 × 900</bdi> بكسل (عرض ×
-                ارتفاع).
-              </>
-            }
-            initialAssetId={values.backgroundAssetId}
-            onAssetSelected={onBackgroundSelected}
-          />
-          {backgroundSelection.candidateAssetId !== null ? (
-            <p className={styles["hint"]} role="status">
-              ستُربط الخلفية المختارة بالمسودة عند الحفظ.
-            </p>
-          ) : values.backgroundAssetId !== null &&
+          <div className={styles["mediaCardHeader"]}>
+            <span className={styles["label"]}>خلفية العمل (16:9)</span>
+          </div>
+          <div className={styles["mediaPicker"]}>
+            <AdminMediaCandidatePicker
+              key={`background-${values.backgroundAssetId ?? "none"}`}
+              mediaClass="work_background"
+              label="رفع خلفية جديدة"
+              hint={
+                <>
+                  المقاس المقترح <bdi dir="ltr">1600 × 900</bdi> بكسل (عرض ×
+                  ارتفاع).
+                </>
+              }
+              initialAssetId={values.backgroundAssetId}
+              onAssetSelected={onBackgroundSelected}
+            />
+          </div>
+          <div className={styles["mediaCardFooter"]}>
+            {backgroundSelection.candidateAssetId !== null ? (
+              <p className={styles["hint"]} role="status">
+                ستُربط الخلفية المختارة بالمسودة عند الحفظ.
+              </p>
+            ) : values.backgroundAssetId !== null &&
+              backgroundSelection.clearAttached ? (
+              <p className={styles["hint"]} role="status">
+                ستُزال الخلفية المرتبطة عند حفظ المسودة.
+              </p>
+            ) : values.backgroundAssetId !== null ? (
+              <p className={styles["hint"]}>
+                الخلفية مرتبطة بالعمل المحفوظ؛ لم يتغير الربط بعد.
+              </p>
+            ) : (
+              <p className={styles["hint"]}>لا توجد خلفية مرتبطة بالمسودة.</p>
+            )}
+            {values.backgroundAssetId !== null &&
             backgroundSelection.clearAttached ? (
-            <p className={styles["hint"]} role="status">
-              ستُزال الخلفية المرتبطة عند حفظ المسودة.
-            </p>
-          ) : values.backgroundAssetId !== null ? (
-            <p className={styles["hint"]}>
-              الخلفية مرتبطة بالعمل المحفوظ؛ لم يتغير الربط بعد.
-            </p>
-          ) : (
-            <p className={styles["hint"]}>لا توجد خلفية مرتبطة بالمسودة.</p>
-          )}
-          {values.backgroundAssetId !== null &&
-          backgroundSelection.clearAttached ? (
-            <Button variant="secondary" size="sm" onClick={onKeepBackground}>
-              إبقاء الخلفية الحالية
-            </Button>
-          ) : values.backgroundAssetId !== null ||
-            backgroundSelection.candidateAssetId !== null ? (
-            <Button variant="danger" size="sm" onClick={onClearBackground}>
-              إزالة الخلفية عند الحفظ
-            </Button>
-          ) : null}
+              <Button variant="secondary" size="xs" onClick={onKeepBackground}>
+                إبقاء الخلفية الحالية
+              </Button>
+            ) : values.backgroundAssetId !== null ||
+              backgroundSelection.candidateAssetId !== null ? (
+              <Button variant="danger" size="xs" onClick={onClearBackground}>
+                إزالة الخلفية عند الحفظ
+              </Button>
+            ) : null}
+          </div>
         </div>
       </div>
     </section>

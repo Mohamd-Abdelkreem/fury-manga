@@ -108,7 +108,7 @@ function GiftFormInner({
           ? { id: base.id, edit }
           : undefined;
     if (request === undefined) {
-      setFailure("راجع الاسم والوصف واختر وسيطًا مقبولًا.");
+      setFailure("راجع الاسم والوصف وتأكد من اكتمال رفع صورة التصميم.");
       return;
     }
     setFailure(undefined);
@@ -298,7 +298,6 @@ function GiftFormInner({
             <AdminMediaCandidatePicker
               key={`${type}:${base === undefined ? "new" : String(base.version)}`}
               mediaClass={type}
-              showSavedMedia={false}
               initialAssetId={assetId}
               onCandidateStart={() => {
                 setAssetId(null);

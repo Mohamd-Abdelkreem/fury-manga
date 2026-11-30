@@ -1036,6 +1036,7 @@ export function useCommunityCommands(
                 resolutionOutcome:
                   meta.view === view ? resolutionOutcome : undefined,
                 busy: action !== null,
+                sending: action === "send",
                 retrying: action === "retry",
                 rolledBack,
                 closureNeedsRead: meta.closureNeedsRead === true,

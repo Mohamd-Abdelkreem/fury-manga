@@ -188,7 +188,7 @@ export function HeroSection({
     !loading;
   useEffect(() => {
     if (!autoRotate) return;
-    const timeout = window.setTimeout(advance, 7000);
+    const timeout = window.setTimeout(advance, 5000);
     return () => window.clearTimeout(timeout);
   }, [autoRotate, artworkKey]);
 
@@ -234,23 +234,45 @@ export function HeroSection({
     >
       <div className={styles["artwork"]}>
         {active ? (
-          <PublicWorkImage
-            key={artworkKey}
-            slug={active.slug}
-            kind={active.backgroundPath === null ? "cover" : "background"}
-            fallbackToCover
-            alt=""
-            className={styles["image"]}
-            loading="eager"
-            onReadyChange={reportArtworkReady}
-          />
+          <>
+            <div key={artworkKey} className={styles["artworkSlide"]}>
+              <PublicWorkImage
+                key={`bg:${artworkKey ?? ""}`}
+                slug={active.slug}
+                kind={active.backgroundPath === null ? "cover" : "background"}
+                fallbackToCover
+                alt=""
+                className={styles["bgImage"]}
+                loading="eager"
+                onReadyChange={reportArtworkReady}
+              />
+              <div className={styles["gradientLeft"]} aria-hidden="true" />
+              <div className={styles["characterPane"]} aria-hidden="true">
+                <PublicWorkImage
+                  key={`char:${artworkKey ?? ""}`}
+                  slug={active.slug}
+                  kind={active.backgroundPath === null ? "cover" : "background"}
+                  fallbackToCover
+                  retryable={false}
+                  alt=""
+                  className={styles["characterImage"]}
+                  loading="eager"
+                />
+              </div>
+              <div className={styles["gradientBottom"]} aria-hidden="true" />
+            </div>
+            <div
+              className={`${styles["atmosphericGlow"]} animate-pulse`}
+              aria-hidden="true"
+            />
+          </>
         ) : null}
       </div>
       <div
         className={styles["frame"]}
         aria-busy={(selectionPending && loading) || undefined}
       >
-        {active ? <HeroContent work={active} /> : null}
+        {active ? <HeroContent key={active.slug} work={active} /> : null}
       </div>
       {canRotate ? (
         <>

@@ -7,6 +7,7 @@ import { SafeAdminContentError } from "../../api/admin-content.api";
 const mocks = vi.hoisted(() => ({
   replace: vi.fn(),
   save: vi.fn(),
+  list: vi.fn(),
   publish: vi.fn(),
   publishPending: false,
   work: {
@@ -29,6 +30,15 @@ const mocks = vi.hoisted(() => ({
     refetch: vi.fn(),
     retryAccess: vi.fn(),
   },
+  latestChapter: {
+    actorId: "actor-one",
+    denied: false,
+    data: undefined as { items: { number: number }[] } | undefined,
+    isPending: false,
+    isFetching: false,
+    isFetchedAfterMount: false,
+    retryAccess: vi.fn(),
+  },
 }));
 
 vi.mock("next/link", () => ({
@@ -44,31 +54,42 @@ vi.mock("../../hooks/admin-content.hooks", () => ({
 }));
 vi.mock("../../hooks/admin-chapter.hooks", () => ({
   useAdminChapterDetail: () => mocks.detail,
+  useAdminChapterList: mocks.list,
   useSaveAdminChapter: () => ({ mutateAsync: mocks.save, isPending: false }),
   usePublishAdminChapter: () => ({
     mutateAsync: mocks.publish,
     isPending: mocks.publishPending,
   }),
 }));
-vi.mock("@/features/media/components/AdminMediaCandidatePicker", () => ({
-  AdminMediaCandidatePicker: ({
-    onAssetSelected,
-    onBatchActiveChange,
+vi.mock("@/features/media/components/ChapterPageBatchUpload", () => ({
+  ChapterPageBatchUpload: ({
+    onComplete,
+    onActiveChange,
   }: {
-    onAssetSelected: (assetId: string) => void;
-    onBatchActiveChange?: (active: boolean) => void;
+    onComplete: (assetIds: string[]) => void;
+    onActiveChange: (active: boolean) => void;
   }) => (
     <>
-      <button type="button" onClick={() => onBatchActiveChange?.(true)}>
+      <button
+        type="button"
+        onClick={() => {
+          onActiveChange(true);
+        }}
+      >
         ابدأ الدفعة
       </button>
-      <button type="button" onClick={() => onBatchActiveChange?.(false)}>
+      <button
+        type="button"
+        onClick={() => {
+          onActiveChange(false);
+        }}
+      >
         أنه الدفعة
       </button>
       <button
         type="button"
         onClick={() => {
-          onAssetSelected("11111111-1111-4111-8111-111111111111");
+          onComplete(["11111111-1111-4111-8111-111111111111"]);
         }}
       >
         أضف الأولى
@@ -76,7 +97,7 @@ vi.mock("@/features/media/components/AdminMediaCandidatePicker", () => ({
       <button
         type="button"
         onClick={() => {
-          onAssetSelected("22222222-2222-4222-8222-222222222222");
+          onComplete(["22222222-2222-4222-8222-222222222222"]);
         }}
       >
         أضف الثانية
@@ -153,6 +174,13 @@ beforeEach(() => {
   mocks.detail.actorId = "actor-one";
   mocks.work.data = { id: "work-one", title: "عمل مصور", type: "manga" };
   mocks.detail.data = undefined;
+  mocks.latestChapter.actorId = "actor-one";
+  mocks.latestChapter.denied = false;
+  mocks.latestChapter.data = { items: [] };
+  mocks.latestChapter.isPending = false;
+  mocks.latestChapter.isFetching = false;
+  mocks.latestChapter.isFetchedAfterMount = false;
+  mocks.list.mockReturnValue(mocks.latestChapter);
   mocks.publishPending = false;
   mocks.work.retryAccess.mockResolvedValue(mocks.work.data);
   mocks.detail.retryAccess.mockResolvedValue(savedChapter);
@@ -171,6 +199,55 @@ beforeEach(() => {
 });
 
 describe("illustrated Chapter form", () => {
+  it.each([
+    { chapters: [], expectedNumber: 1 },
+    { chapters: [{ number: 3 }], expectedNumber: 4 },
+  ])(
+    "suggests and saves chapter $expectedNumber for the work",
+    async ({ chapters, expectedNumber }) => {
+      mocks.latestChapter.data = { items: chapters };
+      render(<AdminChapterForm workId="work-one" />);
+
+      expect(screen.getByRole("spinbutton", { name: "رقم الفصل" })).toHaveValue(
+        expectedNumber,
+      );
+      fireEvent.change(screen.getByLabelText("عنوان الفصل"), {
+        target: { value: "الطريق إلى المدينة" },
+      });
+      fireEvent.click(screen.getByRole("button", { name: "حفظ المسودة" }));
+      await waitFor(() => {
+        expect(mocks.save).toHaveBeenCalledWith({
+          operation: "create",
+          workId: "work-one",
+          body: {
+            number: expectedNumber,
+            title: "الطريق إلى المدينة",
+            pages: [],
+          },
+        });
+      });
+    },
+  );
+
+  it("waits for the chapter list and preserves a manually entered number on refresh", () => {
+    mocks.latestChapter.isFetching = true;
+    mocks.latestChapter.data = { items: [{ number: 2 }] };
+    const { rerender } = render(<AdminChapterForm workId="work-one" />);
+    expect(screen.queryByLabelText("رقم الفصل")).not.toBeInTheDocument();
+
+    mocks.latestChapter.isFetching = false;
+    mocks.latestChapter.isFetchedAfterMount = true;
+    mocks.latestChapter.data = { items: [{ number: 3 }] };
+    rerender(<AdminChapterForm workId="work-one" />);
+    const numberField = screen.getByRole("spinbutton", { name: "رقم الفصل" });
+    expect(numberField).toHaveValue(4);
+
+    fireEvent.change(numberField, { target: { value: "7" } });
+    mocks.latestChapter.data = { items: [{ number: 4 }] };
+    rerender(<AdminChapterForm workId="work-one" />);
+    expect(numberField).toHaveValue(7);
+  });
+
   it.each(["create", "update"] as const)(
     "blocks %s and any publication of a partial batch until it finishes",
     async (operation) => {
@@ -590,7 +667,9 @@ describe("text Chapter form", () => {
 
   it("saves an empty private draft without a sample or manual type switch", async () => {
     render(<AdminChapterForm workId="work-one" />);
-    expect(screen.getByText("لا يوجد نص في هذه المسودة.")).toBeInTheDocument();
+    expect(
+      screen.getByText("يمكنك حفظ المسودة فارغة وإكمالها لاحقًا."),
+    ).toBeInTheDocument();
     expect(screen.queryByText("اقتباس")).not.toBeInTheDocument();
     fireEvent.change(screen.getByLabelText("عنوان الفصل"), {
       target: { value: "Text chapter" },
@@ -610,16 +689,20 @@ describe("text Chapter form", () => {
     fireEvent.change(screen.getByLabelText("عنوان الفصل"), {
       target: { value: "Complete text" },
     });
-    fireEvent.click(screen.getByRole("button", { name: "عنوان H2" }));
-    fireEvent.change(screen.getByLabelText("عنوان H2"), {
+    fireEvent.click(screen.getByRole("button", { name: "إضافة عنوان رئيسي" }));
+    const mainHeading = screen.getByLabelText("عنوان رئيسي");
+    expect(mainHeading).toHaveFocus();
+    fireEvent.change(mainHeading, {
       target: { value: "Opening" },
     });
-    fireEvent.click(screen.getByRole("button", { name: "عنوان H3" }));
-    fireEvent.change(screen.getByLabelText("عنوان H3"), {
+    fireEvent.click(screen.getByRole("button", { name: "إضافة عنوان فرعي" }));
+    fireEvent.change(screen.getByLabelText("عنوان فرعي"), {
       target: { value: "Details" },
     });
-    fireEvent.click(screen.getByRole("button", { name: "فقرة" }));
-    fireEvent.change(screen.getByLabelText("نص الفقرة 3، جزء 1"), {
+    fireEvent.click(screen.getByRole("button", { name: "إضافة فقرة" }));
+    const paragraph = screen.getByLabelText("نص الفقرة 3، جزء 1");
+    expect(paragraph).toHaveFocus();
+    fireEvent.change(paragraph, {
       target: { value: "Read more" },
     });
     fireEvent.click(screen.getByLabelText("عريض"));
@@ -627,11 +710,17 @@ describe("text Chapter form", () => {
     fireEvent.change(screen.getByLabelText("رابط داخلي اختياري"), {
       target: { value: "/stories/example" },
     });
-    fireEvent.click(screen.getByRole("button", { name: "قائمة مرقمة" }));
-    fireEvent.change(screen.getByLabelText("عنصر 1 في القائمة 4"), {
+    fireEvent.click(
+      screen.getByRole("button", { name: "إضافة قائمة بالأرقام" }),
+    );
+    const listItem = screen.getByLabelText("عنصر 1 في القائمة 4");
+    expect(listItem).toHaveFocus();
+    fireEvent.change(listItem, {
       target: { value: "First" },
     });
-    fireEvent.click(screen.getByRole("button", { name: "قائمة نقطية" }));
+    fireEvent.click(
+      screen.getByRole("button", { name: "إضافة قائمة بالنقاط" }),
+    );
     fireEvent.change(screen.getByLabelText("عنصر 1 في القائمة 5"), {
       target: { value: "One" },
     });
@@ -674,10 +763,10 @@ describe("text Chapter form", () => {
     render(
       <AdminChapterForm workId="work-one" chapterId={savedTextChapter.id} />,
     );
-    fireEvent.change(screen.getByLabelText("عنوان H2"), {
+    fireEvent.change(screen.getByLabelText("عنوان رئيسي"), {
       target: { value: "Changed heading" },
     });
-    fireEvent.click(screen.getByRole("button", { name: "فقرة" }));
+    fireEvent.click(screen.getByRole("button", { name: "إضافة فقرة" }));
     fireEvent.change(screen.getByLabelText("نص الفقرة 2، جزء 1"), {
       target: { value: "Linked" },
     });
@@ -719,7 +808,7 @@ describe("text Chapter form", () => {
         },
       });
     });
-    expect(screen.getByLabelText("عنوان H2")).toHaveValue("Changed heading");
+    expect(screen.getByLabelText("عنوان رئيسي")).toHaveValue("Changed heading");
   });
 
   it("keeps an unsafe link in the draft for correction without sending it", async () => {
@@ -727,7 +816,7 @@ describe("text Chapter form", () => {
     render(
       <AdminChapterForm workId="work-one" chapterId={savedTextChapter.id} />,
     );
-    fireEvent.click(screen.getByRole("button", { name: "فقرة" }));
+    fireEvent.click(screen.getByRole("button", { name: "إضافة فقرة" }));
     fireEvent.change(screen.getByLabelText("نص الفقرة 2، جزء 1"), {
       target: { value: "External" },
     });

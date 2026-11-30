@@ -31,8 +31,11 @@ export const savedChapterPages = (
 
 export const appendChapterPage = (
   pages: readonly EditableChapterPage[],
-  assetId: string,
-): EditableChapterPage[] => [...pages, { assetId }];
+  ...assetIds: string[]
+): EditableChapterPage[] => [
+  ...pages,
+  ...assetIds.map((assetId) => ({ assetId })),
+];
 
 export const moveChapterPage = (
   pages: readonly EditableChapterPage[],

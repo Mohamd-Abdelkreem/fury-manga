@@ -203,7 +203,7 @@ export function StorySidebar({
       >
         <Bookmark
           aria-hidden="true"
-          style={{ width: 16, height: 16 }}
+          style={{ width: 14, height: 14 }}
           fill={saved ? "currentColor" : "none"}
         />
         <span>{saved ? "محفوظ" : "احفظ في المكتبة"}</span>
@@ -215,7 +215,7 @@ export function StorySidebar({
           </p>
           <button
             type="button"
-            className={styles["followers"]}
+            className={styles["retryBtn"]}
             onClick={() => {
               void state.refetch();
             }}
@@ -231,7 +231,7 @@ export function StorySidebar({
           </p>
           <button
             type="button"
-            className={styles["followers"]}
+            className={styles["retryBtn"]}
             onClick={() => {
               void aggregate.refetch();
             }}
@@ -251,7 +251,7 @@ export function StorySidebar({
           {outcome.recovery ? (
             <button
               type="button"
-              className={styles["followers"]}
+              className={styles["retryBtn"]}
               onClick={() => {
                 void retry();
               }}
@@ -264,35 +264,48 @@ export function StorySidebar({
       <div className={styles["ratingBox"]}>
         <fieldset ref={ratingGroupRef} className={styles["ratingStars"]}>
           <legend className="sr-only">تقييمك لهذا العمل</legend>
-          {RATING_SCORES.map((score) => (
-            <label key={score}>
-              <input
-                type="radio"
-                className="sr-only"
-                name={`work-rating-${work.slug}`}
-                value={score}
-                checked={ownScore === score}
-                disabled={!canCreate || workId === "" || rate.state.pending}
-                onChange={() => {
-                  if (!canCreate) return;
-                  focusTargetRef.current = { control: "rating", score };
-                  void rate.run(score);
-                }}
-                aria-label={`${String(score)} من 5`}
-              />
-              <Star
-                aria-hidden="true"
-                style={{ width: 15, height: 15 }}
-                fill={
-                  ownScore !== null && ownScore >= score
-                    ? "currentColor"
-                    : "none"
+          {RATING_SCORES.map((score) => {
+            const active = ownScore !== null && ownScore >= score;
+            return (
+              <label
+                key={score}
+                className={
+                  active
+                    ? `${styles["ratingStarBtn"]} ${styles["ratingStarActive"]}`
+                    : styles["ratingStarBtn"]
                 }
-              />
-            </label>
-          ))}
+              >
+                <input
+                  type="radio"
+                  className="sr-only"
+                  name={`work-rating-${work.slug}`}
+                  value={score}
+                  checked={ownScore === score}
+                  disabled={!canCreate || workId === "" || rate.state.pending}
+                  onChange={() => {
+                    if (!canCreate) return;
+                    focusTargetRef.current = { control: "rating", score };
+                    void rate.run(score);
+                  }}
+                  aria-label={`${String(score)} من 5`}
+                />
+                <Star
+                  aria-hidden="true"
+                  style={{ width: 13, height: 13 }}
+                  fill={active ? "currentColor" : "none"}
+                />
+              </label>
+            );
+          })}
         </fieldset>
-        <span className={styles["ratingValue"]}>
+        <span
+          className={
+            aggregate.data !== undefined &&
+            aggregate.data.aggregate.average === null
+              ? `${styles["ratingValue"]} ${styles["ratingEmpty"]}`
+              : styles["ratingValue"]
+          }
+        >
           {aggregate.data === undefined
             ? "—"
             : aggregate.data.aggregate.average === null

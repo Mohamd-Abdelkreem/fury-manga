@@ -1,13 +1,20 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
+import type * as NextNavigation from "next/navigation";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { publicSuccessFixture } from "@/features/public-catalog/api/public-catalog.test-helper";
 import { CategoriesDirectory } from "./CategoriesDirectory";
+
+vi.mock("next/navigation", async (importOriginal) => ({
+  ...(await importOriginal<typeof NextNavigation>()),
+  useSearchParams: () => new URLSearchParams(window.location.search),
+}));
 
 const clients: QueryClient[] = [];
 afterEach(() => {
   vi.unstubAllGlobals();
   for (const client of clients.splice(0)) client.clear();
+  window.history.replaceState(null, "", "/");
 });
 const pagination = {
   page: 1,
@@ -18,19 +25,66 @@ const pagination = {
   hasPreviousPage: false,
 };
 const renderDirectory = (q?: string) => {
+  const search = q === undefined ? "" : new URLSearchParams({ q }).toString();
+  window.history.replaceState(null, "", `/categories?${search}`);
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false } },
   });
   clients.push(client);
-  return render(
+  const directory = () => (
     <QueryClientProvider client={client}>
       <CategoriesDirectory
         query={{ page: 1, ...(q === undefined ? {} : { q }) }}
       />
-    </QueryClientProvider>,
+    </QueryClientProvider>
   );
+  const rendered = render(directory());
+  return {
+    readCurrentUrl: () => {
+      rendered.rerender(directory());
+    },
+  };
 };
 describe("persisted category directory", () => {
+  it("loads the category results in place when its search form is submitted", async () => {
+    const response = Promise.withResolvers<Response>();
+    const categoryResponse = (slug: string, displayName: string) =>
+      new Response(
+        JSON.stringify(
+          publicSuccessFixture({
+            items: [{ slug, displayName }],
+            pagination: { ...pagination, total: 1 },
+          }),
+        ),
+      );
+    vi.stubGlobal("fetch", (input: RequestInfo | URL) => {
+      const url = new URL(input instanceof Request ? input.url : String(input));
+      return url.searchParams.get("q") === "غموض"
+        ? response.promise
+        : Promise.resolve(categoryResponse("first", "أول"));
+    });
+    const directory = renderDirectory();
+    await screen.findByRole("link", { name: /أول/ });
+    const search = screen.getByRole("searchbox");
+    fireEvent.change(search, { target: { value: "غموض" } });
+    const form = search.closest("form");
+    if (form === null) throw new Error("Expected the category search form");
+    expect(fireEvent.submit(form)).toBe(false);
+    expect(new URLSearchParams(window.location.search).get("q")).toBe("غموض");
+    directory.readCurrentUrl();
+
+    expect(
+      screen.getByRole("heading", { name: "جارٍ تحميل المحتوى" }),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: /أول/ })).not.toBeInTheDocument();
+    expect(screen.getByRole("searchbox")).toHaveValue("غموض");
+    response.resolve(categoryResponse("mystery", "غموض"));
+    expect(await screen.findByRole("link", { name: /غموض/ })).toHaveAttribute(
+      "href",
+      "/discover?category=mystery",
+    );
+  });
+
   it("keeps server order and immutable discovery links without invented descriptions", async () => {
     vi.stubGlobal(
       "fetch",

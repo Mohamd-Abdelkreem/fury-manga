@@ -202,8 +202,32 @@
   height: 0.875rem;
 }
 
-.actionBtn[aria-pressed="true"] {
-  color: var(--primary);
+.likeLabel {
+  display: inline-grid;
+}
+
+.likeLabel > span {
+  grid-area: 1 / 1;
+}
+
+.likeLabelReserve {
+  visibility: hidden;
+}
+
+.commentSuccessNotice {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.45rem;
+  inline-size: fit-content;
+  max-inline-size: 100%;
+  margin-block-start: 0.55rem;
+  padding: 0.3rem 0.6rem;
+  border-radius: 0.5rem;
+}
+
+.commentSuccessNotice svg {
+  flex: none;
+  margin-block-start: 0.15rem;
 }
 
 .actionBtn:disabled {
