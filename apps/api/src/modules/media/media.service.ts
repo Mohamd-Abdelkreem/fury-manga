@@ -68,6 +68,7 @@ import {
   findMediaAsset,
   findActiveMediaReference,
   findOwnedAvatarAsset,
+  findReadableMediaAsset,
   hasBlockingMediaReferences,
   mediaReferenceTargetExists,
 } from "./media.queries.js";
@@ -329,9 +330,17 @@ export class MediaService {
   }
 
   async read(actorUserId: string, assetId: string): Promise<Buffer> {
+    const { bytes } = await this.readContent(actorUserId, assetId);
+    return bytes;
+  }
+
+  async readContent(
+    actorUserId: string,
+    assetId: string,
+  ): Promise<{ asset: MediaAssetDto; bytes: Buffer }> {
     const asset = await this.lookupAsset(actorUserId, assetId);
     const bytes = await this.readStoredAsset(asset);
-    return bytes;
+    return { asset: mapMediaAsset(asset), bytes };
   }
 
   async getAdminAsset(
@@ -1222,30 +1231,14 @@ export class MediaService {
 
   private async lookupAsset(actorUserId: string, assetId: string) {
     const actor = await this.assertActiveActor(actorUserId);
-    const ownedAvatar = await findOwnedAvatarAsset(
+    const asset = await findReadableMediaAsset(
       this.database,
-      actorUserId,
       assetId,
+      actorUserId,
+      actor.role === UserRole.ADMIN,
     );
-    if (ownedAvatar !== null) {
-      if (ownedAvatar.status === MediaAssetStatus.REMOVED) {
-        throw new MediaAssetNotFoundException();
-      }
-      if (ownedAvatar.status !== MediaAssetStatus.AVAILABLE)
-        throw new MediaUnavailableException();
-      return ownedAvatar;
-    }
-    const asset = await findMediaAsset(this.database, assetId);
-    if (
-      asset === null ||
-      asset.scope !== MediaScope.ADMIN ||
-      actor.role !== UserRole.ADMIN
-    ) {
+    if (asset === null || asset.status === MediaAssetStatus.REMOVED)
       throw new MediaAssetNotFoundException();
-    }
-    if (asset.status === MediaAssetStatus.REMOVED) {
-      throw new MediaAssetNotFoundException();
-    }
     if (asset.status !== MediaAssetStatus.AVAILABLE)
       throw new MediaUnavailableException();
     return asset;

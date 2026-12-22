@@ -16,7 +16,7 @@ import {
 } from "@fury/contracts";
 import axios from "axios";
 
-import { readPrivatePreview } from "@/services/api/private-preview";
+import { readImage } from "@/services/api/image-read";
 import { apiClient, getApiError } from "@/services/api/api-client";
 
 export class SafeMediaError extends Error {
@@ -55,6 +55,7 @@ const safeBinaryRequest = async <T>(request: () => Promise<T>): Promise<T> => {
   try {
     return await request();
   } catch (error) {
+    if (error instanceof SafeMediaError) throw error;
     if (axios.isAxiosError(error) && error.response?.data instanceof Blob) {
       try {
         const parsed = errorEnvelopeSchema.safeParse(
@@ -127,12 +128,13 @@ export const mediaApi = {
 
   getAsset(assetId: string, signal?: AbortSignal) {
     return safeRequest(async () => {
-      const response = await readPrivatePreview(
+      const response = await readImage(
         () =>
           apiClient.get(`/media/assets/${assetId}`, {
             ...(signal ? { signal } : {}),
           }),
         signal,
+        "preview",
       );
       return mediaAssetResponseSchema.parse(response.data).data;
     });
@@ -187,12 +189,21 @@ export const mediaApi = {
     signal: AbortSignal,
   ): Promise<Blob> {
     return safeBinaryRequest(async () => {
-      const response = await apiClient.get<Blob>(path, {
-        responseType: "blob",
+      const response = await readImage(
+        () =>
+          apiClient.get<Blob>(path, {
+            responseType: "blob",
+            signal,
+            furyPublicRead: !authenticated,
+          }),
         signal,
-        furyPublicRead: !authenticated,
-      });
-      if (!["image/png", "image/webp"].includes(response.data.type))
+        "appearance",
+      );
+      if (
+        !(response.data instanceof Blob) ||
+        response.data.size === 0 ||
+        !["image/png", "image/webp"].includes(response.data.type)
+      )
         throw new SafeMediaError("MEDIA_UNAVAILABLE", 503, "");
       return response.data;
     });
@@ -200,14 +211,21 @@ export const mediaApi = {
 
   readContent(assetId: string, signal?: AbortSignal): Promise<Blob> {
     return safeBinaryRequest(async () => {
-      const response = await readPrivatePreview(
+      const response = await readImage(
         () =>
           apiClient.get<Blob>(`/media/assets/${assetId}/content`, {
             responseType: "blob",
             ...(signal ? { signal } : {}),
           }),
         signal,
+        "preview",
       );
+      if (
+        !(response.data instanceof Blob) ||
+        response.data.size === 0 ||
+        !["image/jpeg", "image/png", "image/webp"].includes(response.data.type)
+      )
+        throw new SafeMediaError("MEDIA_UNAVAILABLE", 503, "");
       return response.data;
     });
   },

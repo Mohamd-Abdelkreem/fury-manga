@@ -1,7 +1,7 @@
 "use client";
 
 import { MEDIA_SOURCE_TYPES } from "@fury/contracts";
-import { useId, useState } from "react";
+import { memo, useId, useState, type ReactNode } from "react";
 
 import { Button } from "@/components/ui/Button/Button";
 import {
@@ -132,65 +132,65 @@ export function ChapterPageBatchUpload({
             {batch.rows.map(({ name, state }, index) => {
               const position = pageCount + index + 1;
               return (
-                <li key={index}>
-                  <FileUploadFeedback
-                    tone={state.status === "failed" ? "error" : "status"}
-                    actions={
-                      state.status === "failed" ? (
-                        <>
-                          {state.next === "replace" ? (
-                            <FileUploadControl
-                              inputId={`${inputId}-replacement-${String(index)}`}
-                              label={`استبدال الصورة ${String(position)}`}
-                              accept={chapterImageTypes}
-                              disabled={batch.pauseCode !== null}
-                              variant="button"
-                              onChange={(event) => {
-                                const file = event.currentTarget.files?.[0];
-                                event.currentTarget.value = "";
-                                if (file !== undefined)
-                                  upload.retry(index, file);
-                              }}
-                            />
-                          ) : (
-                            <Button
-                              variant="secondary"
-                              size="xs"
-                              disabled={batch.pauseCode !== null}
-                              aria-label={
-                                state.next === "verify"
-                                  ? `تحقق من رفع الصورة ${String(position)}`
-                                  : `إعادة محاولة الصورة ${String(position)}`
-                              }
-                              onClick={() => {
-                                upload.retry(index);
-                              }}
-                            >
-                              {state.next === "verify"
-                                ? "تحقق من الرفع"
-                                : "إعادة المحاولة"}
-                            </Button>
-                          )}
+                <UploadStatusRow
+                  key={index}
+                  name={name}
+                  position={position}
+                  failure={state.status === "failed"}
+                  message={
+                    state.status === "failed"
+                      ? mediaUploadErrorMessage(state.code)
+                      : pageStatus[state.status]
+                  }
+                  actions={
+                    state.status === "failed" ? (
+                      <>
+                        {state.next === "replace" ? (
+                          <FileUploadControl
+                            inputId={`${inputId}-replacement-${String(index)}`}
+                            label={`استبدال الصورة ${String(position)}`}
+                            accept={chapterImageTypes}
+                            disabled={batch.pauseCode !== null}
+                            variant="button"
+                            onChange={(event) => {
+                              const file = event.currentTarget.files?.[0];
+                              event.currentTarget.value = "";
+                              if (file !== undefined) upload.retry(index, file);
+                            }}
+                          />
+                        ) : (
                           <Button
                             variant="secondary"
                             size="xs"
-                            aria-label={`تخطي الصورة ${String(position)}`}
+                            disabled={batch.pauseCode !== null}
+                            aria-label={
+                              state.next === "verify"
+                                ? `تحقق من رفع الصورة ${String(position)}`
+                                : `إعادة محاولة الصورة ${String(position)}`
+                            }
                             onClick={() => {
-                              upload.skip(index);
+                              upload.retry(index);
                             }}
                           >
-                            تخطي الصورة
+                            {state.next === "verify"
+                              ? "تحقق من الرفع"
+                              : "إعادة المحاولة"}
                           </Button>
-                        </>
-                      ) : undefined
-                    }
-                  >
-                    صورة {position} <bdi>{name}</bdi>{" "}
-                    {state.status === "failed"
-                      ? mediaUploadErrorMessage(state.code)
-                      : pageStatus[state.status]}
-                  </FileUploadFeedback>
-                </li>
+                        )}
+                        <Button
+                          variant="secondary"
+                          size="xs"
+                          aria-label={`تخطي الصورة ${String(position)}`}
+                          onClick={() => {
+                            upload.skip(index);
+                          }}
+                        >
+                          تخطي الصورة
+                        </Button>
+                      </>
+                    ) : undefined
+                  }
+                />
               );
             })}
           </ol>
@@ -206,3 +206,25 @@ const pageStatus = {
   accepted: "اكتمل الرفع",
   skipped: "تم التخطي",
 } as const;
+
+const UploadStatusRow = memo(function UploadStatusRow({
+  name,
+  position,
+  failure,
+  message,
+  actions,
+}: Readonly<{
+  name: string;
+  position: number;
+  failure: boolean;
+  message: string;
+  actions: ReactNode;
+}>) {
+  return (
+    <li>
+      <FileUploadFeedback tone={failure ? "error" : "status"} actions={actions}>
+        صورة {position} <bdi>{name}</bdi> {message}
+      </FileUploadFeedback>
+    </li>
+  );
+});

@@ -19,7 +19,7 @@ import {
   type RevokeGiftGrantInput,
 } from "@fury/contracts";
 
-import { readPrivatePreview } from "@/services/api/private-preview";
+import { readImage } from "@/services/api/image-read";
 import { apiClient, getApiError } from "@/services/api/api-client";
 import {
   contractRequest,
@@ -128,7 +128,7 @@ export const adminGiftsApi = {
   ): Promise<Blob> {
     try {
       const density = window.devicePixelRatio >= 2 ? "2" : "1";
-      const response = await readPrivatePreview(
+      const response = await readImage(
         () =>
           apiClient.get<Blob>(`${designs}/${gift.id}/rendition`, {
             params: { purpose, density, version: gift.version },
@@ -136,6 +136,7 @@ export const adminGiftsApi = {
             signal,
           }),
         signal,
+        "preview",
       );
       if (
         !(response.data instanceof Blob) ||

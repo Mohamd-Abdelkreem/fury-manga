@@ -63,11 +63,17 @@ export function AdminMediaCandidatePicker({
 
   useEffect(() => {
     const assetId = initialAsset.current;
-    if (assetId !== null) {
+    if (assetId === null) return;
+    let active = true;
+    queueMicrotask(() => {
+      if (!active || candidateSelectionPending.current) return;
       initialAsset.current = null;
       setPreviewingAttached(true);
       void load(assetId);
-    }
+    });
+    return () => {
+      active = false;
+    };
   }, [load]);
 
   useEffect(() => {

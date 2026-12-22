@@ -96,8 +96,7 @@ export class MediaController {
   ): Promise<Response> => {
     const { assetId } = mediaAssetParamsSchema.parse(request.params);
     const actor = this.actorId(request);
-    const asset = await this.service.getAsset(actor, assetId);
-    const bytes = await this.service.read(actor, assetId);
+    const { asset, bytes } = await this.service.readContent(actor, assetId);
     const extension =
       asset.contentType === "image/jpeg"
         ? "jpg"

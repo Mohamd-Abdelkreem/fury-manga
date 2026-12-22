@@ -146,8 +146,9 @@ const useMediaUpload = (mediaClass: MediaClass, actorId: string | null) => {
           : { onProgress: request.onProgress }),
       });
     },
-    onSuccess: (asset) => {
-      if (actorId !== null) {
+    onSuccess: (asset, { attemptId }) => {
+      const request = requests.current.get(attemptId);
+      if (actorId !== null && request && !request.signal.aborted) {
         queryClient.setQueryData(mediaKeys.asset(actorId, asset.id), asset);
       }
     },
@@ -338,7 +339,12 @@ const useMediaCandidate = (
     try {
       const asset = await queryClient.fetchQuery<MediaAssetDto>({
         queryKey: mediaKeys.asset(actorId, assetId),
-        queryFn: () => mediaApi.getAsset(assetId, controller.signal),
+        queryFn: async () => {
+          const metadata = await mediaApi.getAsset(assetId, controller.signal);
+          controller.signal.throwIfAborted();
+          return metadata;
+        },
+        retry: false,
         staleTime: 30_000,
       });
       if (generation !== current.current.generation) return false;
@@ -431,12 +437,19 @@ const useMediaCandidate = (
         file,
         signal: controller.signal,
         onProgress: (progress) => {
-          if (generation === current.current.generation) {
-            setState((previous) => ({
-              ...previous,
-              phase: progress >= 100 ? "processing" : "uploading",
-              progress,
-            }));
+          if (
+            generation === current.current.generation &&
+            current.current.controller === controller
+          ) {
+            setState((previous) =>
+              previous.progress === progress
+                ? previous
+                : {
+                    ...previous,
+                    phase: progress >= 100 ? "processing" : "uploading",
+                    progress,
+                  },
+            );
           }
         },
       });

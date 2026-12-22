@@ -96,7 +96,7 @@ it("previews the attached cover without selecting it or fetching a saved-media l
       initialAssetId={attachedId}
       onAssetSelected={selected}
     />,
-    { wrapper },
+    { wrapper, reactStrictMode: true },
   );
 
   expect(

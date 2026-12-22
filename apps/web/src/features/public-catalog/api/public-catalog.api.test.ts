@@ -254,6 +254,28 @@ describe("public catalog browser boundary", () => {
       publicCatalogApi.getDetail("saved-work"),
     ).rejects.toMatchObject({ code: "NOT_FOUND", statusCode: 404 });
   });
+  it("keeps cover retries credential-free after a temporary gateway failure", async () => {
+    setAccessToken("signed-in");
+    const reads: Request[] = [];
+    vi.stubGlobal("fetch", (request: Request) => {
+      reads.push(request);
+      return Promise.resolve(
+        reads.length === 1
+          ? new Response(null, { status: 502 })
+          : new Response("cover", {
+              headers: { "content-type": "image/jpeg" },
+            }),
+      );
+    });
+    expect((await publicCatalogApi.getImage("saved-work", "cover")).size).toBe(
+      5,
+    );
+    expect(reads).toHaveLength(2);
+    for (const read of reads) {
+      expect(read.credentials).toBe("omit");
+      expect(read.headers.has("authorization")).toBe(false);
+    }
+  });
   it("reads work-scoped approved image bytes and validates binary error envelopes", async () => {
     const requests: Request[] = [];
     vi.stubGlobal("fetch", (request: Request) => {

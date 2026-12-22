@@ -85,6 +85,7 @@ export function useGiftRendition(
       return adminGiftsApi.rendition(gift, purpose, signal);
     },
     gift?.thumbnail !== undefined,
+    { retry: false, gcTime: 0 },
   );
   const blob = query.isError ? undefined : query.data;
   const [image, setImage] = useState<{ blob: Blob; url: string }>();

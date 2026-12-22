@@ -22,6 +22,7 @@ import {
 import { z } from "zod";
 import { isAxiosError } from "axios";
 
+import { readImage } from "@/services/api/image-read";
 import {
   apiClient,
   isCancelledApiRequest,
@@ -186,9 +187,14 @@ export const readerApi = {
       page.byteLength,
     );
     try {
-      const response = await apiClient.get<Blob>(
-        `/reader/works/${params.workSlug}/chapters/${String(params.chapterNumber)}/pages/${params.pageId}/content`,
-        { responseType: "blob", params: query, ...bodylessConfig(signal) },
+      const response = await readImage(
+        () =>
+          apiClient.get<Blob>(
+            `/reader/works/${params.workSlug}/chapters/${String(params.chapterNumber)}/pages/${params.pageId}/content`,
+            { responseType: "blob", params: query, ...bodylessConfig(signal) },
+          ),
+        signal,
+        "reader",
       );
       const contentType: unknown = response.headers["content-type"];
       if (

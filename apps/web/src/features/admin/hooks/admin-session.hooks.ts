@@ -61,12 +61,14 @@ export function useAdminQuery<Data>(
   key: readonly unknown[],
   read: (signal: AbortSignal) => Promise<Data>,
   enabled = true,
+  options: { retry?: false; gcTime?: number } = {},
 ) {
   const { scope, revision } = useAdminSession();
   return useQuery({
     queryKey: ["admin-live", scope, ...key],
     enabled: scope !== null && enabled,
     retry: (count, error) => count < 2 && hasUncertainOutcome(error),
+    ...options,
     queryFn: async ({ signal }) => {
       if (getAuthGeneration().revision !== revision)
         throw new ContractRequestError("ACCESS_FENCED", 403);

@@ -225,6 +225,25 @@ describe("reader browser transport", () => {
     expect(requests[0]?.method).toBe("get");
   });
 
+  it("recovers one transient page read without replaying any reader commands", async () => {
+    const requests: string[] = [];
+    const bytes = new Blob(["abc"], { type: "image/png" });
+    apiClient.defaults.adapter = (config) => {
+      requests.push(`${config.method ?? ""} ${config.url ?? ""}`);
+      if (requests.length === 1)
+        return Promise.reject(new AxiosError("offline", "ERR_NETWORK", config));
+      return respondWithBytes(bytes, "image/png")(config);
+    };
+    const result = await readerApi.getPageContent(workSlug, chapterNumber, {
+      pageId,
+      assetId: "44444444-4444-4444-8444-444444444444",
+      byteLength: 3,
+    });
+    expect(result.bytes).toBe(bytes);
+    const path = `get /reader/works/${workSlug}/chapters/3/pages/${pageId}/content`;
+    expect(requests).toEqual([path, path]);
+  });
+
   it("reads the protected page bytes as the stored file itself", async () => {
     const requests: InternalAxiosRequestConfig[] = [];
     const bytes = new Blob([new Uint8Array([1, 2, 3])], {

@@ -127,6 +127,23 @@ describe("private media API adapter", () => {
     ]);
   });
 
+  it.each([
+    new Blob([], { type: "image/png" }),
+    new Blob(["error"], { type: "text/html" }),
+  ])("rejects unusable preview bytes before display (%#)", async (data) => {
+    apiClient.defaults.adapter = (config) =>
+      Promise.resolve({
+        config,
+        headers: new AxiosHeaders(),
+        status: 200,
+        statusText: "OK",
+        data,
+      });
+    await expect(
+      mediaApi.readContent("43afae94-0e94-45e9-ab76-100f889d0777"),
+    ).rejects.toMatchObject({ code: "MEDIA_UNAVAILABLE" });
+  });
+
   it("keeps private binary bytes outside JSON cache data", async () => {
     const bytes = new Blob(["private-image"], { type: "image/webp" });
     apiClient.defaults.adapter = (

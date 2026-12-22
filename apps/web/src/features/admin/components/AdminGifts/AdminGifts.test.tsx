@@ -20,6 +20,7 @@ import {
   restoreAdminAdapter,
   wire,
 } from "../../test/admin-transport";
+import { GiftArtwork } from "./GiftArtwork";
 import { AdminGifts } from "./AdminGifts";
 import { AdminGiftDialog } from "./AdminGiftDialog";
 import styles from "./AdminGifts.module.css";
@@ -27,6 +28,52 @@ import styles from "./AdminGifts.module.css";
 afterEach(() => {
   restoreAdminAdapter();
   vi.unstubAllGlobals();
+});
+
+it("loads gift thumbnails only while in view and releases the private image on exit", async () => {
+  const { wrapper } = adminHarness();
+  let visibility: (entries: { isIntersecting: boolean }[]) => void;
+  vi.stubGlobal(
+    "IntersectionObserver",
+    class {
+      constructor(callback: typeof visibility) {
+        visibility = callback;
+      }
+      observe() {}
+      disconnect() {}
+    },
+  );
+  const revoke = vi.spyOn(URL, "revokeObjectURL");
+  vi.spyOn(URL, "createObjectURL").mockReturnValue("blob:gift-thumb");
+  const reads: string[] = [];
+  mockAdminTransport((config) => {
+    reads.push(config.url ?? "");
+    return {
+      ...wire(config, null),
+      data: new Blob(["image"], { type: "image/png" }),
+    };
+  });
+  const path = `/admin/gifts/designs/${frame.id}/rendition`;
+  render(
+    <GiftArtwork
+      purpose="thumbnail"
+      gift={{ ...frame, thumbnail: { path, version: frame.version } }}
+    />,
+    { wrapper },
+  );
+  expect(reads).toEqual([]);
+  act(() => {
+    visibility([{ isIntersecting: true }]);
+  });
+  expect(await screen.findByRole("img", { name: frame.name })).toHaveAttribute(
+    "src",
+    "blob:gift-thumb",
+  );
+  expect(reads).toEqual([path]);
+  act(() => {
+    visibility([{ isIntersecting: false }]);
+  });
+  expect(revoke).toHaveBeenCalledWith("blob:gift-thumb");
 });
 
 it("keeps an empty catalog and sends search and type to the server", async () => {

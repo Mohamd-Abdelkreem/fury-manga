@@ -489,6 +489,9 @@ describe("administrator media query identity", () => {
     });
     expect(result.current.state.phase).toBe("idle");
     expect(mediaApiMock.readContent).not.toHaveBeenCalled();
+    expect(
+      queryClient.getQueryData(mediaKeys.asset(sessionMock.id, "stale-asset")),
+    ).toBeUndefined();
   });
 
   it("scopes an avatar candidate to its owner and clears private state on session change", async () => {

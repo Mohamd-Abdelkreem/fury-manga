@@ -86,8 +86,11 @@ export function PublicWorkImage({
             if (!controller.signal.aborted) setFailed(blob);
           });
       }
+      const shouldObserve = loading === "lazy" && !visible;
+      if (shouldObserve && typeof IntersectionObserver === "undefined")
+        setVisible(true);
       const observer =
-        loading === "lazy" && !visible
+        shouldObserve && typeof IntersectionObserver !== "undefined"
           ? new IntersectionObserver(
               (entries) => {
                 if (entries.some((entry) => entry.isIntersecting)) {
@@ -157,6 +160,7 @@ export function PublicWorkImage({
       ref={attach}
       alt={alt}
       loading={loading}
+      decoding="async"
       className={className}
       style={style}
       aria-busy={image.isFetching || undefined}

@@ -373,9 +373,9 @@ const usePublicSecondary = <T extends object>(
     retryOnMount: false,
     staleTime: homeCover ? Infinity : 0,
     structuralSharing: false,
+    ...(kind === "image" ? { gcTime: 0 } : {}),
     ...(homeCover
       ? {
-          gcTime: 0,
           refetchOnWindowFocus: false,
           refetchOnReconnect: false,
         }

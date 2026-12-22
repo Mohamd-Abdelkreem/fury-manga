@@ -10,6 +10,7 @@ import {
 } from "@fury/contracts";
 import type { z } from "zod";
 
+import { readImage } from "@/services/api/image-read";
 import { apiClient } from "@/services/api/api-client";
 import {
   publicCatalogResponses,
@@ -98,14 +99,16 @@ export const publicCatalogApi = {
         return validatePublicImage(await early.blob());
       }
       const path = kind === "cover-card" ? "cover" : kind;
-      const response = await apiClient.get<Blob>(
-        `/content/works/${params.workSlug}/${path}`,
-        {
-          ...(kind === "cover-card" ? { params: { size: "card" } } : {}),
-          furyPublicRead: true,
-          responseType: "blob",
-          ...(signal === undefined ? {} : { signal }),
-        },
+      const response = await readImage(
+        () =>
+          apiClient.get<Blob>(`/content/works/${params.workSlug}/${path}`, {
+            ...(kind === "cover-card" ? { params: { size: "card" } } : {}),
+            furyPublicRead: true,
+            responseType: "blob",
+            ...(signal === undefined ? {} : { signal }),
+          }),
+        signal,
+        "catalog",
       );
       return validatePublicImage(response.data);
     });

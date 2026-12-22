@@ -34,6 +34,26 @@ export const findActorUploadAttempt = (
 export const findMediaAsset = (database: DatabaseClient, assetId: string) =>
   database.mediaAsset.findUnique({ where: { id: assetId } });
 
+export const findReadableMediaAsset = (
+  database: DatabaseClient,
+  assetId: string,
+  ownerUserId: string,
+  isAdmin: boolean,
+) =>
+  database.mediaAsset.findFirst({
+    where: {
+      id: assetId,
+      OR: [
+        {
+          scope: MediaScope.USER,
+          mediaClass: MediaClass.USER_AVATAR,
+          ownerUserId,
+        },
+        ...(isAdmin ? [{ scope: MediaScope.ADMIN }] : []),
+      ],
+    },
+  });
+
 export const findOwnedAvatarAsset = (
   database: Pick<Prisma.TransactionClient, "mediaAsset">,
   ownerUserId: string,
