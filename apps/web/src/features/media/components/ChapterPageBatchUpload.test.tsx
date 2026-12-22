@@ -62,13 +62,13 @@ function pick(...names: string[]) {
   });
 }
 
-function mount() {
+function mount(pageCount = 8) {
   const { wrapper } = adminHarness();
   const complete = vi.fn<(assets: string[]) => void>();
   const active = vi.fn<(active: boolean) => void>();
   render(
     <ChapterPageBatchUpload
-      pageCount={8}
+      pageCount={pageCount}
       disabled={false}
       onComplete={complete}
       onActiveChange={active}
@@ -77,6 +77,34 @@ function mount() {
   );
   return { complete, active };
 }
+
+it.each([
+  { pageCount: 0, limit: 300 },
+  { pageCount: 498, limit: 2 },
+])(
+  "allows up to $limit images with $pageCount pages already in the chapter",
+  async ({ pageCount, limit }) => {
+    let uploaded = 0;
+    mockAdminTransport((config) => accepted(config, ++uploaded));
+    const { complete, active } = mount(pageCount);
+    const names = Array.from(
+      { length: limit },
+      (_, index) => `${String(index + 1)}.png`,
+    );
+    pick(...names, "extra.png");
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      `يمكنك رفع ${String(limit)} صورة`,
+    );
+    expect(active).not.toHaveBeenCalled();
+    pick(...names);
+    await waitFor(() => {
+      expect(complete).toHaveBeenCalledWith(
+        names.map((_, index) => assetId(index + 1)),
+      );
+    });
+    expect(uploaded).toBe(limit);
+  },
+);
 
 it("continues past a failed middle image with at most two uploads and retries it in its original position", async () => {
   const first = Promise.withResolvers<undefined>();

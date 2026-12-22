@@ -4,6 +4,7 @@ export {
 } from "./error-handler.middleware.js";
 export { notFound, notFoundMiddleware } from "./not-found.middleware.js";
 export {
+  adminPreviewKind,
   createApiRateLimitMiddleware,
   createCommunityWriteRateLimiter,
   createKeyedAuthRateLimiter,

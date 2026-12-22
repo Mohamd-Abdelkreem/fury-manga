@@ -5,8 +5,8 @@ import type { NextFunction, Request, Response } from "express";
 import type { AuthRouteLimit } from "../core/config/auth-rate-limit.config.js";
 import {
   communityWriteLimits,
-  mediaUploadLimits,
   rateLimitConfig,
+  userMediaUploadLimit,
 } from "../core/config/rate-limit.config.js";
 import { TooManyRequestsException } from "../core/errors/too-many-requests.error.js";
 import { readRequestAccessToken } from "./auth.middleware.js";
@@ -19,14 +19,27 @@ const rateLimitHandler = (
   next(new TooManyRequestsException());
 };
 
+export const adminPreviewKind = (path: string) => {
+  if (/^\/admin\/gifts\/designs\/[0-9a-f-]{36}\/rendition\/?$/u.test(path))
+    return "content";
+  const asset = /^\/media\/assets\/[0-9a-f-]{36}(\/content)?\/?$/u.exec(path);
+  if (asset) return asset[1] ? "content" : "metadata";
+  return undefined;
+};
+
 export const createApiRateLimitMiddleware = () =>
   rateLimit({
     windowMs: rateLimitConfig.windowMs,
     keyGenerator: (request) => {
       const access = readRequestAccessToken(request);
-      return access?.valid
-        ? `account:${access.payload.userId}`
-        : `source:${ipKeyGenerator(request.ip ?? request.socket.remoteAddress ?? "unknown")}`;
+      if (!access?.valid)
+        return `source:${ipKeyGenerator(request.ip ?? request.socket.remoteAddress ?? "unknown")}`;
+      const account = `account:${access.payload.userId}`;
+      if (access.payload.role === UserRole.ADMIN && request.method === "GET") {
+        const kind = adminPreviewKind(request.path);
+        if (kind) return `${account}:media:${kind}`;
+      }
+      return account;
     },
     limit: (request) => {
       const access = readRequestAccessToken(request);
@@ -44,10 +57,8 @@ export const createApiRateLimitMiddleware = () =>
 export const createMediaUploadRateLimiter = () =>
   rateLimit({
     windowMs: 15 * 60_000,
-    limit: (request) =>
-      request.user?.role === UserRole.ADMIN
-        ? mediaUploadLimits.admin
-        : mediaUploadLimits.user,
+    skip: (request) => request.user?.role === UserRole.ADMIN,
+    limit: userMediaUploadLimit,
     standardHeaders: "draft-8",
     legacyHeaders: false,
     keyGenerator: (request) =>

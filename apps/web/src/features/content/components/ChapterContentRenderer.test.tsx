@@ -82,6 +82,66 @@ afterEach(() => {
 });
 
 describe("illustrated Chapter renderer with authenticated media transport", () => {
+  it("jumps to page 300 while preserving uploaded geometry and releasing distant images", async () => {
+    type Visibility = Pick<
+      IntersectionObserverEntry,
+      "target" | "isIntersecting"
+    >;
+    let notify: (entries: Visibility[]) => void;
+    vi.stubGlobal(
+      "IntersectionObserver",
+      class {
+        constructor(callback: typeof notify) {
+          notify = callback;
+        }
+        observe() {}
+        disconnect() {}
+      },
+    );
+    const draft = Array.from({ length: 300 }, (_, index) => ({
+      assetId: `draft-${String(index)}`,
+    }));
+    for (const page of draft) {
+      client.setQueryData(mediaKeys.asset("admin-one", page.assetId), {
+        width: 800,
+        height: 2400,
+        byteLength: 4,
+      });
+    }
+    const network = vi.fn(() =>
+      Promise.resolve(
+        new Response("page", {
+          headers: { "Content-Type": "image/png" },
+        }),
+      ),
+    );
+    vi.stubGlobal("fetch", network);
+    const view = render(<ChapterContentRenderer pages={draft} />, { wrapper });
+    const last = view.container.querySelector("li:last-child");
+    if (!last) throw new Error("Missing final page");
+    expect(last).toHaveStyle({ aspectRatio: "800 / 2400" });
+    await waitFor(() => {
+      expect(network).toHaveBeenCalledTimes(10);
+    });
+    expect(last.querySelector("img")).toBeNull();
+    vi.spyOn(last, "getBoundingClientRect").mockReturnValue(
+      new DOMRect(0, 0, 800, 2400),
+    );
+    act(() => {
+      notify([{ target: last, isIntersecting: true }]);
+    });
+    await waitFor(() => {
+      expect(last.querySelector("img")).toHaveAttribute("alt", "صفحة 300");
+    });
+    expect(view.container.querySelector("li:first-child img")).toBeNull();
+    expect(view.container.querySelector("li:first-child")).toHaveStyle({
+      aspectRatio: "800 / 2400",
+    });
+    expect(live.size).toBeLessThanOrEqual(3);
+    view.unmount();
+    expect(live.size).toBe(0);
+  });
+
   it("renders ordered private images as each arrives, reserves geometry, and retains retry focus after a decode failure", async () => {
     const requests: string[] = [];
     vi.stubGlobal(

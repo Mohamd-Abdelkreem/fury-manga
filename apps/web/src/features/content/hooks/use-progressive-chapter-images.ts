@@ -84,7 +84,7 @@ export const useProgressiveChapterImages = (
               return asset;
             },
             retry: false,
-            staleTime: 0,
+            staleTime: 30_000,
           });
       if (asset !== undefined && asset.mediaClass !== "chapter_page")
         throw new SafeMediaError("NOT_FOUND", 404, "");
@@ -114,6 +114,7 @@ export const useProgressiveChapterImages = (
     enabled: actor !== null,
   });
   return {
+    descriptors,
     resources: images.resources,
     retry: images.retry,
     failedDisplay: images.failedDisplay,

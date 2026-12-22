@@ -87,7 +87,7 @@ export function IllustratedChapterPages({
       aria-label="صفحات الفصل المصور"
       style={{ listStyle: "none", padding: 0, margin: 0 }}
     >
-      {pages.map((page, index) => {
+      {images.descriptors.map((page, index) => {
         const resource = images.resources.get(page.assetId);
         const width = resource?.width ?? page.width ?? 720;
         const height = resource?.height ?? page.height ?? 1024;

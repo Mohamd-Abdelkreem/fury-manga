@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { PublicCardArtworkGate } from "@/features/public-catalog/components/PublicCardArtworkGate";
+import { AdvertisementSlot } from "@/features/advertising/components/AdvertisementSlot/AdvertisementSlot";
 import type { CatalogHomeData } from "@fury/contracts";
 import { TrendingUp } from "lucide-react";
 import { Navbar } from "./Navbar/Navbar";
@@ -22,10 +23,12 @@ export function PublicHome({
   seed,
   initialUnavailable = false,
   communityUrl,
+  showHomeAdPreview = false,
 }: Readonly<{
   seed?: CatalogHomeData;
   initialUnavailable?: boolean;
   communityUrl?: string | undefined;
+  showHomeAdPreview?: boolean;
 }>) {
   const home = usePublicCatalogHome(seed === undefined ? {} : { seed });
   const data = home.isError ? undefined : home.data;
@@ -90,6 +93,9 @@ export function PublicHome({
                   </HomeCoverRow>
                 </section>
                 <DiscordBanner communityUrl={communityUrl} />
+                {showHomeAdPreview ? (
+                  <AdvertisementSlot placement="home-banner" preview />
+                ) : null}
                 <LatestReleases releases={data.latestReleases} />
                 <SuggestionsSection suggestions={data.suggestions} />
               </div>

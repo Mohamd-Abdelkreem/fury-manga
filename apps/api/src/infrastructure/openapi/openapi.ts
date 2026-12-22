@@ -1758,8 +1758,12 @@ export const buildOpenApiDocument = () => {
       path.startsWith("/content/") && !path.startsWith("/content/admin/");
     const isLibraryPath = path.startsWith("/library/");
     const isReaderPath = path.startsWith("/reader/");
+    const isHomeAdvertisingPath = path === "/advertising/home";
     if (
-      (!isPublicContentPath && !isLibraryPath && !isReaderPath) ||
+      (!isPublicContentPath &&
+        !isLibraryPath &&
+        !isReaderPath &&
+        !isHomeAdvertisingPath) ||
       item.get === undefined
     )
       continue;

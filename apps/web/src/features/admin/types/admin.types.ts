@@ -354,16 +354,9 @@ export const ADMIN_CONTACT_SENDER_LABELS: Record<
 export type AdminAdPlacementType = "home-banner" | "catalog-banner";
 
 export interface AdminAdPlacement {
-  id: string;
-  name: string;
   type: AdminAdPlacementType;
-  enabled: boolean;
-  provider: "Adsterra";
-  configurationStatus: "pending" | "configured";
-  dimensions: string;
   routes: readonly string[];
   location: string;
-  updatedAt: string;
 }
 
 export const ADMIN_AD_PLACEMENT_LABELS: Record<AdminAdPlacementType, string> = {

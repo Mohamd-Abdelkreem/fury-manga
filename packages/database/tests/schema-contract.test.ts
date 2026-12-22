@@ -12,7 +12,7 @@ const schema = readFileSync(
 );
 
 describe("Fury Prisma schema", () => {
-  it("retains the approved model and enum inventory through account appearance storage", () => {
+  it("retains the approved model and enum inventory through Home advertising settings", () => {
     const models = [...schema.matchAll(/^model\s+(\w+)/gmu)].map(
       (match) => match[1],
     );
@@ -54,6 +54,7 @@ describe("Fury Prisma schema", () => {
       "StarterGiftReceipt",
       "AdminUserNote",
       "UserStatusEvent",
+      "AdvertisingSettings",
       "SupportSubmission",
     ]);
     expect(enums).toEqual([

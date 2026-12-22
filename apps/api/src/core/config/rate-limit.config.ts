@@ -25,5 +25,5 @@ export const rateLimitConfig = Object.freeze({
   ),
 });
 
-export const mediaUploadLimits = Object.freeze({ user: 30, admin: 60 });
+export const userMediaUploadLimit = 30;
 export const communityWriteLimits = Object.freeze({ user: 45, admin: 90 });

@@ -249,6 +249,7 @@ export const adminSupportRouteIdentity = (
       "/admin/users",
       "/admin/support",
       "/admin/overview",
+      "/admin/ads",
       "/support/contact",
       "/support/issues",
     ].includes(relative)
@@ -269,6 +270,12 @@ export const adminSupportRouteIdentity = (
   return undefined;
 };
 
+const publicAdvertisingRouteIdentity = (value: string): string | undefined => {
+  const route = `${appConfig.apiPrefix}/advertising/home`;
+  const path = (value.split(/[?#]/u, 1)[0] ?? "").replace(/\/$/u, "");
+  return path.toLowerCase() === route.toLowerCase() ? route : undefined;
+};
+
 /**
  * The route identity of every family whose response or log must not retain the raw
  * request path, query, parameters or headers.
@@ -280,7 +287,8 @@ export const apiRouteIdentity = (value: string): string | undefined =>
   accountBackendRouteIdentity(value) ??
   communityRouteIdentity(value) ??
   giftRouteIdentity(value) ??
-  adminSupportRouteIdentity(value);
+  adminSupportRouteIdentity(value) ??
+  publicAdvertisingRouteIdentity(value);
 
 /**
  * Every protected reader response depends on the caller's credentials and its

@@ -19,7 +19,6 @@ import {
 import { createDatabaseClient } from "@fury/database";
 
 import { createApp as createExpressApp } from "./app.js";
-import { mediaUploadLimits } from "./core/config/rate-limit.config.js";
 import {
   listenOnTestLoopback,
   closeTestServers,
@@ -721,33 +720,60 @@ describe("private media HTTP boundary", () => {
     expect(JSON.stringify(pathName.body)).not.toContain("%2e%2e%2f");
   });
 
-  it.each(["USER", "ADMIN"] as const)(
-    "applies the %s upload rate bound before multipart parsing",
-    async (role) => {
-      const token = await createSession(role);
-      const limit =
-        role === "ADMIN" ? mediaUploadLimits.admin : mediaUploadLimits.user;
-      for (let index = 0; index < limit; index += 1) {
-        const response = await request(app)
-          .post("/api/v1/media/assets")
-          .set("Authorization", `Bearer ${token}`)
-          .set("Cookie", `csrfToken=${csrfToken}`)
-          .set("x-csrf-token", csrfToken)
-          .set("Idempotency-Key", randomUUID())
-          .send({ mediaClass: "user_avatar" });
-        expect(response.status).toBe(400);
-      }
-      const limited = await request(app)
+  const uploadWithoutFile = (token: string) =>
+    request(app)
+      .post("/api/v1/media/assets")
+      .set("Authorization", `Bearer ${token}`)
+      .set("Cookie", `csrfToken=${csrfToken}`)
+      .set("x-csrf-token", csrfToken)
+      .set("Idempotency-Key", randomUUID())
+      .send({ mediaClass: "user_avatar" });
+
+  it("limits users after 30 upload attempts before multipart parsing", async () => {
+    const token = await createSession("USER");
+    for (let index = 0; index < 30; index += 1) {
+      await uploadWithoutFile(token).expect(400);
+    }
+    const limited = await uploadWithoutFile(token).expect(429);
+    expect(limited.body).toMatchObject({ code: "RATE_LIMIT_EXCEEDED" });
+  });
+
+  it("previews 300 private chapter pages immediately after upload and allows another batch", async () => {
+    const token = await createSession("ADMIN");
+    const source = await sharp({
+      create: { width: 300, height: 300, channels: 3, background: "blue" },
+    })
+      .jpeg()
+      .toBuffer();
+    const pages = [];
+    for (let index = 0; index < 300; index += 1) {
+      const uploaded = await request(app)
         .post("/api/v1/media/assets")
         .set("Authorization", `Bearer ${token}`)
         .set("Cookie", `csrfToken=${csrfToken}`)
         .set("x-csrf-token", csrfToken)
         .set("Idempotency-Key", randomUUID())
-        .send({ mediaClass: "user_avatar" });
-      expect(limited.status).toBe(429);
-      expect(limited.body).toMatchObject({ code: "RATE_LIMIT_EXCEEDED" });
-    },
-  );
+        .field("mediaClass", "chapter_page")
+        .attach("file", source, "page.jpg")
+        .expect(201);
+      pages.push(mediaAssetResponseSchema.parse(uploaded.body).data);
+    }
+    for (const page of pages) {
+      const preview = await request(app)
+        .get(page.contentPath)
+        .set("Origin", "http://localhost:3000")
+        .expect("Access-Control-Expose-Headers", /Retry-After/u)
+        .set("Authorization", `Bearer ${token}`)
+        .expect(200);
+      expect(preview.headers["cache-control"]).toBe("private, no-store");
+      expect(preview.body).toHaveLength(page.byteLength);
+      await request(app)
+        .get(`/api/v1/media/assets/${page.id}`)
+        .set("Authorization", `Bearer ${token}`)
+        .expect(200);
+    }
+    await uploadWithoutFile(token).expect(400);
+  });
 
   it("omits token, CSRF, file, parser, and storage details from responses and logs", async () => {
     const lines: string[] = [];

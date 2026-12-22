@@ -34,6 +34,7 @@ import {
 } from "./infrastructure/logger/request-sanitizer.js";
 import { MediaStorage } from "./infrastructure/media/media-storage.js";
 import {
+  adminPreviewKind,
   createApiRateLimitMiddleware,
   createRequestLoggerMiddleware,
   errorHandler,
@@ -152,7 +153,9 @@ export const createApp = ({
       callback(
         null,
         communityRouteIdentity(request.originalUrl) === undefined &&
-          adminSupportRouteIdentity(request.originalUrl) === undefined
+          adminSupportRouteIdentity(request.originalUrl) === undefined &&
+          adminPreviewKind(request.path.slice(appConfig.apiPrefix.length)) ===
+            undefined
           ? corsOptions
           : { ...corsOptions, exposedHeaders: ["Retry-After"] },
       );

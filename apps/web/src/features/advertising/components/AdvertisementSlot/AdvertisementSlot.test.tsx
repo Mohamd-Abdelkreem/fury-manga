@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
 import { AdvertisementSlot } from "./AdvertisementSlot";
@@ -24,10 +24,21 @@ describe("AdvertisementSlot", () => {
       <AdvertisementSlot placement="home-banner" preview detector={detector} />,
     );
 
-    expect(
-      container.querySelector('[data-ad-placement="home-banner"]'),
-    ).not.toBeNull();
+    const slot = container.querySelector('[data-ad-placement="home-banner"]');
+    const image = slot?.querySelector("img");
+    if (image === undefined || image === null)
+      throw new Error("Missing local preview asset");
+    expect(new URL(image.src).origin).toBe(window.location.origin);
+    expect(new URL(image.src).pathname).toBe(
+      "/advertising/home-banner-preview.webp",
+    );
+    expect(image).toHaveAttribute("width", "728");
+    expect(image).toHaveAttribute("height", "90");
     expect(screen.getByText("معاينة غير منشورة")).toBeInTheDocument();
     expect(detector).not.toHaveBeenCalled();
+    fireEvent.error(image);
+    expect(image).not.toBeInTheDocument();
+    expect(slot).toBeInTheDocument();
+    expect(screen.getByText("معاينة غير منشورة")).toBeInTheDocument();
   });
 });

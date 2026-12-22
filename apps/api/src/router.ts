@@ -5,6 +5,7 @@ import { randomUUID } from "node:crypto";
 import type { DatabaseClient } from "@fury/database";
 
 import { jwtConfig } from "./core/config/auth.config.js";
+import { getAdvertisingConfig } from "./core/config/advertising.config.js";
 import { AppearanceRenditions } from "./infrastructure/media/appearance-rendition.js";
 import { AppearanceController } from "./modules/appearance/appearance.controller.js";
 import { AppearanceMediaService } from "./modules/appearance/appearance-media.service.js";
@@ -31,6 +32,9 @@ import { createCommunityWriteRateLimiter } from "./middlewares/rate-limit.middle
 import { AdminOverviewController } from "./modules/admin/admin-overview.controller.js";
 import { adminOverviewRoutes } from "./modules/admin/admin-overview.routes.js";
 import { AdminOverviewService } from "./modules/admin/admin-overview.service.js";
+import { AdvertisingController } from "./modules/advertising/advertising.controller.js";
+import { advertisingRoutes } from "./modules/advertising/advertising.routes.js";
+import { AdvertisingService } from "./modules/advertising/advertising.service.js";
 import { SupportController } from "./modules/support/support.controller.js";
 import {
   supportAdminRoutes,
@@ -179,7 +183,11 @@ export const createApiRouter = (
     new AdminOverviewService(database, currentTime),
   );
   const support = new SupportController(new SupportService(database));
+  const advertising = new AdvertisingController(
+    new AdvertisingService(database, getAdvertisingConfig(), currentTime),
+  );
   router.use(openApiRoutes());
+  router.use(advertisingRoutes(advertising, authenticationMiddleware));
   router.use("/auth", authRoutes(authController, authenticationMiddleware));
   router.use("/users", usersRoutes(usersController, authenticationMiddleware));
   router.use(

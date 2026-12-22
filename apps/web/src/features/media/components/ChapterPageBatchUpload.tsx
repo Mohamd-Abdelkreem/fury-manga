@@ -14,6 +14,7 @@ import { useChapterPageUpload } from "../hooks/use-chapter-page-upload";
 import { mediaUploadErrorMessage } from "../model/media-upload-feedback";
 
 const chapterImageTypes = MEDIA_SOURCE_TYPES.chapter_page.join(",");
+const MAX_BATCH_SIZE = 300;
 
 type Props = Readonly<{
   pageCount: number;
@@ -33,7 +34,7 @@ export function ChapterPageBatchUpload({
   const [tooMany, setTooMany] = useState(false);
   const [cancelled, setCancelled] = useState(false);
   const { batch } = upload;
-  const remaining = 500 - pageCount;
+  const remaining = Math.min(MAX_BATCH_SIZE, 500 - pageCount);
   const inputDisabled =
     !upload.available || disabled || batch !== null || remaining <= 0;
   const failedCount =
@@ -63,7 +64,8 @@ export function ChapterPageBatchUpload({
       ) : null}
       {tooMany ? (
         <FileUploadFeedback tone="error" role="alert">
-          تجاوز عدد الصور الأماكن المتبقية في الفصل. اختر عددًا أقل من الصور.
+          يمكنك رفع {remaining} صورة كحد أقصى في هذه الدفعة. اختر عددًا أقل من
+          الصور.
         </FileUploadFeedback>
       ) : null}
       {cancelled ? (

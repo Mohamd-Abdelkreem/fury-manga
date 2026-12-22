@@ -75,3 +75,32 @@ it("counts an invalid bearer token against the same quota as other anonymous req
     `r=${String(rateLimitConfig.maxRequests - 2)};`,
   );
 });
+
+it.each([UserRole.ADMIN, UserRole.USER])(
+  "keeps %s private reads bounded across assets and tokens",
+  async (role) => {
+    const app = express();
+    app.use(createApiRateLimitMiddleware());
+    app.use((_request, response) => {
+      response.sendStatus(204);
+    });
+    const id = randomUUID();
+    const quota =
+      role === UserRole.ADMIN
+        ? rateLimitConfig.adminMaxRequests
+        : rateLimitConfig.userMaxRequests;
+    const read = (path: string) =>
+      request(app)
+        .get(path)
+        .set("Authorization", `Bearer ${accessToken(role, id)}`)
+        .expect(204);
+    await read("/works");
+    await read(`/media/assets/${randomUUID()}`);
+    await read(`/media/assets/${randomUUID()}/content`);
+    await read(`/admin/gifts/designs/${randomUUID()}/rendition`);
+    const result = await read(`/media/assets/${randomUUID()}/content`);
+    expect(result.headers["ratelimit"]).toContain(
+      `r=${String(quota - (role === UserRole.ADMIN ? 3 : 5))};`,
+    );
+  },
+);

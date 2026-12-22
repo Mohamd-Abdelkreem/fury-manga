@@ -583,3 +583,11 @@ export {
   type CommentArtwork,
 } from "./account/comment-artwork.schema.ts";
 export * from "./notifications/notifications.schema.ts";
+export {
+  advertisingSettingsResponseSchema,
+  homeAdvertisingResponseSchema,
+  updateAdvertisingSettingsInputSchema,
+  type AdvertisingSettings,
+  type HomeAdvertising,
+  type UpdateAdvertisingSettingsInput,
+} from "./advertising/advertising.schema.ts";

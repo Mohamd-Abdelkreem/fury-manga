@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import Image from "next/image";
 
 import { AdBlockNotice } from "../AdBlockNotice/AdBlockNotice";
 import {
@@ -27,6 +28,8 @@ export function AdvertisementSlot({
 }: AdvertisementSlotProps) {
   const config = ADVERTISEMENT_PLACEMENTS[placement];
   const enabled = preview || isAdvertisementPlacementEnabled(placement);
+  const homePreview = preview && placement === "home-banner";
+  const [previewAssetFailed, setPreviewAssetFailed] = useState(false);
   const [result, setResult] = useState<AdBlockCheckResult>("unknown");
   const [checking, setChecking] = useState(false);
   const [dismissed, setDismissed] = useState(() => {
@@ -63,10 +66,27 @@ export function AdvertisementSlot({
 
   return (
     <section className={styles["region"]} aria-label={config.label}>
-      <div className={styles["slot"]} data-ad-placement={placement}>
+      <div
+        className={styles["slot"]}
+        data-ad-placement={placement}
+        data-local-preview={homePreview || undefined}
+      >
+        {homePreview && !previewAssetFailed ? (
+          <Image
+            alt=""
+            src="/advertising/home-banner-preview.webp"
+            className={styles["previewArtwork"]}
+            width={728}
+            height={90}
+            unoptimized
+            onError={() => {
+              setPreviewAssetFailed(true);
+            }}
+          />
+        ) : null}
         <span>{preview ? "معاينة غير منشورة" : "إعلان"}</span>
         <strong>{config.label}</strong>
-        <small>{config.dimensions}</small>
+        <small dir={homePreview ? "ltr" : undefined}>{config.dimensions}</small>
       </div>
       {!preview && result === "blocked" && !dismissed ? (
         <AdBlockNotice

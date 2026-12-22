@@ -4,7 +4,7 @@ import {
   type AxiosResponse,
   type InternalAxiosRequestConfig,
 } from "axios";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import {
   apiClient,
@@ -16,11 +16,58 @@ import { mediaApi, SafeMediaError } from "./media.api";
 
 const defaultAdapter = apiClient.defaults.adapter;
 afterEach(() => {
+  vi.useRealTimers();
   clearAccessToken();
   if (defaultAdapter !== undefined) apiClient.defaults.adapter = defaultAdapter;
 });
 
 describe("private media API adapter", () => {
+  it.each([false, true])(
+    "respects Retry-After for private content (cancelled: %s)",
+    async (cancelled) => {
+      vi.useFakeTimers();
+      const controller = new AbortController();
+      let attempts = 0;
+      const image = new Blob(["page"], { type: "image/png" });
+      apiClient.defaults.adapter = (config) => {
+        attempts++;
+        if (attempts === 1)
+          return Promise.reject(
+            new AxiosError("Busy", undefined, config, undefined, {
+              config,
+              headers: new AxiosHeaders({ "retry-after": "2" }),
+              status: 429,
+              statusText: "Busy",
+              data: null,
+            }),
+          );
+        return Promise.resolve({
+          config,
+          headers: new AxiosHeaders(),
+          status: 200,
+          statusText: "OK",
+          data: image,
+        });
+      };
+      const pending = mediaApi.readContent(
+        "43afae94-0e94-45e9-ab76-100f889d0777",
+        controller.signal,
+      );
+      await vi.advanceTimersByTimeAsync(1999);
+      expect(attempts).toBe(1);
+      if (cancelled) {
+        controller.abort();
+        await expect(pending).rejects.toBeInstanceOf(SafeMediaError);
+        await vi.advanceTimersByTimeAsync(2000);
+        expect(attempts).toBe(1);
+      } else {
+        await vi.advanceTimersByTimeAsync(1);
+        await expect(pending).resolves.toBe(image);
+        expect(attempts).toBe(2);
+      }
+    },
+  );
+
   it("uses the central session transport and sends class before file", async () => {
     setAccessToken("test-access-token");
     document.cookie = "csrfToken=test-csrf-token";

@@ -16,6 +16,7 @@ import {
 } from "@fury/contracts";
 import axios from "axios";
 
+import { readPrivatePreview } from "@/services/api/private-preview";
 import { apiClient, getApiError } from "@/services/api/api-client";
 
 export class SafeMediaError extends Error {
@@ -126,9 +127,13 @@ export const mediaApi = {
 
   getAsset(assetId: string, signal?: AbortSignal) {
     return safeRequest(async () => {
-      const response = await apiClient.get(`/media/assets/${assetId}`, {
-        ...(signal ? { signal } : {}),
-      });
+      const response = await readPrivatePreview(
+        () =>
+          apiClient.get(`/media/assets/${assetId}`, {
+            ...(signal ? { signal } : {}),
+          }),
+        signal,
+      );
       return mediaAssetResponseSchema.parse(response.data).data;
     });
   },
@@ -195,12 +200,13 @@ export const mediaApi = {
 
   readContent(assetId: string, signal?: AbortSignal): Promise<Blob> {
     return safeBinaryRequest(async () => {
-      const response = await apiClient.get<Blob>(
-        `/media/assets/${assetId}/content`,
-        {
-          responseType: "blob",
-          ...(signal ? { signal } : {}),
-        },
+      const response = await readPrivatePreview(
+        () =>
+          apiClient.get<Blob>(`/media/assets/${assetId}/content`, {
+            responseType: "blob",
+            ...(signal ? { signal } : {}),
+          }),
+        signal,
       );
       return response.data;
     });

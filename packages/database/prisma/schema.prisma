@@ -934,6 +934,16 @@ enum SupportStatus {
   @@map("support_status")
 }
 
+model AdvertisingSettings {
+  id                Int      @id @default(1)
+  globalEnabled     Boolean  @default(false) @map("global_enabled")
+  homeBannerEnabled Boolean  @default(false) @map("home_banner_enabled")
+  version           Int      @default(0)
+  updatedAt         DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  @@map("advertising_settings")
+}
+
 model SupportSubmission {
   id           String         @id @default(uuid()) @db.Uuid
   attemptId    String         @unique @map("attempt_id") @db.Uuid

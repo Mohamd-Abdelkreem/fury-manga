@@ -1,5 +1,8 @@
 import {
   adminOperationErrorResponseSchema,
+  advertisingSettingsResponseSchema,
+  homeAdvertisingResponseSchema,
+  updateAdvertisingSettingsInputSchema,
   adminOverviewResponseSchema,
   adminUserDetailResponseSchema,
   adminUserListResponseSchema,
@@ -230,6 +233,26 @@ export const adminBackendPaths: ZodOpenApiPathsObject = {
     get: describe({
       summary: "Read dashboard metrics, ranking and recent activity",
       response: adminOverviewResponseSchema,
+    }),
+  },
+  "/admin/ads": {
+    get: describe({
+      summary: "Read saved global and Home advertising settings",
+      response: advertisingSettingsResponseSchema,
+    }),
+    patch: describe({
+      summary:
+        "Update a supported advertising switch using its reviewed settings version",
+      body: updateAdvertisingSettingsInputSchema,
+      response: advertisingSettingsResponseSchema,
+      errors: [409],
+    }),
+  },
+  "/advertising/home": {
+    get: describe({
+      summary: "Read effective Home advertising eligibility",
+      mode: "public",
+      response: homeAdvertisingResponseSchema,
     }),
   },
   "/content/catalog/trending": {

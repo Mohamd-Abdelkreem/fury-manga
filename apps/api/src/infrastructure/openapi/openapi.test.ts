@@ -82,6 +82,8 @@ const adminBackendOperations = [
 const expectedPaths = [
   ...adminBackendOperations.map(([path]) => path),
   ...new Set(giftOperations.map(([path]) => path)),
+  "/admin/ads",
+  "/advertising/home",
   "/auth/register",
   "/auth/verify-email",
   "/auth/resend-verification",
@@ -1122,6 +1124,24 @@ it("documents the protected gift methods and CSRF boundary", () => {
   expect(rendition).toHaveProperty(
     ["content", "image/webp", "schema", "format"],
     "binary",
+  );
+});
+
+it("documents private advertising settings and the credential-free Home decision", () => {
+  const { paths } = buildOpenApiDocument();
+  const settings = paths?.["/admin/ads"];
+  expect(Object.keys(settings ?? {})).toEqual(["get", "patch"]);
+  expect(settings?.get?.security).toEqual([{ BearerAuth: [] }]);
+  expect(settings?.patch?.security).toEqual([
+    { BearerAuth: [], CsrfCookie: [], CsrfHeader: [] },
+  ]);
+  expect(settings?.patch?.responses).toHaveProperty("409");
+  const home = paths?.["/advertising/home"];
+  expect(Object.keys(home ?? {})).toEqual(["get", "head"]);
+  expect(home?.get?.security).toEqual([]);
+  expect(home?.get?.responses?.["200"]).toHaveProperty(
+    "headers.Cache-Control.schema.const",
+    "no-store",
   );
 });
 

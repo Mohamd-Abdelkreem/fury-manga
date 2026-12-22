@@ -72,6 +72,25 @@ const empty: CatalogHomeData = {
 const respond = (data: unknown) => Response.json(publicSuccessFixture(data));
 const nextFeatured = () =>
   screen.getByRole("button", { name: "العمل المميز التالي" });
+
+it("places at most one approved local preview after the community and before Latest Releases", () => {
+  const { rerender } = mount(<PublicHome seed={empty} showHomeAdPreview />);
+  const previews = screen.getAllByRole("region", {
+    name: "مساحة إعلانية للصفحة الرئيسية",
+  });
+  expect(previews).toHaveLength(1);
+  const [preview] = previews;
+  if (preview === undefined) throw new Error("Missing Home preview");
+  const community = screen.getByRole("heading", { name: "مجتمع Fury" });
+  const releases = screen.getByRole("region", { name: "أحدث الإصدارات" });
+  expect(preview.previousElementSibling).toContainElement(community);
+  expect(preview.nextElementSibling).toBe(releases);
+
+  rerender(<PublicHome seed={empty} />);
+  expect(preview).not.toBeInTheDocument();
+  expect(releases.previousElementSibling).toContainElement(community);
+});
+
 const expectFeatured = (number: number) =>
   expect(
     screen.getByRole("heading", { name: `عنوان ${number}` }),
