@@ -271,9 +271,12 @@ export const adminSupportRouteIdentity = (
 };
 
 const publicAdvertisingRouteIdentity = (value: string): string | undefined => {
-  const route = `${appConfig.apiPrefix}/advertising/home`;
-  const path = (value.split(/[?#]/u, 1)[0] ?? "").replace(/\/$/u, "");
-  return path.toLowerCase() === route.toLowerCase() ? route : undefined;
+  const path = (value.split(/[?#]/u, 1)[0] ?? "")
+    .replace(/\/$/u, "")
+    .toLowerCase();
+  return ["home", "preview"]
+    .map((name) => `${appConfig.apiPrefix}/advertising/${name}`)
+    .find((route) => route.toLowerCase() === path);
 };
 
 /**

@@ -1,5 +1,5 @@
 import { EarlyPublicArtwork } from "@/features/public-catalog/components/EarlyPublicArtwork";
-import { readHomeAdPreview } from "@/features/advertising/api/home-advertising.server";
+import { readPreview } from "@/features/advertising/api/home-advertising.server";
 import { PublicHome } from "@/features/home/components/PublicHome";
 import { publicCatalogServer } from "@/features/public-catalog/api/public-catalog.server";
 import { SafePublicCatalogError } from "@/features/public-catalog/model/public-catalog.errors";
@@ -19,10 +19,7 @@ export default async function HomePage() {
     if (!(error instanceof SafePublicCatalogError)) throw error;
     return undefined;
   });
-  const [seed, showHomeAdPreview] = await Promise.all([
-    catalogHome,
-    readHomeAdPreview(),
-  ]);
+  const [seed, ads] = await Promise.all([catalogHome, readPreview("home")]);
   const hero = seed?.featured[0];
   return (
     <>
@@ -35,7 +32,7 @@ export default async function HomePage() {
       <PublicHome
         {...(seed === undefined ? { initialUnavailable: true } : { seed })}
         communityUrl={communityUrl}
-        showHomeAdPreview={showHomeAdPreview}
+        ads={ads}
       />
     </>
   );

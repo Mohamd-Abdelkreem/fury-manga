@@ -12,6 +12,8 @@ import {
 } from "../users/admin-authority.js";
 import { AdvertisingVersionException } from "./advertising.errors.js";
 
+import { previewDecisions, settingsChange } from "./delivery-eligibility.js";
+
 export class AdvertisingService {
   constructor(
     private readonly database: DatabaseClient,
@@ -44,9 +46,8 @@ export class AdvertisingService {
         {
           where: { id: 1, version: input.expectedVersion },
           data: {
-            ...(input.key === "global"
-              ? { globalEnabled: input.enabled }
-              : { homeBannerEnabled: input.enabled }),
+            ...settingsChange(input),
+            updatedBy: actorId,
             version: { increment: 1 },
             updatedAt: this.currentTime(),
           },
@@ -58,23 +59,34 @@ export class AdvertisingService {
     });
   }
 
-  async readHomeDelivery(): Promise<HomeAdvertising> {
-    if (!this.config.homePreviewEnabled) return { mode: "disabled" };
+  async readPreview() {
+    if (this.config.provider === "disabled") return null;
     const settings = await this.database.advertisingSettings.findUnique({
       where: { id: 1 },
-      select: { globalEnabled: true, homeBannerEnabled: true },
+      select: this.settingsSelect,
     });
+    return settings ? previewDecisions(settings) : null;
+  }
+  async readHomeDelivery(): Promise<HomeAdvertising> {
     return {
-      mode:
-        settings?.globalEnabled && settings.homeBannerEnabled
-          ? "local-preview"
-          : "disabled",
+      mode: (await this.readPreview())?.home.banner
+        ? "local-preview"
+        : "disabled",
     };
   }
 
   // Helper methods
 
   private readonly settingsSelect = {
+    bannerEnabled: true,
+    mangaBannerEnabled: true,
+    storiesBannerEnabled: true,
+    pushEnabled: true,
+    interstitialEnabled: true,
+    popunderEnabled: true,
+    pushMinutes: true,
+    interstitialMinutes: true,
+    popunderMinutes: true,
     globalEnabled: true,
     homeBannerEnabled: true,
     version: true,
@@ -88,6 +100,7 @@ export class AdvertisingService {
   ): AdvertisingSettings {
     return {
       ...settings,
+      previewAvailable: this.config.provider === "local-preview",
       updatedAt: settings.updatedAt.toISOString(),
       providerStatus: "unavailable",
     };

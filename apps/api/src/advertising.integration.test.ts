@@ -1,5 +1,6 @@
 import {
   adminOperationErrorResponseSchema,
+  advertisingPreviewResponseSchema,
   advertisingSettingsResponseSchema,
   homeAdvertisingResponseSchema,
 } from "@fury/contracts";
@@ -60,6 +61,16 @@ describe("Home advertising settings", () => {
   it("starts disabled, persists separate enables across sessions, and atomically rejects a racing stale change", async () => {
     const initial = await readSettings();
     expect(initial).toMatchObject({
+      bannerEnabled: false,
+      mangaBannerEnabled: false,
+      storiesBannerEnabled: false,
+      pushEnabled: false,
+      interstitialEnabled: false,
+      popunderEnabled: false,
+      pushMinutes: 10,
+      interstitialMinutes: 20,
+      popunderMinutes: 30,
+
       globalEnabled: false,
       homeBannerEnabled: false,
       version: 0,
@@ -119,6 +130,16 @@ describe("Home advertising settings", () => {
       }),
     ).toEqual({
       id: 1,
+      updatedBy: expect.any(String) as unknown,
+      bannerEnabled: false,
+      mangaBannerEnabled: false,
+      storiesBannerEnabled: false,
+      pushEnabled: false,
+      interstitialEnabled: false,
+      popunderEnabled: false,
+      pushMinutes: 10,
+      interstitialMinutes: 20,
+      popunderMinutes: 30,
       globalEnabled: true,
       homeBannerEnabled: true,
       version: 2,
@@ -141,6 +162,12 @@ describe("Home advertising settings", () => {
     await admin.authorize(fixture.http.patch(adminAds)).send(input).expect(403);
     for (const invalid of [
       { ...input, key: "catalog-banner" },
+      { ...input, key: "script" },
+      ...[0, -1, 1.2, 1441, "10"].map((minutes) => ({
+        key: "pushMinutes",
+        minutes,
+        expectedVersion: initial.version,
+      })),
       { ...input, enabled: "false" },
       { ...input, expectedVersion: -1 },
       { key: "global", enabled: true },
@@ -189,10 +216,26 @@ describe("Home advertising settings", () => {
       ] as const) {
         await fixture.database.advertisingSettings.update({
           where: { id: 1 },
-          data: { globalEnabled, homeBannerEnabled },
+          data: { globalEnabled, homeBannerEnabled, bannerEnabled: true },
         });
         expect(await readDelivery(request(preview))).toEqual({ mode });
       }
+      const endpoint = api + "/advertising/preview";
+      expect(
+        advertisingPreviewResponseSchema.parse(
+          (await request(production).get(endpoint).expect(200)).body,
+        ).data,
+      ).toBeNull();
+      expect(
+        advertisingPreviewResponseSchema.parse(
+          (await request(preview).get(endpoint).expect(200)).body,
+        ).data?.home,
+      ).toEqual({
+        banner: true,
+        push: null,
+        interstitial: null,
+        popunder: null,
+      });
       expect(await readDelivery(request(production))).toEqual({
         mode: "disabled",
       });
@@ -204,11 +247,49 @@ describe("Home advertising settings", () => {
       await fixture.database.advertisingSettings.update({
         where: { id: 1 },
         data: {
+          bannerEnabled: initial.bannerEnabled,
           globalEnabled: initial.globalEnabled,
           homeBannerEnabled: initial.homeBannerEnabled,
           updatedAt: initial.updatedAt,
         },
       });
     }
+  });
+
+  it("persists independent formats, placements and intervals for the second administrator", async () => {
+    let version = (await readSettings()).version;
+    for (const key of [
+      "banner",
+      "manga-banner",
+      "stories-banner",
+      "push",
+      "interstitial",
+      "popunder",
+      "pushMinutes",
+      "interstitialMinutes",
+      "popunderMinutes",
+    ]) {
+      await admin
+        .write(fixture.http.patch(adminAds))
+        .send({
+          key,
+          expectedVersion: version,
+          ...(key.endsWith("Minutes") ? { minutes: 42 } : { enabled: true }),
+        })
+        .expect(200);
+      version++;
+    }
+    expect(await readSettings(secondAdmin)).toMatchObject({
+      version,
+      bannerEnabled: true,
+      mangaBannerEnabled: true,
+      storiesBannerEnabled: true,
+      pushEnabled: true,
+      interstitialEnabled: true,
+      popunderEnabled: true,
+      pushMinutes: 42,
+      interstitialMinutes: 42,
+      popunderMinutes: 42,
+    });
   });
 });

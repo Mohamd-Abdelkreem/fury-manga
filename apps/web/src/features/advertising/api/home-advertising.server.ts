@@ -1,23 +1,24 @@
-import { homeAdvertisingResponseSchema } from "@fury/contracts";
+import { advertisingPreviewResponseSchema } from "@fury/contracts";
 import { getServerEnvironment } from "@/config/server-environment";
 
-export async function readHomeAdPreview(): Promise<boolean> {
-  if (process.env.NODE_ENV !== "development") return false;
-  const { SERVER_API_URL } = getServerEnvironment();
+export async function readPreview(
+  surface: "home" | "manga" | "stories" | "work",
+) {
+  if (process.env.NODE_ENV !== "development") return null;
   try {
-    const response = await fetch(`${SERVER_API_URL}/advertising/home`, {
+    const { SERVER_API_URL } = getServerEnvironment();
+    const response = await fetch(`${SERVER_API_URL}/advertising/preview`, {
       cache: "no-store",
       credentials: "omit",
       redirect: "error",
-      signal: AbortSignal.timeout(1000),
+      signal: AbortSignal.timeout(300),
     });
-    if (!response.ok) return false;
-    const decision = homeAdvertisingResponseSchema.safeParse(
+    if (!response.ok) return null;
+    const result = advertisingPreviewResponseSchema.parse(
       await response.json(),
-    );
-    return decision.success && decision.data.data.mode === "local-preview";
+    ).data;
+    return result?.[surface] ?? null;
   } catch {
-    // A failed preview read must not prevent the catalog from rendering.
-    return false;
+    return null;
   }
 }

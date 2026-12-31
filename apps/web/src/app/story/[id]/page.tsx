@@ -1,3 +1,4 @@
+import { readPreview } from "@/features/advertising/api/home-advertising.server";
 import { EarlyPublicArtwork } from "@/features/public-catalog/components/EarlyPublicArtwork";
 import { workSlugParamsSchema } from "@fury/contracts";
 import { notFound } from "next/navigation";
@@ -22,6 +23,7 @@ export async function generateMetadata({ params }: PageProps) {
 export default async function StoryDetailPage({ params }: PageProps) {
   const { id } = await params;
   let seed;
+  const preview = readPreview("work");
   try {
     seed = await getPublicWork(id);
   } catch (error) {
@@ -33,6 +35,7 @@ export default async function StoryDetailPage({ params }: PageProps) {
     )
       notFound();
   }
+  const ads = await preview;
   return (
     <>
       {seed === undefined ? null : (
@@ -42,6 +45,7 @@ export default async function StoryDetailPage({ params }: PageProps) {
         />
       )}
       <PublicWorkDetails
+        ads={ads}
         slug={id}
         serverRenderId={crypto.randomUUID()}
         {...(seed === undefined ? { initialUnavailable: true } : { seed })}

@@ -74,7 +74,12 @@ const nextFeatured = () =>
   screen.getByRole("button", { name: "العمل المميز التالي" });
 
 it("places at most one approved local preview after the community and before Latest Releases", () => {
-  const { rerender } = mount(<PublicHome seed={empty} showHomeAdPreview />);
+  const { rerender } = mount(
+    <PublicHome
+      seed={empty}
+      ads={{ banner: true, push: null, popunder: null, interstitial: null }}
+    />,
+  );
   const previews = screen.getAllByRole("region", {
     name: "مساحة إعلانية للصفحة الرئيسية",
   });

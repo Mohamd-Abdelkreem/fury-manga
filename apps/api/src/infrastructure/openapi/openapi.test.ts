@@ -84,6 +84,7 @@ const expectedPaths = [
   ...new Set(giftOperations.map(([path]) => path)),
   "/admin/ads",
   "/advertising/home",
+  "/advertising/preview",
   "/auth/register",
   "/auth/verify-email",
   "/auth/resend-verification",

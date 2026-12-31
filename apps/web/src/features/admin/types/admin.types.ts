@@ -354,6 +354,9 @@ export const ADMIN_CONTACT_SENDER_LABELS: Record<
 export type AdminAdPlacementType = "home-banner" | "catalog-banner";
 
 export interface AdminAdPlacement {
+  key: "home-banner" | "manga-banner" | "stories-banner";
+  field: "homeBannerEnabled" | "mangaBannerEnabled" | "storiesBannerEnabled";
+  title: string;
   type: AdminAdPlacementType;
   routes: readonly string[];
   location: string;

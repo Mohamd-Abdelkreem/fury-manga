@@ -240,6 +240,7 @@ describe("fresh post-P01 migration chain", () => {
         "account_appearance_slots",
         "account_avatar_bindings",
         "admin_user_notes",
+        "advertising_settings",
         "bookmarks",
         "categories",
         "chapter_opens",

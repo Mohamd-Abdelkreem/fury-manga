@@ -324,3 +324,12 @@
     flex-direction: column;
   }
 }
+.placementCard input {
+  width: 6rem;
+  max-width: 100%;
+  padding: 0.4rem;
+  background: #161616;
+  color: inherit;
+  border: 1px solid #777;
+  border-radius: 0.5rem;
+}

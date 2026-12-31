@@ -27,8 +27,10 @@ export function AdvertisementSlot({
   preview = false,
 }: AdvertisementSlotProps) {
   const config = ADVERTISEMENT_PLACEMENTS[placement];
-  const enabled = preview || isAdvertisementPlacementEnabled(placement);
-  const homePreview = preview && placement === "home-banner";
+  const enabled =
+    (process.env.NODE_ENV !== "production" && preview) ||
+    isAdvertisementPlacementEnabled(placement);
+
   const [previewAssetFailed, setPreviewAssetFailed] = useState(false);
   const [result, setResult] = useState<AdBlockCheckResult>("unknown");
   const [checking, setChecking] = useState(false);
@@ -69,9 +71,9 @@ export function AdvertisementSlot({
       <div
         className={styles["slot"]}
         data-ad-placement={placement}
-        data-local-preview={homePreview || undefined}
+        data-local-preview={preview || undefined}
       >
-        {homePreview && !previewAssetFailed ? (
+        {preview && !previewAssetFailed ? (
           <Image
             alt=""
             src="/advertising/home-banner-preview.webp"
@@ -86,7 +88,7 @@ export function AdvertisementSlot({
         ) : null}
         <span>{preview ? "معاينة غير منشورة" : "إعلان"}</span>
         <strong>{config.label}</strong>
-        <small dir={homePreview ? "ltr" : undefined}>{config.dimensions}</small>
+        <small dir={preview ? "ltr" : undefined}>{config.dimensions}</small>
       </div>
       {!preview && result === "blocked" && !dismissed ? (
         <AdBlockNotice

@@ -1447,50 +1447,70 @@ Integrate the updated illustrated and text Work details, protected readers and d
 
 ## Phase 8 — Advertising last
 
-Operate exactly the two accepted display placements from persisted settings and prove zero delivery on excluded routes. Scope admin advertising work to this phase.
+The Phase 8 exception in Constitution VI (owner decision 2026-12-22)
+permits backend-first local advertising preparation before release gates.
+Limit changes to existing admin ad controls, feedback, accessibility and
+development previews. Home and both catalogs allow one banner, those pages
+and Work details allow in-page push, and only catalogs and Work details allow
+arrival interstitials and explicit first-party Popunder tests. Exclude every
+other surface. Preserve navigation and design. No live delivery is authorized.
 
-**Entry** · Completed `P7-017`.  
+This decision supersedes conflicting entry and format restrictions below for local preparation only. Historical release checks remain open.
+
+### Local preparation · 2026-12-22
+
+See the [placement matrix, verification and provider handoff](docs/advertising.md). The original P13 crosswalk is historical. Local preview acceptance does not close deployment tasks.
+
+- [x] Persist all four switches, three banner placements and three intervals, retaining the old Home preference.
+- [x] Exercise administrator saves, stale writes, private previews and independent sessions against disposable PostgreSQL.
+- [x] Test local banners, floating dismissal, arrival dialog, explicit popup, shared cooldown and both readers on desktop and mobile.
+- [x] Verify local production-build suppression with saved switches and development previews enabled on the API.
+- [ ] Obtain domain approval and verify real Adsterra zones, Social Bar selection, Popunder behavior and frequency controls.
+- [ ] Verify live production delivery, exclusion, provider failure recovery and emergency shutdown.
+- [ ] Validate provider-reported impressions and revenue.
+
+**Release entry** · Requires completion of `P7-017`.
 **Existing owners** · [current ad configuration](apps/web/src/features/advertising/model/advertising.ts) · [public placements and notice](apps/web/src/features/advertising/components) · [AdminAds](apps/web/src/features/admin/components/AdminAds/AdminAds.tsx) · [admin advertising hook](apps/web/src/features/admin/hooks/use-admin-ad-actions.ts)
 
 ### Backend · advertising configuration
 
-- [ ] `P8-001` **Map only the approved placements.** Trace AdvertisementSlot, AdBlockNotice, AdminAds and their imports. Map home-banner to home and catalog-banner to /discover and /stories, including desktop/mobile position and current dismissal behavior.
+- [x] `P8-001` **Map only the approved placements.** Trace AdvertisementSlot, AdBlockNotice, AdminAds and their imports. Map home-banner to home and catalog-banner to /discover and /stories, including desktop/mobile position and current dismissal behavior.
       **Depends on** phase entry. **Verify** Record a placement matrix with zero for every other route family and one maximum on each eligible page.
 
-- [ ] `P8-002` **Store enablement with safe defaults.** Add forward DB storage for global/per-placement settings, version and last update. Seed a disabled global state without any active third-party script. Use the existing two placement keys only.
+- [x] `P8-002` **Store enablement with safe defaults.** Add forward DB storage for global/per-placement settings, version and last update. Seed a disabled global state without any active third-party script. Store Home, Manga and Stories switches independently.
       **Depends on** `P8-001`. **Verify** Fresh install and upgrade keep delivery disabled. An unknown placement cannot be created by a setting mutation.
 
 - [ ] `P8-003` **Resolve deployment provider health.** Read approved Adsterra display configuration through the environment/config boundary. Return bounded provider/placement health and safe dimensions to admin. Treat arbitrary HTML/JavaScript as invalid config input.
       **Depends on** `P8-001`. **Verify** Missing config reports unavailable. Responses/logs do not expose private configuration values, tokens or editable script text.
 
-- [ ] `P8-004` **Define the admin configuration contract.** Publish strict read and versioned update schemas for the enabled toggles shown by AdminAds, last update and safe provider health. Keep display code/identifiers managed by deployment.
-      **Depends on** `P8-002`, `P8-003`. **Verify** Try unknown keys, provider script text and stale version. Only the intended booleans and confirmed state are accepted.
+- [x] `P8-004` **Define the admin configuration contract.** Publish strict read and versioned update schemas for the enabled toggles shown by AdminAds, last update and safe provider health. Keep display code/identifiers managed by deployment.
+      **Depends on** `P8-002`, `P8-003`. **Verify** Try unknown keys, provider script text and stale version. Only approved switches, bounded minute intervals and confirmed state are accepted.
 
-- [ ] `P8-005` **Implement admin read and update.** Use an active-admin check, transaction, stale/conflict handling and CSRF controls. Persist one confirmed version and expose the authoritative change time.
+- [x] `P8-005` **Implement admin read and update.** Use an active-admin check, transaction, stale/conflict handling and CSRF controls. Persist one confirmed version and expose the authoritative change time.
       **Depends on** `P8-004`. **Verify** Two admins change from the same version. One succeeds, one receives the stale outcome, and neither arbitrary code nor partial settings are stored.
 
-  - [ ] `P8-005.T1` **Write automated tests.** Create `apps/api/src/advertising.integration.test.ts`. Check active-admin versus forbidden updates, CSRF, racing config versions and safe public/provider-health fields. Missing provider configuration must yield zero effective slots.
+  - [x] `P8-005.T1` **Write automated tests.** Create `apps/api/src/advertising.integration.test.ts`. Check active-admin versus forbidden updates, CSRF, racing config versions and safe public/provider-health fields. Missing provider configuration must yield zero effective slots.
 
-- [ ] `P8-006` **Compute effective delivery eligibility.** Create one safe decision function over global flag, placement flag, allowed route and provider readiness. Project only required public display configuration. Define the disabled fallback for missing config or service failure.
+- [x] `P8-006` **Compute effective delivery eligibility.** Create one safe decision function over global flag, placement flag, allowed route and provider readiness. Project only required public display configuration. Define the disabled fallback for missing config or service failure.
       **Depends on** `P8-002`, `P8-003`. **Verify** Exercise the full flag matrix for both placements and one excluded route. Disabled or unavailable cases return zero eligible providers/slots.
 
-  - [ ] `P8-006.T1` **Write automated tests.** Create `apps/api/src/modules/advertising/delivery-eligibility.test.ts`. Table-test the shared delivery function on both placement keys, excluded routes, provider health and both enablement flags. Assert precisely zero or one eligible slot.
+  - [x] `P8-006.T1` **Write automated tests.** Create `apps/api/src/modules/advertising/delivery-eligibility.test.ts`. Table-test the shared delivery function on both placement keys, excluded routes, provider health and both enablement flags. Assert precisely zero or one eligible slot.
 
 - [ ] `P8-007` **Expose and admit advertising APIs.** Wire the safe public decision and private admin operations to schemas/OpenAPI. Verify public/private field allowlists and role/CSRF cases through Express with real settings storage.
       **Depends on** all preceding backend tasks. **Verify** Record fresh/upgrade, toggles, conflicting update, zero-config fallback and safe responses before connecting any admin or public components.
 
-### Connect existing frontend · admin settings and two placements
+### Connect existing frontend · admin settings and approved placements
 
-- [ ] `P8-008` **Connect AdminAds toggles.** Replace the fixture state in the existing admin hook with real read/update actions. Preserve confirmation, dirty fields and retry/refresh after a conflict.
+- [x] `P8-008` **Connect AdminAds toggles.** Replace the fixture state in the existing admin hook with real read/update actions. Preserve confirmation, dirty fields and retry/refresh after a conflict.
       **Depends on** `P8-007`. **Verify** Change global and placement switches in admin A. Admin B reloads and sees the same committed state and change time.
 
 - [ ] `P8-009` **Connect admin previews and provider state.** Project safe provider name, health, dimensions and last update in existing previews. Use local presentation for the message/slot preview. Admin preview does not fetch provider or detector scripts.
       **Depends on** `P8-007`. **Verify** Test absent and configured health. Inspect network while opening and dismissing both previews and confirm zero third-party requests.
 
-- [ ] `P8-010` **Integrate the home placement.** Only when the authoritative home decision permits, load the display integration at its approved location beside releases on desktop and inline on mobile. Load at most one slot on mount/re-navigation.
+- [x] `P8-010` **Integrate the home placement.** Only when the authoritative home decision permits, load the display integration at its approved location beside releases on desktop and inline on mobile. Load at most one slot on mount/re-navigation.
       **Depends on** `P8-007`. **Verify** Test home on/off plus missing provider config. Network shows one eligible placement or zero and content remains usable on provider failure.
 
-- [ ] `P8-011` **Integrate the catalog placement.** Use the same catalog-banner decision on /discover and /stories after filters and before results. Keep filters and images functional during slow provider loading and on client navigation.
+- [x] `P8-011` **Integrate the catalog placement.** Use separate catalog-banner decisions on /discover and /stories after filters and before results. Keep filters and images functional during slow provider loading and on client navigation.
       **Depends on** `P8-007`. **Verify** Move between lists, change filters and use Back. No page gets duplicate containers or scripts per live placement.
 
 - [ ] `P8-012` **Gate ad-block detection and recovery.** Load detection only after the same eligibility decision. Retain non-modal dismissal, retry and the current session behavior. Handle unknown/error and false positives without affecting access.
@@ -1591,7 +1611,7 @@ Use the register for scope and the numbered phase tasks for execution. A previou
 | [P10 · Gifts, Appearance, and Avatar Completion](#original-p10--gifts-appearance-and-avatar-completion)                      |       1 |              15 | Media classes and artwork available. Persisted design/grant/selection and owner provisioning remain open.                 |
 | [P11 · Support Inbox and Legal Pages](#original-p11--support-inbox-and-legal-pages)                                          |       0 |              13 | Form persistence, admin inbox and final legal copy remain open.                                                           |
 | [P12 · Admin Users, Suspension, Dashboard, and Activity](#original-p12--admin-users-suspension-dashboard-and-activity)       |       0 |              14 | Admin operations, real metrics and cross-domain integration remain open.                                                  |
-| [P13 · Approved Display Advertising](#original-p13--approved-display-advertising)                                            |       0 |              14 | The live provider, administrative settings and complete route-exclusion proof remain open.                                |
+| [P13 · Approved Display Advertising](#original-p13--approved-display-advertising)                                            |       0 |              14 | Live provider and release verification remain open. See Phase 8 for local status.                                         |
 | [P14 · Launch Readiness and Release Approval](#original-p14--launch-readiness-and-release-approval)                          |       0 |              16 | Production-like candidate evidence and owner release decision remain open.                                                |
 
 ### Original P00 · Repository and Product Alignment
@@ -1978,7 +1998,7 @@ Protected APIs already check current account status. Administrative operations, 
 
 ### Original P13 · Approved Display Advertising
 
-Public delivery is currently disabled. Placement keys, preview and notice components exist. Persisted settings, provider wiring and route exclusion evidence belong to the last feature. [Advertising configuration](apps/web/src/features/advertising/model/advertising.ts) · [placement components](apps/web/src/features/advertising/components) · [admin settings](apps/web/src/features/admin/components/AdminAds)
+Live delivery remains disabled. The Phase 8 local preparation record above supersedes the original display-only scope. [Advertising configuration](apps/web/src/features/advertising/model/advertising.ts) · [placement components](apps/web/src/features/advertising/components) · [admin settings](apps/web/src/features/admin/components/AdminAds)
 
 [Original definition and exit criteria](PLAN.md#p13--approved-display-advertising).
 

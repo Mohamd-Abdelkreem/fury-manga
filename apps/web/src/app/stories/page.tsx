@@ -1,3 +1,4 @@
+import { readPreview } from "@/features/advertising/api/home-advertising.server";
 import { publicPageMetadata } from "@/features/public-catalog/api/public-catalog.seo";
 
 import { Footer } from "@/features/home/components/Footer/Footer";
@@ -34,13 +35,16 @@ export default async function StoriesPage({ searchParams }: StoriesPageProps) {
   const { query, search } = normalizeCatalogSearch(raw, "stories");
   if (raw !== search)
     redirect((search === "" ? "/stories" : `/stories?${search}`) as Route);
-  const data = await readCatalogPage(query);
+  const [data, ads] = await Promise.all([
+    readCatalogPage(query),
+    readPreview("stories"),
+  ]);
   return (
     <div className={styles["pageWrapper"]} dir="rtl">
       <div style={{ position: "relative", zIndex: 10 }}>
         <Navbar />
         <div className={styles["contentContainer"]}>
-          <PublicCatalogListing query={query} {...data} />
+          <PublicCatalogListing ads={ads} query={query} {...data} />
         </div>
         <Footer categories={data.categories?.items ?? []} />
       </div>

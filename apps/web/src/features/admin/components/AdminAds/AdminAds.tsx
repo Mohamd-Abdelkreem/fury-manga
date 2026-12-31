@@ -10,7 +10,7 @@ import {
   ADVERTISEMENT_PLACEMENTS,
   ADVERTISEMENT_PROVIDER,
 } from "@/features/advertising/model/advertising";
-import { useAdminData } from "../../context/admin-context";
+import { FormatSettings } from "./FormatSettings";
 import { ADMIN_AD_PLACEMENTS } from "../../data/admin-ad-placements";
 import { useAdminAdActions } from "../../hooks/use-admin-ad-actions";
 import { adminDate } from "../../model/admin-overview";
@@ -43,13 +43,18 @@ const saveNotices = {
 } as const;
 
 export function AdminAds() {
-  const { catalogPreviewEnabled, toggleCatalogPreview } = useAdminData();
   const { query, pending, saveSettings } = useAdminAdActions();
   const settings = query.data;
+  const previewAllowed =
+    process.env.NODE_ENV !== "production" &&
+    settings?.previewAvailable === true &&
+    !query.isError;
   const canSave =
     settings !== undefined && !query.isError && !query.isFetching && !pending;
-  const [globalChange, setGlobalChange] =
-    useState<UpdateAdvertisingSettingsInput | null>(null);
+  const [globalChange, setGlobalChange] = useState<Extract<
+    UpdateAdvertisingSettingsInput,
+    { enabled: boolean }
+  > | null>(null);
   const [notice, setNotice] = useState<keyof typeof saveNotices | null>(null);
   const [previewPlacement, setPreviewPlacement] =
     useState<AdminAdPlacementType | null>(null);
@@ -78,7 +83,7 @@ export function AdminAds() {
           { label: "إعدادات الإعلانات" },
         ]}
         title="إعدادات الإعلانات"
-        description="تُحفظ حالة الإعلانات العامة وموضع الصفحة الرئيسية. العرض الفعلي بانتظار ربط المزود."
+        description="تُحفظ حالة الإعلانات العامة والأنواع والمواضع. العرض الفعلي بانتظار ربط المزود."
       />
 
       {notice !== null ? (
@@ -160,11 +165,20 @@ export function AdminAds() {
           </strong>
         </div>
         <p>
-          تظهر المعاينة المحلية في الصفحة الرئيسية عند السماح بها في بيئة
-          التطوير وتفعيل المفتاحين. معاينة الموضع هنا متاحة في أي وقت.
+          {previewAllowed
+            ? "المعاينة المحلية متاحة دون تغيير الإعدادات. يلزم تفعيل الإعلانات والنوع والموضع للعرض العام المحلي."
+            : "المعاينة المحلية متوقفة. فعّلها في بيئة التطوير."}
         </p>
       </section>
 
+      {settings ? (
+        <FormatSettings
+          settings={settings}
+          disabled={!canSave}
+          preview={previewAllowed}
+          save={saveAdSetting}
+        />
+      ) : null}
       <section aria-labelledby="placements-title">
         <div className={styles["sectionHeading"]}>
           <Megaphone aria-hidden="true" />
@@ -175,15 +189,12 @@ export function AdminAds() {
         </div>
         <div className={styles["placementGrid"]}>
           {ADMIN_AD_PLACEMENTS.map((placement) => {
-            const isHome = placement.type === "home-banner";
-            const enabled = isHome
-              ? settings?.homeBannerEnabled
-              : catalogPreviewEnabled;
+            const enabled = settings?.[placement.field];
             return (
-              <article className={styles["placementCard"]} key={placement.type}>
+              <article className={styles["placementCard"]} key={placement.key}>
                 <div className={styles["placementHeader"]}>
                   <div>
-                    <h3>{ADMIN_AD_PLACEMENT_LABELS[placement.type]}</h3>
+                    <h3>{placement.title}</h3>
                     <span>{placement.routes.join(" · ")}</span>
                   </div>
                   <Button
@@ -191,17 +202,14 @@ export function AdminAds() {
                     size="sm"
                     active={enabled === true}
                     aria-pressed={enabled}
-                    disabled={isHome && !canSave}
+                    disabled={!canSave}
                     onClick={() => {
-                      if (!isHome) {
-                        toggleCatalogPreview();
-                      } else if (canSave) {
+                      if (canSave)
                         void saveAdSetting({
-                          key: "home-banner",
-                          enabled: !settings.homeBannerEnabled,
+                          key: placement.key,
+                          enabled: !settings[placement.field],
                           expectedVersion: settings.version,
                         });
-                      }
                     }}
                   >
                     {enabled === undefined
@@ -226,6 +234,7 @@ export function AdminAds() {
                 <p>{placement.location}</p>
                 <Button
                   variant="secondary"
+                  disabled={!previewAllowed}
                   size="sm"
                   onClick={() => {
                     setPreviewPlacement(placement.type);
@@ -247,6 +256,7 @@ export function AdminAds() {
         <Button
           variant="secondary"
           size="md"
+          disabled={!previewAllowed}
           onClick={() => {
             setAdBlockPreviewOpen(true);
           }}
@@ -255,7 +265,7 @@ export function AdminAds() {
         </Button>
       </section>
 
-      {previewPlacement === null ? null : (
+      {!previewAllowed || previewPlacement === null ? null : (
         <div className={styles["previewPanel"]}>
           <div className={styles["previewHeading"]}>
             <h2>معاينة {ADMIN_AD_PLACEMENT_LABELS[previewPlacement]}</h2>
@@ -278,7 +288,7 @@ export function AdminAds() {
       )}
 
       <AdminAdBlockPreviewModal
-        isOpen={adBlockPreviewOpen}
+        isOpen={previewAllowed && adBlockPreviewOpen}
         onClose={() => {
           setAdBlockPreviewOpen(false);
         }}

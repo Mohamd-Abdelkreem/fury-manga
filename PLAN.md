@@ -631,6 +631,16 @@ memory; fixture routes and legacy admin preview are not P07 acceptance.
 
 ## P13 — Approved Display Advertising
 
+The Phase 8 exception in Constitution VI (owner decision 2026-12-22)
+permits backend-first local advertising preparation before release gates.
+Limit changes to existing admin ad controls, feedback, accessibility and
+development previews. Home and both catalogs allow one banner, those pages
+and Work details allow in-page push, and only catalogs and Work details allow
+arrival interstitials and explicit first-party Popunder tests. Exclude every
+other surface. Preserve navigation and design. No live delivery is authorized.
+
+This decision supersedes conflicting entry and format restrictions below for local preparation only. Historical release checks remain open.
+
 **Suggested feature slug:** `display-advertising`
 
 **Routes/placements:** `home-banner` on `/`; `catalog-banner` on `/discover` and `/stories`; `/admin/ads`.

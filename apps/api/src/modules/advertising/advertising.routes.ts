@@ -14,6 +14,7 @@ export const advertisingRoutes = (
   authenticate: RequestHandler,
 ): Router => {
   const router = Router();
+  router.get("/advertising/preview", ...bodylessRead(), controller.preview);
   router.get("/advertising/home", ...bodylessRead(), controller.home);
   router.get(
     "/admin/ads",

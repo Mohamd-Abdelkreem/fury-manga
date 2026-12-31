@@ -584,6 +584,8 @@ export {
 } from "./account/comment-artwork.schema.ts";
 export * from "./notifications/notifications.schema.ts";
 export {
+  advertisingPreviewResponseSchema,
+  type AdDecision,
   advertisingSettingsResponseSchema,
   homeAdvertisingResponseSchema,
   updateAdvertisingSettingsInputSchema,

@@ -1,5 +1,7 @@
 "use client";
 
+import { LocalAds } from "@/features/advertising/components/LocalAds";
+import type { AdDecision } from "@fury/contracts";
 import { useCallback, useEffect, useState } from "react";
 import { PublicCardArtworkGate } from "@/features/public-catalog/components/PublicCardArtworkGate";
 import { AdvertisementSlot } from "@/features/advertising/components/AdvertisementSlot/AdvertisementSlot";
@@ -20,15 +22,15 @@ import styles from "@/app/page.module.css";
 import sections from "./HomeSections.module.css";
 
 export function PublicHome({
+  ads,
   seed,
   initialUnavailable = false,
   communityUrl,
-  showHomeAdPreview = false,
 }: Readonly<{
+  ads?: AdDecision | null;
   seed?: CatalogHomeData;
   initialUnavailable?: boolean;
   communityUrl?: string | undefined;
-  showHomeAdPreview?: boolean;
 }>) {
   const home = usePublicCatalogHome(seed === undefined ? {} : { seed });
   const data = home.isError ? undefined : home.data;
@@ -93,7 +95,8 @@ export function PublicHome({
                   </HomeCoverRow>
                 </section>
                 <DiscordBanner communityUrl={communityUrl} />
-                {showHomeAdPreview ? (
+                {ads ? <LocalAds decision={ads} /> : null}
+                {ads?.banner ? (
                   <AdvertisementSlot placement="home-banner" preview />
                 ) : null}
                 <LatestReleases releases={data.latestReleases} />

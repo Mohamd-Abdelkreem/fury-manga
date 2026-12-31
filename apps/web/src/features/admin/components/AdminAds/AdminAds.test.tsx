@@ -35,6 +35,17 @@ vi.mock("@/features/auth/hooks/auth.hooks", () => ({
 }));
 
 const initial: AdvertisingSettings = {
+  previewAvailable: true,
+  bannerEnabled: false,
+  mangaBannerEnabled: false,
+  storiesBannerEnabled: false,
+  pushEnabled: false,
+  interstitialEnabled: false,
+  popunderEnabled: false,
+  pushMinutes: 10,
+  interstitialMinutes: 20,
+  popunderMinutes: 30,
+
   globalEnabled: false,
   homeBannerEnabled: false,
   version: 3,
@@ -104,9 +115,11 @@ beforeEach(() => {
         throw failedResponse(config, 409, "VERSION_CONFLICT");
       saved = {
         ...saved,
-        ...(input.key === "global"
-          ? { globalEnabled: input.enabled }
-          : { homeBannerEnabled: input.enabled }),
+        ...("minutes" in input
+          ? { [input.key]: input.minutes }
+          : input.key === "global"
+            ? { globalEnabled: input.enabled }
+            : { homeBannerEnabled: input.enabled }),
         version: saved.version + 1,
         updatedAt: changedAt,
       };
@@ -157,16 +170,16 @@ async function confirmGlobalEnable() {
 }
 
 describe("AdminAds", () => {
-  it("shows the two approved placements and records a confirmed global save and server update time", async () => {
+  it("shows the three approved placements and records a confirmed global save and server update time", async () => {
     const pending = Promise.withResolvers<undefined>();
     waitForWrite = pending.promise;
     renderAds();
     await screen.findByRole("button", { name: globalOff });
     expect(screen.getByText("بانر الصفحة الرئيسية")).toBeInTheDocument();
-    expect(screen.getByText("بانر صفحات التصفح")).toBeInTheDocument();
+    expect(screen.getByText("بانر قائمة المانجا")).toBeInTheDocument();
     expect(screen.getByText("Adsterra")).toBeInTheDocument();
     expect(screen.queryByText(/نقاط|بوب|عتبة|script/i)).not.toBeInTheDocument();
-    expect(screen.getAllByText("728 × 90")).toHaveLength(2);
+    expect(screen.getAllByText("728 × 90")).toHaveLength(3);
 
     await confirmGlobalEnable();
     await waitFor(() => {
@@ -284,4 +297,23 @@ describe("AdminAds", () => {
     fireEvent.click(closeButton);
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   });
+});
+
+it("rejects an invalid interval and saves a valid replacement with the reviewed version", async () => {
+  renderAds();
+  await screen.findByRole("button", { name: globalOff });
+  const card = screen.getByText("In-Page Push").closest("article");
+  if (!card) throw new Error("Missing push settings");
+  const input = within(card).getByRole("spinbutton");
+  const button = within(card).getByRole("button", { name: "حفظ الفاصل" });
+  fireEvent.change(input, { target: { value: "0" } });
+  expect(button).toBeDisabled();
+  expect(input).toHaveAttribute("aria-invalid", "true");
+  fireEvent.change(input, { target: { value: "17" } });
+  fireEvent.click(button);
+  await screen.findByText(successTitle);
+  expect(writes).toEqual([
+    { key: "pushMinutes", minutes: 17, expectedVersion: 3 },
+  ]);
+  expect(within(card).getByRole("spinbutton")).toHaveValue(17);
 });

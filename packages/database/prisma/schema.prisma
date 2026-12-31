@@ -935,11 +935,21 @@ enum SupportStatus {
 }
 
 model AdvertisingSettings {
-  id                Int      @id @default(1)
-  globalEnabled     Boolean  @default(false) @map("global_enabled")
-  homeBannerEnabled Boolean  @default(false) @map("home_banner_enabled")
-  version           Int      @default(0)
-  updatedAt         DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+  bannerEnabled        Boolean  @default(false) @map("banner_enabled")
+  mangaBannerEnabled   Boolean  @default(false) @map("manga_banner_enabled")
+  storiesBannerEnabled Boolean  @default(false) @map("stories_banner_enabled")
+  pushEnabled          Boolean  @default(false) @map("push_enabled")
+  interstitialEnabled  Boolean  @default(false) @map("interstitial_enabled")
+  popunderEnabled      Boolean  @default(false) @map("popunder_enabled")
+  pushMinutes          Int      @default(10) @map("push_minutes")
+  interstitialMinutes  Int      @default(20) @map("interstitial_minutes")
+  popunderMinutes      Int      @default(30) @map("popunder_minutes")
+  updatedBy            String?  @map("updated_by")
+  id                   Int      @id @default(1)
+  globalEnabled        Boolean  @default(false) @map("global_enabled")
+  homeBannerEnabled    Boolean  @default(false) @map("home_banner_enabled")
+  version              Int      @default(0)
+  updatedAt            DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
 
   @@map("advertising_settings")
 }

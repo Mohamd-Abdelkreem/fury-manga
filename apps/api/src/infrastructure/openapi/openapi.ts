@@ -1758,7 +1758,7 @@ export const buildOpenApiDocument = () => {
       path.startsWith("/content/") && !path.startsWith("/content/admin/");
     const isLibraryPath = path.startsWith("/library/");
     const isReaderPath = path.startsWith("/reader/");
-    const isHomeAdvertisingPath = path === "/advertising/home";
+    const isHomeAdvertisingPath = path.startsWith("/advertising/");
     if (
       (!isPublicContentPath &&
         !isLibraryPath &&

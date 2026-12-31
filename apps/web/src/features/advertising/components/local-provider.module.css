@@ -1,0 +1,61 @@
+.card {
+  direction: rtl;
+  color: #fff;
+  background: linear-gradient(115deg, #171327 25%, #44216b 85%, #7637aa);
+  border: 1px solid #9171ba;
+  border-radius: 16px;
+  padding: 1rem;
+  box-shadow: 0 8px 36px #0006;
+  text-align: right;
+  max-width: calc(100vw - 2rem);
+  font-family: inherit;
+}
+.card strong,
+.card span {
+  display: block;
+}
+.card span {
+  font-size: 0.8rem;
+  color: #ecdafa;
+}
+.card strong {
+  font-size: 1.2rem;
+  margin-block: 0.4rem;
+}
+.card button,
+.test {
+  cursor: pointer;
+  background: #312544;
+  color: white;
+  padding: 0.5rem 0.85rem;
+  border: 1px solid #9076b3;
+  border-radius: 10px;
+  font: inherit;
+}
+.card button:focus-visible,
+.test:focus-visible {
+  outline: 3px solid white;
+  outline-offset: 2px;
+}
+dialog.card {
+  margin: auto;
+  width: 28rem;
+  padding: 2rem;
+}
+.card::backdrop {
+  background: #090710ba;
+}
+aside.card {
+  position: fixed;
+  bottom: max(1rem, env(safe-area-inset-bottom));
+  left: 1rem;
+  z-index: 40;
+  width: 19rem;
+}
+aside.card button {
+  float: left;
+}
+.test {
+  margin-block: 0.5rem;
+  font-size: 0.85rem;
+}

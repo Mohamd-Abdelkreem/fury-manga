@@ -6,7 +6,8 @@ import {
   consumePublicRecoveryFocus,
 } from "../hooks/public-catalog.access";
 import { CancelledError, useQueryClient } from "@tanstack/react-query";
-import type { CatalogDetailData } from "@fury/contracts";
+import { LocalAds } from "@/features/advertising/components/LocalAds";
+import type { AdDecision, CatalogDetailData } from "@fury/contracts";
 import { FeatureState } from "@/components/ui/FeatureState/FeatureState";
 import { Navbar } from "@/features/home/components/Navbar/Navbar";
 import { Footer } from "@/features/home/components/Footer/Footer";
@@ -27,11 +28,13 @@ import styles from "@/app/story/[id]/page.module.css";
 
 export function PublicWorkDetails({
   slug,
+  ads,
   seed,
   initialUnavailable = false,
   serverRenderId,
 }: Readonly<{
   slug: string;
+  ads?: AdDecision | null;
   seed?: CatalogDetailData;
   initialUnavailable?: boolean;
   serverRenderId: string;
@@ -202,6 +205,7 @@ export function PublicWorkDetails({
                     </>
                   )}
                 </div>
+                {ads ? <LocalAds key={slug} decision={ads} /> : null}
               </div>
             </>
           )}

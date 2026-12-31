@@ -46,6 +46,14 @@ action in the existing admin user-detail notes panel and a required reason
 input in the existing user list and detail suspension confirmation. Reuse
 the existing Arabic RTL design, keyboard behavior and feedback surfaces.
 
+The Phase 8 exception in Constitution VI (owner decision 2026-12-22)
+permits backend-first local advertising preparation before release gates.
+Limit changes to existing admin ad controls, feedback, accessibility and
+development previews. Home and both catalogs allow one banner, those pages
+and Work details allow in-page push, and only catalogs and Work details allow
+arrival interstitials and explicit first-party Popunder tests. Exclude every
+other surface. Preserve navigation and design. No live delivery is authorized.
+
 The Phase 3 Home exception in Constitution VI (owner decision 2026-11-29)
 applies only to `P3-001` through `P3-011` in `REMAINING-PLAN.md`. Follow the
 approved RTL Home reference at `/` and make the minimum existing Work-form

@@ -1,6 +1,7 @@
 import {
   adminOperationErrorResponseSchema,
   advertisingSettingsResponseSchema,
+  advertisingPreviewResponseSchema,
   homeAdvertisingResponseSchema,
   updateAdvertisingSettingsInputSchema,
   adminOverviewResponseSchema,
@@ -246,6 +247,13 @@ export const adminBackendPaths: ZodOpenApiPathsObject = {
       body: updateAdvertisingSettingsInputSchema,
       response: advertisingSettingsResponseSchema,
       errors: [409],
+    }),
+  },
+  "/advertising/preview": {
+    get: describe({
+      summary: "Read local format eligibility by surface",
+      mode: "public",
+      response: advertisingPreviewResponseSchema,
     }),
   },
   "/advertising/home": {

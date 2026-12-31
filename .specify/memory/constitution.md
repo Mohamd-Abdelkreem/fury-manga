@@ -1,4 +1,12 @@
 <!--
+Sync Impact Report (2026-12-22)
+- MINOR 2.9.0 -> 2.10.0 expands VI to test four formats before provider approval.
+- Forward migration retains global and Home settings and disables new formats.
+- Synced the same runtime guides and four templates as the Home amendment.
+- P13 and Phase 8 historical display-only constraints yield only for this local scope.
+-->
+
+<!--
 Sync Impact Report (2026-11-29, Phase 3 Home authorization)
 - Version 2.8.0 -> 2.9.0 (MINOR: bounded Home and featured-selection exception).
 - Principle VI records the approved Home reference scope and backend admission gate.
@@ -655,6 +663,16 @@ pre-change views, admit the backend before connecting the homepage, then verify
 persisted selection, signed-out journeys, keyboard/focus, reduced motion and the
 cold mobile image trace. Phase acceptance and release authorization remain separate.
 
+### Phase 8 local advertising preparation
+
+The Phase 8 exception in Constitution VI (owner decision 2026-12-22)
+permits backend-first local advertising preparation before release gates.
+Limit changes to existing admin ad controls, feedback, accessibility and
+development previews. Home and both catalogs allow one banner, those pages
+and Work details allow in-page push, and only catalogs and Work details allow
+arrival interstitials and explicit first-party Popunder tests. Exclude every
+other surface. Preserve navigation and design. No live delivery is authorized.
+
 ### VII. Evidence-Driven Testing and Completion
 
 - Every feature specification MUST require meaningful automated tests appropriate to
@@ -908,4 +926,4 @@ mandatory violations block the affected acceptance. Recording a justified except
 does not amend a rule or confer owner approval. The selected command still controls
 whether findings may be repaired, reported or appended as remediation tasks.
 
-**Version**: 2.9.0 | **Ratified**: 2026-09-22 | **Last Amended**: 2026-11-29
+**Version**: 2.10.0 | **Ratified**: 2026-09-22 | **Last Amended**: 2026-12-22

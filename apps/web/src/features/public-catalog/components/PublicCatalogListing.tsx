@@ -1,4 +1,6 @@
 "use client";
+import { LocalAds } from "@/features/advertising/components/LocalAds";
+import type { AdDecision } from "@fury/contracts";
 import { useSearchParams } from "next/navigation";
 import type {
   CatalogWorkListQuery,
@@ -18,11 +20,13 @@ import { PublicCatalogState } from "./PublicCatalogState";
 
 export function PublicCatalogListing({
   query: initialQuery,
+  ads,
   seed,
   categories,
   initialUnavailable = false,
 }: Readonly<{
   query: CatalogWorkListQuery;
+  ads?: AdDecision | null;
   seed?: CatalogWorkListData;
   categories?: CatalogCategoryListData | undefined;
   initialUnavailable?: boolean;
@@ -49,7 +53,10 @@ export function PublicCatalogListing({
   );
   const results = (
     <>
-      <AdvertisementSlot placement="catalog-banner" />
+      {!result.isError && data && ads?.banner ? (
+        <AdvertisementSlot placement="catalog-banner" preview />
+      ) : null}
+      {!result.isError && data && ads ? <LocalAds decision={ads} /> : null}
       {result.isError || (data === undefined && initialReadFailed) ? (
         <PublicCatalogState
           focusTarget={target}

@@ -1,6 +1,7 @@
 import type { Request, Response } from "express";
 
 import {
+  advertisingPreviewResponseSchema,
   advertisingSettingsResponseSchema,
   homeAdvertisingResponseSchema,
   updateAdvertisingSettingsInputSchema,
@@ -42,6 +43,15 @@ export class AdvertisingController {
     );
   };
 
+  preview = async (request: Request, response: Response) =>
+    this.ok(
+      request,
+      response,
+      advertisingPreviewResponseSchema.shape.data.parse(
+        await this.advertising.readPreview(),
+      ),
+      "Advertising preview eligibility loaded.",
+    );
   home = async (request: Request, response: Response) => {
     const delivery = await this.advertising.readHomeDelivery();
     return this.ok(

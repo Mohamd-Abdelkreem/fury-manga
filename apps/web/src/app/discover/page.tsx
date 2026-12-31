@@ -1,3 +1,4 @@
+import { readPreview } from "@/features/advertising/api/home-advertising.server";
 import { publicPageMetadata } from "@/features/public-catalog/api/public-catalog.seo";
 import { Navbar } from "@/features/home/components/Navbar/Navbar";
 import { Footer } from "@/features/home/components/Footer/Footer";
@@ -36,7 +37,10 @@ export default async function DiscoverPage({
   const { query, search } = normalizeCatalogSearch(raw);
   if (raw !== search)
     redirect((search === "" ? "/discover" : `/discover?${search}`) as Route);
-  const data = await readCatalogPage(query);
+  const [data, ads] = await Promise.all([
+    readCatalogPage(query),
+    readPreview("manga"),
+  ]);
   return (
     <div className={styles["pageWrapper"]} dir="rtl">
       <div style={{ position: "relative", zIndex: 10 }}>
@@ -49,7 +53,7 @@ export default async function DiscoverPage({
             {/* Discover Header */}
             <DiscoverHero />
 
-            <PublicCatalogListing query={query} {...data} />
+            <PublicCatalogListing ads={ads} query={query} {...data} />
           </main>
         </div>
 
